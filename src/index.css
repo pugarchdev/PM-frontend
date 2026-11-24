@@ -50,15 +50,16 @@
     overflow-x: hidden;
   }
 
-  /* Lock html/body on mobile so the fixed shell works */
+  /* On mobile, ensure root and body span at least full viewport height with horizontal overflow prevented */
   @media screen and (max-width: 640px) {
     html, body {
-      height: 100dvh;
-      overflow: hidden;
+      min-height: 100dvh;
+      overflow-x: hidden;
     }
     #root {
-      height: 100dvh;
-      overflow: hidden;
+      min-height: 100dvh;
+      width: 100%;
+      overflow-x: hidden;
     }
   }
 

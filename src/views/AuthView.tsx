@@ -354,6 +354,27 @@ export const AuthView: React.FC = () => {
         phone: cleanPhone,
       });
 
+      // If already verified, directly navigate to complete registration (Step 3)
+      if (
+        res.alreadyVerified ||
+        res.isEmailVerified ||
+        (!res.success && res.error && res.error.toLowerCase().includes('already been verified'))
+      ) {
+        sessionStorage.setItem('ff_signup_email', cleanEmail);
+        sessionStorage.setItem('ff_signup_phone', cleanPhone);
+        if (signupName.trim()) {
+          sessionStorage.setItem('ff_signup_name', signupName.trim());
+        }
+        sessionStorage.setItem('ff_email_verified', 'true');
+        setIsEmailVerified(true);
+        setSignupStep(3);
+
+        const verifiedNotice = 'Email address has already been verified. Please create your password to complete registration.';
+        setSuccessMessage(verifiedNotice);
+        showToast('success', verifiedNotice);
+        return;
+      }
+
       if (!res.success) {
         const msg = res.error || 'Verification failed. Pre-registration could not be confirmed.';
         setError(msg);
@@ -744,7 +765,10 @@ export const AuthView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBF9F4] flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 selection:bg-[#F3CEC1] selection:text-[#A63C1E] relative">
+    <div
+      className="min-h-[100dvh] w-full overflow-y-auto overflow-x-hidden bg-[#FBF9F4] flex flex-col justify-start sm:justify-center py-6 sm:py-10 pb-24 sm:pb-10 px-4 sm:px-6 lg:px-8 selection:bg-[#F3CEC1] selection:text-[#A63C1E] relative"
+      style={{ WebkitOverflowScrolling: 'touch' }}
+    >
       {/* Floating Toast Notification */}
       {toastMessage && (
         <div
@@ -795,11 +819,11 @@ export const AuthView: React.FC = () => {
       </div>
 
       {/* Main Authentication Card */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-7 px-6 sm:px-9 rounded-3xl border border-[#E8E2D5] shadow-[0_10px_35px_-4px_rgba(35,30,27,0.08)] space-y-5 transition-all">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md w-full mb-6">
+        <div className="bg-white py-6 sm:py-7 px-4 sm:px-9 rounded-3xl border border-[#E8E2D5] shadow-[0_10px_35px_-4px_rgba(35,30,27,0.08)] space-y-5 transition-all">
           {/* Top Pill Tab Selector (Sign In vs Create Account) */}
           {tab !== 'forgot' ? (
-            location.pathname === '/verify-account' ? (
+            location.pathname === '/verify-account' || signupStep === 2 || signupStep === 3 ? (
               <div className="flex items-center justify-between pb-2 border-b border-[#F0ECE1]">
                 <button
                   type="button"
@@ -815,7 +839,7 @@ export const AuthView: React.FC = () => {
                 </button>
                 <span className="text-xs font-semibold text-[#A63C1E] flex items-center gap-1">
                   <Shield className="w-3.5 h-3.5" />
-                  Email Verification
+                  {signupStep === 3 ? 'Set Password' : 'Email Verification'}
                 </span>
               </div>
             ) : (

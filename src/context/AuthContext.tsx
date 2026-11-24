@@ -17,7 +17,7 @@ interface AuthContextType {
     userId?: string;
     password?: string;
   }) => Promise<{ success: boolean; error?: string }>;
-  sendVerificationCode: (data: { email: string; phone: string }) => Promise<{ success: boolean; error?: string; devCode?: string; message?: string }>;
+  sendVerificationCode: (data: { email: string; phone: string }) => Promise<{ success: boolean; error?: string; devCode?: string; message?: string; isEmailVerified?: boolean; alreadyVerified?: boolean }>;
   verifyEmailOtp: (data: { email: string; phone?: string; code: string }) => Promise<{ success: boolean; error?: string; message?: string; isEmailVerified?: boolean; remainingAttempts?: number }>;
   resendVerificationCode: (data: { email: string; phone?: string }) => Promise<{ success: boolean; error?: string; devCode?: string; message?: string; remainingSeconds?: number }>;
   signup: (data: { email: string; phone: string; password: string; confirmPassword?: string; code?: string; name?: string }) => Promise<{ success: boolean; error?: string }>;
@@ -100,7 +100,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const sendVerificationCode = async (data: {
     email: string;
     phone: string;
-  }): Promise<{ success: boolean; error?: string; devCode?: string; message?: string }> => {
+  }): Promise<{
+    success: boolean;
+    error?: string;
+    devCode?: string;
+    message?: string;
+    isEmailVerified?: boolean;
+    alreadyVerified?: boolean;
+  }> => {
     try {
       const res = await apiFetch('/api/auth/register/send-code', {
         method: 'POST',
@@ -109,9 +116,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       const resData = await res.json();
       if (!res.ok) {
-        return { success: false, error: resData.error || 'Failed to send verification code' };
+        return {
+          success: false,
+          error: resData.error || 'Failed to send verification code',
+          isEmailVerified: resData.isEmailVerified || (resData.error && resData.error.toLowerCase().includes('already been verified')),
+          alreadyVerified: resData.alreadyVerified || resData.isEmailVerified,
+        };
       }
-      return { success: true, devCode: resData.devCode, message: resData.message };
+      return {
+        success: true,
+        devCode: resData.devCode,
+        message: resData.message,
+        isEmailVerified: resData.isEmailVerified,
+        alreadyVerified: resData.alreadyVerified,
+      };
     } catch (err: any) {
       return { success: false, error: err.message || 'Network error while sending verification code' };
     }
