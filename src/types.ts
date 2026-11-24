@@ -30,6 +30,8 @@ export interface User {
   roleRank?: number;
   isExecutive?: boolean;
   canManageUsers?: boolean;
+  bypassPermissions?: boolean;
+  permissions?: string[];
   managerId?: string | null;
   manager?: { id: string; name: string; role: Role; avatarUrl?: string | null } | null;
   roleDefinition?: RoleDefinition | null;

@@ -35,6 +35,10 @@ interface AuthContextType {
   isCTO: boolean;
   isProjectOwner: boolean;
   isEmployee: boolean;
+  isUnrestricted: boolean;
+  autoAddToProjects: boolean;
+  permissions: string[];
+  hasPermission: (key: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -363,6 +367,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isCTO = roleRank <= 2;
   const isProjectOwner = isCTO;
   const isEmployee = roleRank >= 3;
+  const isUnrestricted = Boolean(currentUser?.bypassPermissions);
+  const autoAddToProjects = Boolean((currentUser as any)?.autoAddToProjects ?? (currentUser as any)?.roleDefinition?.autoAddToProjects);
+  const permissions = currentUser?.permissions ?? [];
+  const hasPermission = (key: string): boolean => {
+    if (Boolean(currentUser?.bypassPermissions)) return true;
+    return Boolean(currentUser?.permissions?.includes(key));
+  };
 
   return (
     <AuthContext.Provider
@@ -390,6 +401,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isCTO,
         isProjectOwner,
         isEmployee,
+        isUnrestricted,
+        autoAddToProjects,
+        permissions,
+        hasPermission,
       }}
     >
       {children}

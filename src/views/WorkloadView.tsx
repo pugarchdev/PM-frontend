@@ -53,7 +53,7 @@ const fmt = (date: string) =>
   new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export const WorkloadView: React.FC = () => {
-  const { currentUser, isCEO, isCTO, isProjectOwner } = useAuth();
+  const { currentUser, isCEO, isCTO, isProjectOwner, hasPermission, isUnrestricted, autoAddToProjects } = useAuth();
   const isLeadership =
     isCEO ||
     isCTO ||
@@ -263,8 +263,8 @@ export const WorkloadView: React.FC = () => {
             <span className="hidden sm:inline">{isCEO ? 'I am on leave' : 'Request Leave'}</span>
             <span className="sm:hidden">{isCEO ? 'On Leave' : 'Leave'}</span>
           </button>
-          {/* Pre-Register User button — CEO only */}
-          {isCEO && (
+          {/* Pre-Register User button */}
+          {hasPermission('add_user') && (
             <button
               id="btn-pre-register-user"
               onClick={() => setShowUserMgmtModal(true)}
@@ -527,7 +527,14 @@ export const WorkloadView: React.FC = () => {
 
         if (!activeSummary) return null;
 
-        return !isCEO && activeScope && !activeScope.isExecutive && activeScope.subordinatesCount === 0 ? (
+        const showTeamView =
+          isUnrestricted ||
+          isCEO ||
+          autoAddToProjects ||
+          Boolean((activeScope as any)?.hasTeamVisibility) ||
+          (activeScope?.subordinatesCount ?? 0) > 0;
+
+        return !showTeamView ? (
           /* Personal Capacity Strip for Individual Contributors (Employees / Interns) */
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
             <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#EAE3D5] shadow-xs flex flex-col justify-between">
@@ -1162,7 +1169,7 @@ export const WorkloadView: React.FC = () => {
       )}
       {/* User Management & Pre-Registration Modal */}
       <UserManagementModal
-        isOpen={showUserMgmtModal}
+        isOpen={showUserMgmtModal && hasPermission('add_user')}
         onClose={() => setShowUserMgmtModal(false)}
       />
     </div>

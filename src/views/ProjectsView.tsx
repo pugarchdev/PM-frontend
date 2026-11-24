@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { Project } from '../types.ts';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { CEOPortfolioView } from './CEOPortfolioView.tsx';
+import { PermissionGate } from '../components/PermissionGate.tsx';
 import {
   FolderKanban,
   Calendar,
@@ -39,7 +40,7 @@ interface ProjectsViewProps {
 }
 
 export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) => {
-  const { currentUser, isCEO, isProjectOwner, directory } = useAuth();
+  const { currentUser, isCEO, isProjectOwner, directory, hasPermission } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -164,17 +165,19 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
           </p>
         </div>
 
-        {(isCEO || isProjectOwner) && (
+        {(hasPermission('add_project') || isCEO) && (
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              id="projects-add-btn"
-              onClick={() => setShowCreateModal(true)}
-              className="px-3 py-2 sm:px-4 lg:py-2 rounded-xl text-xs lg:text-sm font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] active:scale-95 shadow-xs flex items-center gap-1.5 transition-all min-h-[36px] sm:min-h-[44px] cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span className="sm:hidden">Add</span>
-              <span className="hidden sm:inline">Add Project</span>
-            </button>
+            <PermissionGate permission="add_project">
+              <button
+                id="projects-add-btn"
+                onClick={() => setShowCreateModal(true)}
+                className="px-3 py-2 sm:px-4 lg:py-2 rounded-xl text-xs lg:text-sm font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] active:scale-95 shadow-xs flex items-center gap-1.5 transition-all min-h-[36px] sm:min-h-[44px] cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span className="sm:hidden">Add</span>
+                <span className="hidden sm:inline">Add Project</span>
+              </button>
+            </PermissionGate>
 
             {isCEO && (
               <div className="hidden sm:flex items-center gap-1.5 p-1 bg-[#EAE3D5] rounded-xl lg:rounded-2xl">

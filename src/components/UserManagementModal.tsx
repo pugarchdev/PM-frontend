@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Users,
   UserPlus,
@@ -52,13 +53,14 @@ interface UserManagementModalProps {
 }
 
 export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen, onClose }) => {
+  const navigate = useNavigate();
   const { currentUser, directory = [], preRegisterUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'list' | 'create'>('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('all');
 
   const { data: usersData = [], isLoading: usersLoading, error: usersErr } = useUsersManagementQuery(currentUser?.id);
-  const { data: rolesData = [], isLoading: rolesLoading } = useRolesQuery(currentUser?.id);
+  const { data: rolesData = [], isLoading: rolesLoading } = useRolesQuery(currentUser?.id, true);
   const { data: allActiveUsers = [] } = useUsersListQuery(currentUser?.id);
 
   const eligibleManagers = useMemo(() => {
@@ -296,7 +298,11 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   {filteredUsers.map((u) => (
                     <div
                       key={u.id}
-                      className="p-3 sm:p-4 hover:bg-[#FAF7F0] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      onClick={() => {
+                        onClose();
+                        navigate(`/users/${u.id}`);
+                      }}
+                      className="p-3 sm:p-4 hover:bg-[#FAF7F0] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
@@ -465,13 +471,17 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   <label className="block text-xs font-semibold text-[#231E1B] mb-1">
                     Department
                   </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Operations"
+                  <select
                     value={formDept}
                     onChange={(e) => setFormDept(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32] min-h-[44px]"
-                  />
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] min-h-[44px]"
+                  >
+                    <option value="Executive Leadership">Executive Leadership</option>
+                    <option value="Operations">Operations</option>
+                    <option value="Development">Development</option>
+                    <option value="Q&A">Q&A</option>
+                    <option value="Project Management">Project Management</option>
+                  </select>
                 </div>
 
                 <div>

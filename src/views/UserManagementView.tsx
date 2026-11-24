@@ -52,12 +52,13 @@ export const UserManagementView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id: routeUserId } = useParams<{ id: string }>();
-  const { currentUser, directory = [], preRegisterUser, isExecutive, canManageUsers } = useAuth();
+  const { currentUser, directory = [], preRegisterUser, isExecutive, canManageUsers, isUnrestricted } = useAuth();
+  const isCEOUser = Boolean(isUnrestricted || currentUser?.role === 'CEO' || (currentUser as any)?.roleDefinition?.bypassPermissions);
 
   // Determine active tab based on route pathname
   const isCreateRoute = location.pathname === '/users/register';
   const isPendingRoute = location.pathname === '/users/pending';
-  const isHierarchyRoute = location.pathname === '/users/hierarchy';
+  const isHierarchyRoute = location.pathname === '/users/hierarchy' && isCEOUser;
 
   const [activeTab, setActiveTab] = useState<'list' | 'create' | 'hierarchy'>(
     isCreateRoute ? 'create' : isHierarchyRoute ? 'hierarchy' : 'list'
@@ -79,7 +80,7 @@ export const UserManagementView: React.FC = () => {
       status: statusFilter !== 'all' ? statusFilter : undefined,
     }
   );
-  const { data: rolesData = [], isLoading: rolesLoading } = useRolesQuery(currentUser?.id);
+  const { data: rolesData = [], isLoading: rolesLoading } = useRolesQuery(currentUser?.id, true);
   const { data: allActiveUsers = [] } = useUsersListQuery(currentUser?.id);
 
   // Full list of completed users who can serve as reporting managers (independent of current tab's statusFilter)
@@ -143,7 +144,12 @@ export const UserManagementView: React.FC = () => {
     if (location.pathname === '/users/register') {
       setActiveTab('create');
     } else if (location.pathname === '/users/hierarchy') {
-      setActiveTab('hierarchy');
+      if (isCEOUser) {
+        setActiveTab('hierarchy');
+      } else {
+        navigate('/users', { replace: true });
+        setActiveTab('list');
+      }
     } else {
       setActiveTab('list');
       if (location.pathname === '/users/pending') {
@@ -422,21 +428,23 @@ export const UserManagementView: React.FC = () => {
             Pending ({summaryData?.pendingUsers ?? pendingCount})
           </button>
 
-          <button
-            id="tab-btn-users-hierarchy"
-            onClick={() => {
-              navigate('/users/hierarchy');
-              setActiveTab('hierarchy');
-            }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'hierarchy'
-                ? 'bg-[#231E1B] text-white shadow-xs'
-                : 'bg-white text-[#231E1B] hover:bg-[#F5F2EB] border border-[#DDD6C8]'
-            }`}
-          >
-            <Network className="w-3.5 h-3.5" />
-            Roles &amp; Hierarchy ({roles.length})
-          </button>
+          {isCEOUser && (
+            <button
+              id="tab-btn-users-hierarchy"
+              onClick={() => {
+                navigate('/users/hierarchy');
+                setActiveTab('hierarchy');
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeTab === 'hierarchy'
+                  ? 'bg-[#231E1B] text-white shadow-xs'
+                  : 'bg-white text-[#231E1B] hover:bg-[#F5F2EB] border border-[#DDD6C8]'
+              }`}
+            >
+              <Network className="w-3.5 h-3.5" />
+              Roles &amp; Hierarchy ({roles.length})
+            </button>
+          )}
 
           <button
             id="tab-btn-users-register"
@@ -523,7 +531,8 @@ export const UserManagementView: React.FC = () => {
                   return (
                     <div
                       key={u.id}
-                      className="p-4 rounded-2xl border border-[#EDE7DC] bg-[#FAF8F4] hover:border-[#DDD6C8] transition-all flex flex-col justify-between gap-3 shadow-2xs"
+                      onClick={() => navigate(`/users/${u.id}`)}
+                      className="p-4 rounded-2xl border border-[#EDE7DC] bg-[#FAF8F4] hover:border-[#C85A32] hover:shadow-xs transition-all flex flex-col justify-between gap-3 shadow-2xs cursor-pointer group"
                     >
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-2">
@@ -601,7 +610,10 @@ export const UserManagementView: React.FC = () => {
                       {canManageUsers && (
                         <div className="pt-2 border-t border-[#EDE7DC] flex justify-end">
                           <button
-                            onClick={() => openReassignUser(u)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openReassignUser(u);
+                            }}
                             className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#DDD6C8] hover:border-[#C85A32] text-[#70685F] hover:text-[#C85A32] transition-colors cursor-pointer flex items-center gap-1"
                           >
                             <ArrowUpDown className="w-3 h-3" />
@@ -640,7 +652,7 @@ export const UserManagementView: React.FC = () => {
               </div>
             )}
           </div>
-        ) : activeTab === 'hierarchy' ? (
+        ) : activeTab === 'hierarchy' && isCEOUser ? (
           /* HIERARCHY & ROLES TAB */
           <div className="p-4 sm:p-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EDE7DC]">

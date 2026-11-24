@@ -19,6 +19,7 @@ import { WorkloadView } from './views/WorkloadView.tsx';
 import { ChatView } from './views/ChatView.tsx';
 import { CalendarView } from './views/CalendarView.tsx';
 import { UserManagementView } from './views/UserManagementView.tsx';
+import { UserDetailView } from './views/UserDetailView.tsx';
 import { ProfileView } from './views/ProfileView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
 import pugLogo from './assets/pugarch-logo.png';
@@ -95,6 +96,32 @@ function CEOProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!isCEO) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <>{children}</>;
+}
+
+// 2b. Reusable Permission Protected Route: Requires specific permission or bypass
+function PermissionProtectedRoute({
+  permission,
+  children,
+}: {
+  permission: string;
+  children: React.ReactNode;
+}) {
+  const { currentUser, isInitialLoading, hasPermission } = useAuth();
+  const location = useLocation();
+
+  if (isInitialLoading) {
+    return <LoadingScreen />;
+  }
+
+  if (!currentUser || currentUser.isSignupCompleted === false) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!hasPermission(permission)) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -321,37 +348,45 @@ function AuthenticatedLayout() {
               }
             />
 
-            {/* HR/CEO Protected Routes */}
+            {/* User Management Protected Routes (governed dynamically by 'add_user' permission) */}
             <Route
               path="/users"
               element={
-                <CEOProtectedRoute>
+                <PermissionProtectedRoute permission="add_user">
                   <UserManagementView />
-                </CEOProtectedRoute>
+                </PermissionProtectedRoute>
               }
             />
             <Route
               path="/users/register"
               element={
-                <CEOProtectedRoute>
+                <PermissionProtectedRoute permission="add_user">
                   <UserManagementView />
-                </CEOProtectedRoute>
+                </PermissionProtectedRoute>
               }
             />
             <Route
               path="/users/pending"
               element={
-                <CEOProtectedRoute>
+                <PermissionProtectedRoute permission="add_user">
                   <UserManagementView />
-                </CEOProtectedRoute>
+                </PermissionProtectedRoute>
+              }
+            />
+            <Route
+              path="/users/hierarchy"
+              element={
+                <PermissionProtectedRoute permission="add_user">
+                  <UserManagementView />
+                </PermissionProtectedRoute>
               }
             />
             <Route
               path="/users/:id"
               element={
-                <CEOProtectedRoute>
-                  <UserManagementView />
-                </CEOProtectedRoute>
+                <PermissionProtectedRoute permission="add_user">
+                  <UserDetailView />
+                </PermissionProtectedRoute>
               }
             />
 

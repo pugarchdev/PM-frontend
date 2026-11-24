@@ -13,7 +13,7 @@ interface TopNavProps {
 }
 
 export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalendar, unreadCount = 0 }) => {
-  const { currentUser, logout, isLoading, isCEO } = useAuth();
+  const { currentUser, logout, isLoading, isCEO, hasPermission } = useAuth();
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserManagementOpen, setIsUserManagementOpen] = useState(false);
@@ -87,8 +87,8 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalen
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-3 shrink-0">
-            {/* CEO User Management Button */}
-            {isCEO && (
+            {/* User Management Button */}
+            {hasPermission('add_user') && (
               <button
                 id="top-nav-user-management-btn"
                 onClick={() => navigate('/users')}
@@ -239,8 +239,8 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalen
                     </button>
                   </div>
 
-                  {/* CEO User Management Option */}
-                  {isCEO && (
+                  {/* User Management Option */}
+                  {hasPermission('add_user') && (
                     <button
                       id="desktop-open-user-mgmt-btn"
                       onClick={() => {
@@ -371,8 +371,8 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalen
                 </p>
               </div>
 
-              {/* CEO User Management Mobile */}
-              {isCEO && (
+              {/* User Management Mobile */}
+              {hasPermission('add_user') && (
                 <button
                   id="mobile-open-user-mgmt-btn"
                   onClick={() => {

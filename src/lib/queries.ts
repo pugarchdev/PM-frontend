@@ -98,7 +98,8 @@ export const queryKeys = {
   usersManagement: (userId?: string, filters?: UserManagementFilterParams) =>
     filters ? (['users-management', userId, filters] as const) : (['users-management', userId] as const),
   usersSummary: (userId?: string) => ['users-summary', userId] as const,
-  roles: (userId?: string) => ['roles', userId] as const,
+  roles: (userId?: string, assignableOnly?: boolean) =>
+    assignableOnly ? (['roles', userId, 'assignable'] as const) : (['roles', userId] as const),
   portfolioSummary: (userId?: string) => ['portfolio-summary', userId] as const,
 };
 
@@ -1143,11 +1144,12 @@ export function usePortfolioSummaryQuery(userId?: string, isExecutive = false) {
  * 21. Roles List
  * Stale time: 60s, GC time: 10 min
  */
-export function useRolesQuery(userId?: string) {
+export function useRolesQuery(userId?: string, assignableOnly?: boolean) {
   return useQuery<RoleDefinition[]>({
-    queryKey: queryKeys.roles(userId),
+    queryKey: queryKeys.roles(userId, assignableOnly),
     queryFn: async ({ signal }) => {
-      return apiGet<RoleDefinition[]>('/api/roles', { signal });
+      const url = assignableOnly ? '/api/roles?assignableOnly=true' : '/api/roles';
+      return apiGet<RoleDefinition[]>(url, { signal });
     },
     enabled: !!userId,
     staleTime: 60_000,
@@ -1278,7 +1280,7 @@ export function invalidateUserQueries(qc: QueryClient, userId?: string) {
   qc.invalidateQueries({ queryKey: ['users-management-paginated', userId] });
   qc.invalidateQueries({ queryKey: ['users-summary', userId] });
   qc.invalidateQueries({ queryKey: ['users-list', userId] });
-  qc.invalidateQueries({ queryKey: queryKeys.roles(userId) });
+  qc.invalidateQueries({ queryKey: ['roles', userId] });
   qc.invalidateQueries({ queryKey: ['workload', userId] });
   qc.invalidateQueries({ queryKey: ['workload-summary', userId] });
 }
