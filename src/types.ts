@@ -58,11 +58,15 @@ export interface Task {
   phaseId: string;
   title: string;
   assigneeId: string | null;
+  createdById?: string | null;
   priority: TaskPriority;
   plannedStart: string;
   plannedEnd: string;
   plannedHours: number;
   actualHours: number;
+  frequency?: 'ONE_TIME' | 'DAILY' | 'WEEKLY';
+  dailyHours?: number | null;
+  completedDates?: string[];
   state: TaskState;
   dependsOn: string | null;
   isBaselined: boolean;

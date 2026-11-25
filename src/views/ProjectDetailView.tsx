@@ -7,6 +7,7 @@ import { Project, Phase, Task, Issue, Risk, Milestone, QualityCheck, IssueAttach
 import { StatusBadge, PriorityBadge, SeverityBadge, TaskStateBadge } from '../components/StatusBadge.tsx';
 import { RaiseIssueModal } from '../components/RaiseIssueModal.tsx';
 import { IssueEvidenceViewer } from '../components/IssueEvidenceViewer.tsx';
+import { MultiAssigneeSelect } from '../components/MultiAssigneeSelect.tsx';
 import { ProjectChatTab } from '../components/ProjectChatTab.tsx';
 import { ProjectBudgetTab } from '../components/ProjectBudgetTab.tsx';
 import { ProjectApprovalsTab } from '../components/ProjectApprovalsTab.tsx';
@@ -74,7 +75,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   initialTab = 'phases',
   onBack,
 }) => {
-  const { currentUser, isCEO, isCTO, isProjectOwner, isEmployee, isUnrestricted, canAccessBudget } = useAuth();
+  const { currentUser, isCEO, isCTO, isProjectOwner, isEmployee, isUnrestricted, autoAddToProjects, canAccessBudget } = useAuth();
   const { data: usersList = [] } = useUsersListQuery(currentUser?.id);
 
   const {
@@ -220,11 +221,24 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [showNewTaskModal, setShowNewTaskModal] = useState(false);
   const [selectedPhaseId, setSelectedPhaseId] = useState<string>('');
   const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskAssigneeId, setNewTaskAssigneeId] = useState('');
+  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>([]);
   const [newTaskPriority, setNewTaskPriority] = useState<'Low' | 'Normal' | 'High'>('Normal');
   const [newTaskPlannedStart, setNewTaskPlannedStart] = useState(getTodayDateString);
   const [newTaskPlannedEnd, setNewTaskPlannedEnd] = useState(getTomorrowDateString);
   const [newTaskPlannedHours, setNewTaskPlannedHours] = useState(8);
+  const [newTaskFrequency, setNewTaskFrequency] = useState<'ONE_TIME' | 'DAILY' | 'WEEKLY'>('ONE_TIME');
+  const [newTaskDailyHours, setNewTaskDailyHours] = useState<string>('4');
+  const [newTaskDateError, setNewTaskDateError] = useState<string | null>(null);
+
+  const computeInclusiveDays = (startStr: string, endStr: string): number => {
+    if (!startStr || !endStr) return 1;
+    const s = new Date(startStr);
+    const e = new Date(endStr);
+    if (isNaN(s.getTime()) || isNaN(e.getTime())) return 1;
+    const sUtc = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate());
+    const eUtc = Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate());
+    return Math.max(1, Math.floor((eUtc - sUtc) / 86400000) + 1);
+  };
 
   const [showNewIssueModal, setShowNewIssueModal] = useState(false);
   const [selectedEvidence, setSelectedEvidence] = useState<{ issueId: string; attachment: IssueAttachment } | null>(null);
@@ -246,6 +260,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   const [expandedTasks, setExpandedTasks] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [deletingPhaseId, setDeletingPhaseId] = useState<string | null>(null);
+  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
+  const [togglingDailyTaskId, setTogglingDailyTaskId] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const [assignableUsers, setAssignableUsers] = useState<Array<{ id: string; name: string; role: string; isOnLeave?: boolean }>>([]);
 
@@ -523,6 +540,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   // DELETE PHASE
   const handleDeletePhase = async (phaseId: string) => {
+    if (deletingPhaseId === phaseId) return;
+    setDeletingPhaseId(phaseId);
     try {
       const res = await apiFetch(`/api/phases/${phaseId}`, { method: 'DELETE' });
       const data = await res.json();
@@ -541,6 +560,53 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       fetchProject(false, { tasks: true });
     } catch (err: any) {
       showToast('error', err.message);
+    } finally {
+      setDeletingPhaseId(null);
+    }
+  };
+
+  // DELETE TASK
+  const handleDeleteTask = async (taskId: string, phaseId: string, taskTitle: string) => {
+    if (deletingTaskId === taskId) return;
+    if (!window.confirm(`Delete task "${taskTitle}"?`)) return;
+    setDeletingTaskId(taskId);
+    try {
+      const res = await apiFetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete task');
+
+      setProject((prev) => {
+        if (!prev) return prev;
+        const updatedPhases = (prev.phases || []).map((ph) =>
+          ph.id === phaseId
+            ? { ...ph, tasks: (ph.tasks || []).filter((t) => t.id !== taskId) }
+            : ph
+        );
+        const allTasks = updatedPhases.flatMap((ph) => ph.tasks || []);
+        const completedTasks = allTasks.filter((t) => t.state === 'Completed').length;
+        const totalTasks = allTasks.length;
+        const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+        return {
+          ...prev,
+          phases: updatedPhases,
+          metrics: prev.metrics
+            ? {
+              ...prev.metrics,
+              progress,
+              completedTasks,
+              totalTasks,
+            }
+            : prev.metrics,
+        };
+      });
+
+      showToast('success', `Task "${taskTitle}" deleted`);
+      fetchProject(false, { tasks: true });
+    } catch (err: any) {
+      showToast('error', err.message);
+    } finally {
+      setDeletingTaskId(null);
     }
   };
 
@@ -551,13 +617,41 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       showToast('error', 'Task title is required');
       return;
     }
-    if (newTaskAssigneeId) {
-      const assigned = assignableUsers.find((u) => u.id === newTaskAssigneeId);
+    if (newTaskPlannedStart && newTaskPlannedEnd && newTaskPlannedEnd < newTaskPlannedStart) {
+      setNewTaskDateError('End date cannot be earlier than start date');
+      return;
+    }
+    setNewTaskDateError(null);
+
+    const canAssignOthers = Boolean(
+      isUnrestricted || autoAddToProjects || (project?.ownerId && currentUser?.id && project.ownerId === currentUser.id)
+    );
+    const effectiveAssigneeIds = canAssignOthers
+      ? selectedAssigneeIds
+      : currentUser?.id
+        ? [currentUser.id]
+        : [];
+
+    for (const uid of effectiveAssigneeIds) {
+      const assigned = assignableUsers.find((u) => u.id === uid);
       if (assigned?.isOnLeave) {
         showToast('error', `Cannot assign task to ${assigned.name}: User is currently on approved leave.`);
         return;
       }
     }
+
+    const parsedDailyHours = newTaskFrequency === 'DAILY' ? parseFloat(newTaskDailyHours) : null;
+    if (newTaskFrequency === 'DAILY' && (!parsedDailyHours || parsedDailyHours < 0.5 || parsedDailyHours > 24)) {
+      showToast('error', 'Hours / Day must be between 0.5 and 24 for daily tasks.');
+      return;
+    }
+
+    const inclusiveDays = computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd);
+    const computedPlannedHours =
+      newTaskFrequency === 'DAILY' && parsedDailyHours
+        ? Math.min(999, Math.round(inclusiveDays * parsedDailyHours))
+        : Number(newTaskPlannedHours);
+
     if (submittingRef.current || submitting) return;
     submittingRef.current = true;
     setSubmitting(true);
@@ -568,26 +662,32 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         body: JSON.stringify({
           phaseId: selectedPhaseId,
           title: newTaskTitle.trim(),
-          assigneeId: newTaskAssigneeId || undefined,
+          assigneeId: effectiveAssigneeIds.length === 1 ? effectiveAssigneeIds[0] : undefined,
+          assigneeIds: effectiveAssigneeIds,
           priority: newTaskPriority,
           plannedStart: newTaskPlannedStart,
           plannedEnd: newTaskPlannedEnd,
-          plannedHours: Number(newTaskPlannedHours),
+          plannedHours: computedPlannedHours,
+          frequency: newTaskFrequency,
+          dailyHours: newTaskFrequency === 'DAILY' ? parsedDailyHours : null,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to create task');
 
+      const createdList: Task[] = Array.isArray(data.tasks) && data.tasks.length > 0 ? data.tasks : [data];
+
       // Immediate local state update with API response
       setProject((prev) => {
         if (!prev) return prev;
-        const targetPhaseId = data.phaseId || selectedPhaseId;
+        const targetPhaseId = createdList[0]?.phaseId || selectedPhaseId;
         const updatedPhases = prev.phases.map((ph) => {
           if (ph.id === targetPhaseId) {
-            const exists = (ph.tasks || []).some((t) => t.id === data.id);
+            const existingIds = new Set((ph.tasks || []).map((t) => t.id));
+            const newItems = createdList.filter((t) => !existingIds.has(t.id));
             return {
               ...ph,
-              tasks: exists ? ph.tasks : [...(ph.tasks || []), data],
+              tasks: [...(ph.tasks || []), ...newItems],
             };
           }
           return ph;
@@ -612,18 +712,62 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         };
       });
 
-      showToast('success', `Task "${newTaskTitle}" created`);
+      const createdCount = data.createdCount ?? createdList.length;
+      showToast(
+        'success',
+        createdCount > 1 ? `Task assigned to ${createdCount} members` : `Task "${newTaskTitle}" created`
+      );
       setShowNewTaskModal(false);
       setNewTaskTitle('');
-      setNewTaskAssigneeId('');
+      setSelectedAssigneeIds([]);
+      setNewTaskFrequency('ONE_TIME');
+      setNewTaskDailyHours('4');
+      setNewTaskDateError(null);
       setNewTaskPlannedStart(getTodayDateString());
       setNewTaskPlannedEnd(getTomorrowDateString());
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId, { tasks: true });
       fetchProject(false, { tasks: true });
     } catch (err: any) {
       showToast('error', err.message);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
+    }
+  };
+
+  // TOGGLE DAILY TASK COMPLETION FOR TODAY
+  const handleToggleDailyComplete = async (task: Task) => {
+    if (togglingDailyTaskId === task.id) return;
+    setTogglingDailyTaskId(task.id);
+    const todayStr = getTodayDateString();
+    try {
+      const res = await apiFetch(`/api/tasks/${task.id}/daily-toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: todayStr }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update daily completion');
+
+      setProject((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          phases: prev.phases.map((ph) =>
+            ph.id === task.phaseId
+              ? { ...ph, tasks: ph.tasks.map((t) => (t.id === task.id ? { ...t, ...data } : t)) }
+              : ph
+          ),
+        };
+      });
+
+      const isNowDone = Array.isArray(data.completedDates) && data.completedDates.includes(todayStr);
+      showToast('success', isNowDone ? 'Marked done for today' : 'Unmarked for today');
+      fetchProject(false, { tasks: true });
+    } catch (err: any) {
+      showToast('error', err.message);
+    } finally {
+      setTogglingDailyTaskId(null);
     }
   };
 
@@ -1153,6 +1297,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   const metrics = project.metrics!;
   const isActualProjectOwner = Boolean(project?.ownerId && currentUser?.id && project.ownerId === currentUser.id);
+  const canAssignOthers = Boolean(isUnrestricted || autoAddToProjects || isActualProjectOwner);
   const hasManagementRank = (currentUser?.roleDefinition?.rank ?? 99) <= 2;
   const canManage = isCEO || isUnrestricted || isCTO || hasManagementRank || isActualProjectOwner;
   // CEO, CTO, and actual project owner have full control over milestones
@@ -1415,9 +1560,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           onClick={() => {
                             setSelectedPhaseId(phase.id);
                             setNewTaskTitle('');
-                            setNewTaskAssigneeId('');
+                            setSelectedAssigneeIds(canAssignOthers ? [] : currentUser?.id ? [currentUser.id] : []);
                             setNewTaskPriority('Normal');
                             setNewTaskPlannedHours(8);
+                            setNewTaskFrequency('ONE_TIME');
+                            setNewTaskDailyHours('4');
+                            setNewTaskDateError(null);
                             setNewTaskPlannedStart(getTodayDateString());
                             setNewTaskPlannedEnd(getTomorrowDateString());
                             setShowNewTaskModal(true);
@@ -1440,10 +1588,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           </button>
                           <button
                             onClick={() => handleDeletePhase(phase.id)}
+                            disabled={deletingPhaseId === phase.id}
                             title="Delete Phase (only allowed if empty)"
-                            className="p-1.5 sm:p-2 rounded-full hover:bg-[#FDE8E8] text-[#991B1B] min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer"
+                            className="p-1.5 sm:p-2 rounded-full hover:bg-[#FDE8E8] text-[#991B1B] min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            {deletingPhaseId === phase.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-4 h-4" />
+                            )}
                           </button>
                         </>
                       )}
@@ -1488,6 +1641,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                   {!task.isBaselined && (
                                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E]">
                                       Post-baseline
+                                    </span>
+                                  )}
+                                  {task.frequency === 'DAILY' && task.dailyHours && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]">
+                                      Daily · {task.dailyHours}h/day ({(task.completedDates || []).length}/
+                                      {computeInclusiveDays(task.plannedStart, task.plannedEnd)}d)
+                                    </span>
+                                  )}
+                                  {task.frequency === 'WEEKLY' && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]">
+                                      Weekly
                                     </span>
                                   )}
                                 </div>
@@ -1536,6 +1700,52 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                               <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F5F1E8]">
                                 {canEditTask && (
                                   <>
+                                    {task.frequency === 'DAILY' ? (
+                                      <label
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${
+                                          (task.completedDates || []).includes(getTodayDateString())
+                                            ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                                            : 'bg-white border-[#DDD6C8] text-[#231E1B] hover:border-[#C85A32]'
+                                        }`}
+                                        title="Mark task complete for today"
+                                      >
+                                        {togglingDailyTaskId === task.id ? (
+                                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C85A32]" />
+                                        ) : (
+                                          <input
+                                            type="checkbox"
+                                            checked={(task.completedDates || []).includes(getTodayDateString())}
+                                            onChange={() => handleToggleDailyComplete(task)}
+                                            className="w-3.5 h-3.5 accent-[#2D5A34] cursor-pointer rounded"
+                                          />
+                                        )}
+                                        <span>Done today</span>
+                                      </label>
+                                    ) : (
+                                      task.plannedStart?.slice(0, 10) === task.plannedEnd?.slice(0, 10) && (
+                                        <label
+                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${
+                                            task.state === 'Completed'
+                                              ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                                              : 'bg-white border-[#DDD6C8] text-[#231E1B] hover:border-[#C85A32]'
+                                          }`}
+                                          title="Mark 1-day task complete"
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            checked={task.state === 'Completed'}
+                                            onChange={() =>
+                                              handleTaskStateChange(
+                                                task.id,
+                                                task.state === 'Completed' ? 'Not started' : 'Completed'
+                                              )
+                                            }
+                                            className="w-3.5 h-3.5 accent-[#2D5A34] cursor-pointer rounded"
+                                          />
+                                          <span>Done</span>
+                                        </label>
+                                      )
+                                    )}
                                     <select
                                       id={`task-state-select-${task.id}`}
                                       value={task.state}
@@ -1559,6 +1769,21 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                       <Flag className="w-4 h-4" />
                                     </button>
                                   </>
+                                )}
+
+                                {canManage && (
+                                  <button
+                                    onClick={() => handleDeleteTask(task.id, phase.id, task.title)}
+                                    disabled={deletingTaskId === task.id}
+                                    className="p-2 rounded-xl bg-white border border-[#E0D9CC] text-[#991B1B] hover:bg-[#FDE8E8] min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
+                                    title="Delete task"
+                                  >
+                                    {deletingTaskId === task.id ? (
+                                      <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                      <Trash2 className="w-4 h-4" />
+                                    )}
+                                  </button>
                                 )}
 
                                 <button
@@ -2412,9 +2637,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex-1 sm:flex-none"
+                  disabled={submitting}
+                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Create Phase
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{submitting ? 'Creating...' : 'Create Phase'}</span>
                 </button>
               </div>
             </form>
@@ -2461,22 +2688,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">Assignee</label>
-                  <select
-                    value={newTaskAssigneeId}
-                    onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
-                  >
-                    <option value="">Unassigned</option>
-                    {assignableUsers.map((u) => {
-                      const onLeave = !!u.isOnLeave;
-                      return (
-                        <option key={u.id} value={u.id} disabled={onLeave}>
-                          {u.name} ({u.role}){onLeave ? ' — On Leave' : ''}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                    {canAssignOthers ? 'Assignees' : 'Assignee'}
+                  </label>
+                  {canAssignOthers ? (
+                    <MultiAssigneeSelect
+                      users={assignableUsers}
+                      selectedIds={selectedAssigneeIds}
+                      onChange={setSelectedAssigneeIds}
+                      disabled={submitting}
+                    />
+                  ) : (
+                    <div className="w-full px-3 py-2.5 rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] text-sm text-[#231E1B] min-h-[44px] flex items-center justify-between gap-2">
+                      <span className="font-medium truncate">{currentUser?.name || 'Current User'}</span>
+                      <span className="text-[11px] font-semibold text-[#70675D] shrink-0">(Self-task)</span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#231E1B] mb-1">Priority</label>
@@ -2499,7 +2726,21 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     required
                     type="date"
                     value={newTaskPlannedStart}
-                    onChange={(e) => setNewTaskPlannedStart(e.target.value)}
+                    onChange={(e) => {
+                      const nextStart = e.target.value;
+                      setNewTaskPlannedStart(nextStart);
+                      setNewTaskDateError(null);
+                      const effectiveEnd = newTaskPlannedEnd && newTaskPlannedEnd < nextStart ? nextStart : newTaskPlannedEnd;
+                      if (newTaskPlannedEnd && newTaskPlannedEnd < nextStart) {
+                        setNewTaskPlannedEnd(nextStart);
+                      }
+                      if (newTaskFrequency === 'DAILY') {
+                        const d = parseFloat(newTaskDailyHours);
+                        if (d > 0) {
+                          setNewTaskPlannedHours(Math.min(999, Math.round(computeInclusiveDays(nextStart, effectiveEnd) * d)));
+                        }
+                      }
+                    }}
                     className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
                   />
                 </div>
@@ -2508,27 +2749,121 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <input
                     required
                     type="date"
+                    min={newTaskPlannedStart || undefined}
                     value={newTaskPlannedEnd}
-                    onChange={(e) => setNewTaskPlannedEnd(e.target.value)}
+                    onChange={(e) => {
+                      const nextEnd = e.target.value;
+                      setNewTaskPlannedEnd(nextEnd);
+                      if (newTaskPlannedStart && nextEnd < newTaskPlannedStart) {
+                        setNewTaskDateError('End date cannot be earlier than start date');
+                      } else {
+                        setNewTaskDateError(null);
+                      }
+                      if (newTaskFrequency === 'DAILY') {
+                        const d = parseFloat(newTaskDailyHours);
+                        if (d > 0) {
+                          setNewTaskPlannedHours(Math.min(999, Math.round(computeInclusiveDays(newTaskPlannedStart, nextEnd) * d)));
+                        }
+                      }
+                    }}
                     className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
-                  Planned Hours (0-999)
-                </label>
-                <input
-                  required
-                  type="number"
-                  min={0}
-                  max={999}
-                  value={newTaskPlannedHours}
-                  onChange={(e) => setNewTaskPlannedHours(Number(e.target.value))}
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
-                />
+              {newTaskDateError && (
+                <div className="p-2.5 rounded-xl bg-[#FDF2F2] border border-[#F8D7D7] text-xs text-[#991B1B]">
+                  {newTaskDateError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">Task Frequency</label>
+                  <select
+                    value={newTaskFrequency}
+                    onChange={(e) => {
+                      const nextFreq = e.target.value as 'ONE_TIME' | 'DAILY' | 'WEEKLY';
+                      setNewTaskFrequency(nextFreq);
+                      if (nextFreq === 'DAILY') {
+                        const d = parseFloat(newTaskDailyHours || '4') || 4;
+                        if (!newTaskDailyHours) setNewTaskDailyHours('4');
+                        const days = computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd);
+                        setNewTaskPlannedHours(Math.min(999, Math.round(days * d)));
+                      } else {
+                        setNewTaskDailyHours('');
+                      }
+                    }}
+                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                  >
+                    <option value="ONE_TIME">One-time</option>
+                    <option value="DAILY">Daily (Per Day)</option>
+                    <option value="WEEKLY">Weekly</option>
+                  </select>
+                </div>
+
+                {newTaskFrequency === 'DAILY' ? (
+                  <div>
+                    <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                      Hours / Day <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="number"
+                      min={0.5}
+                      max={24}
+                      step={0.5}
+                      value={newTaskDailyHours}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setNewTaskDailyHours(val);
+                        const d = parseFloat(val);
+                        if (!isNaN(d) && d > 0) {
+                          const days = computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd);
+                          setNewTaskPlannedHours(Math.min(999, Math.round(days * d)));
+                        }
+                      }}
+                      className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                      Planned Hours (0-999)
+                    </label>
+                    <input
+                      required
+                      type="number"
+                      min={0}
+                      max={999}
+                      value={newTaskPlannedHours}
+                      onChange={(e) => setNewTaskPlannedHours(Number(e.target.value))}
+                      className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    />
+                  </div>
+                )}
               </div>
+
+              {newTaskFrequency === 'DAILY' && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                      Total Planned Hours (Auto-calculated)
+                    </label>
+                    <input
+                      type="number"
+                      readOnly
+                      value={newTaskPlannedHours}
+                      className="w-full p-2.5 rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] text-sm text-[#70675D] min-h-[44px] cursor-not-allowed"
+                    />
+                  </div>
+                  <div className="px-3 py-2 rounded-xl bg-[#FAF8F4] border border-[#EBE4D5] text-xs text-[#554E44]">
+                    {computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd)} day(s) &times;{' '}
+                    {parseFloat(newTaskDailyHours || '0') || 0} hrs/day ={' '}
+                    <strong className="text-[#231E1B]">{newTaskPlannedHours} hrs total</strong>
+                  </div>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
@@ -2540,9 +2875,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex-1 sm:flex-none"
+                  disabled={submitting}
+                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Create Task
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{submitting ? 'Creating...' : 'Create Task'}</span>
                 </button>
               </div>
             </form>
@@ -2615,9 +2952,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex-1 sm:flex-none"
+                  disabled={submitting}
+                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Reopen Issue
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{submitting ? 'Reopening...' : 'Reopen Issue'}</span>
                 </button>
               </div>
             </form>
@@ -2695,9 +3034,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex-1 sm:flex-none"
+                  disabled={submitting}
+                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Save Risk
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{submitting ? 'Saving...' : 'Save Risk'}</span>
                 </button>
               </div>
             </form>
@@ -2874,9 +3215,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <button
                   type="submit"
                   disabled={memberSubmitting || !newMemberUserId}
-                  className="px-5 py-2 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#993F1C] disabled:opacity-50 cursor-pointer shadow-xs active:scale-95"
+                  className="px-5 py-2 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#993F1C] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
                 >
-                  {memberSubmitting ? 'Adding...' : 'Add Member'}
+                  {memberSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{memberSubmitting ? 'Adding...' : 'Add Member'}</span>
                 </button>
               </div>
             </form>

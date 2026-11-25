@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch, apiUrl } from '../lib/api.ts';
@@ -595,8 +596,9 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 <button
                   type="submit"
                   disabled={!selectedFile || uploading}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 min-h-[44px]"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-1.5"
                 >
+                  {uploading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {uploading ? 'Uploading...' : 'Upload Document'}
                 </button>
               </div>
@@ -676,8 +678,9 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 <button
                   type="submit"
                   disabled={!versionFile || uploadingVersion}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#526E55] text-white text-xs font-semibold hover:bg-[#3E5540] active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#526E55] text-white text-xs font-semibold hover:bg-[#3E5540] active:scale-95 transition-all shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-1.5"
                 >
+                  {uploadingVersion && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {uploadingVersion ? 'Uploading...' : 'Commit Revision'}
                 </button>
               </div>

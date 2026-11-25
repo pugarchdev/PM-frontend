@@ -30,6 +30,22 @@ interface ReminderFormData {
   title: string;
   description: string;
   reminderDate: string;
+  reminderTime: string;
+}
+
+function getLocalTodayString(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getDefaultReminderTime(): string {
+  const next = new Date(Date.now() + 60 * 60 * 1000);
+  const hh = String(next.getHours()).padStart(2, '0');
+  const mm = String(next.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
 }
 
 interface CalendarViewProps {
@@ -42,11 +58,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showReminderModal, setShowReminderModal] = useState(false);
-  const [reminderForm, setReminderForm] = useState<ReminderFormData>({
+  const [reminderForm, setReminderForm] = useState<ReminderFormData>(() => ({
     title: '',
     description: '',
-    reminderDate: new Date().toISOString().split('T')[0],
-  });
+    reminderDate: getLocalTodayString(),
+    reminderTime: getDefaultReminderTime(),
+  }));
+  const [reminderFormError, setReminderFormError] = useState<string | null>(null);
 
   const { startIso, endIso } = useMemo(() => {
     const start = new Date(currentDate);
@@ -123,28 +141,51 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
   const submittingReminderRef = useRef(false);
 
   const handleCreateReminder = async () => {
+    if (!reminderForm.title.trim() || !reminderForm.reminderDate || !reminderForm.reminderTime) {
+      setReminderFormError('Title, reminder date, and reminder time are required.');
+      return;
+    }
+
+    const dateObj = new Date(`${reminderForm.reminderDate}T${reminderForm.reminderTime}`);
+    if (isNaN(dateObj.getTime()) || dateObj.getTime() <= Date.now()) {
+      setReminderFormError('Reminder date and time must be in the future');
+      return;
+    }
+    setReminderFormError(null);
+
     if (submittingReminderRef.current || submittingReminder) return;
     submittingReminderRef.current = true;
     setSubmittingReminder(true);
     try {
+      const isoUtc = dateObj.toISOString();
       const res = await apiFetch('/api/calendar/reminders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(reminderForm),
+        body: JSON.stringify({
+          title: reminderForm.title.trim(),
+          description: reminderForm.description,
+          remindAt: isoUtc,
+          reminderDate: isoUtc,
+        }),
       });
       
-      if (!res.ok) throw new Error('Failed to create reminder');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to create reminder');
+      }
       
       setShowReminderModal(false);
       setReminderForm({
         title: '',
         description: '',
-        reminderDate: new Date().toISOString().split('T')[0],
+        reminderDate: getLocalTodayString(),
+        reminderTime: getDefaultReminderTime(),
       });
+      setReminderFormError(null);
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarToday(currentUser?.id) });
       queryClient.invalidateQueries({ queryKey: ['calendar-events', currentUser?.id] });
     } catch (err: any) {
-      setMutationError(err.message || 'Error creating reminder');
+      setReminderFormError(err.message || 'Error creating reminder');
     } finally {
       submittingReminderRef.current = false;
       setSubmittingReminder(false);
@@ -415,7 +456,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                 >
                   <div className="font-semibold text-xs sm:text-sm mb-0.5 leading-tight">{event.title}</div>
                   <div className="text-[10px] sm:text-xs opacity-75 mb-1.5">
-                    {getEventTypeLabel(event.extendedProps.type)}
+                    {event.extendedProps.type === 'reminder'
+                      ? new Date(event.start).toLocaleString('en-US', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })
+                      : getEventTypeLabel(event.extendedProps.type)}
                     {event.extendedProps.projectName && ` • ${event.extendedProps.projectName}`}
                   </div>
                   {event.extendedProps.type === 'reminder' && (
@@ -505,7 +554,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                     >
                       <div className="font-semibold text-xs sm:text-sm mb-0.5">{event.title}</div>
                       <div className="text-[10px] sm:text-xs opacity-75">
-                        {getEventTypeLabel(event.extendedProps.type)}
+                        {event.extendedProps.type === 'reminder'
+                          ? new Date(event.start).toLocaleString('en-US', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: 'numeric',
+                              minute: '2-digit',
+                            })
+                          : getEventTypeLabel(event.extendedProps.type)}
                         {event.extendedProps.projectName && ` • ${event.extendedProps.projectName}`}
                       </div>
                       {event.extendedProps.type === 'reminder' && (
@@ -760,17 +817,45 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                 />
               </div>
               
-              <div>
-                <label className="block text-xs font-semibold text-[#70675D] mb-1">
-                  Reminder Date *
-                </label>
-                <input
-                  type="date"
-                  value={reminderForm.reminderDate}
-                  onChange={(e) => setReminderForm({ ...reminderForm, reminderDate: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                    Reminder Date *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={getLocalTodayString()}
+                    value={reminderForm.reminderDate}
+                    onChange={(e) => {
+                      setReminderForm({ ...reminderForm, reminderDate: e.target.value });
+                      setReminderFormError(null);
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                    Reminder Time *
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={reminderForm.reminderTime}
+                    onChange={(e) => {
+                      setReminderForm({ ...reminderForm, reminderTime: e.target.value });
+                      setReminderFormError(null);
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                  />
+                </div>
               </div>
+
+              {reminderFormError && (
+                <div className="p-2.5 rounded-xl bg-[#FDF2F2] border border-[#F8D7D7] text-xs text-[#991B1B]">
+                  {reminderFormError}
+                </div>
+              )}
             </div>
             
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
@@ -784,7 +869,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
               <button
                 type="button"
                 onClick={handleCreateReminder}
-                disabled={!reminderForm.title || !reminderForm.reminderDate || submittingReminder}
+                disabled={!reminderForm.title.trim() || !reminderForm.reminderDate || !reminderForm.reminderTime || submittingReminder}
                 className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px] shadow-xs"
               >
                 {submittingReminder ? 'Adding...' : 'Add Reminder'}

@@ -10,6 +10,7 @@ import { TopNav } from './components/TopNav.tsx';
 import { BottomNav } from './components/BottomNav.tsx';
 import type { NavTab } from './components/BottomNav.tsx';
 import { NotificationsModal } from './components/NotificationsModal.tsx';
+import { GlobalReminderPopup } from './components/GlobalReminderPopup.tsx';
 import { AuthView } from './views/AuthView.tsx';
 import { AlertsView } from './views/AlertsView.tsx';
 import { ProjectsView } from './views/ProjectsView.tsx';
@@ -410,6 +411,9 @@ function AuthenticatedLayout() {
         onClose={() => setIsNotificationsOpen(false)}
         onSelectProject={handleSelectProject}
       />
+
+      {/* Global Timed Reminder Alert Popup */}
+      <GlobalReminderPopup />
     </div>
   );
 }

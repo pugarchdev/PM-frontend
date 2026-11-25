@@ -93,7 +93,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
       }
 
       setShowEditBudgetModal(false);
-      invalidateProjectQueries(queryClient, currentUser?.id, projectId, { budget: true, detail: true });
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId, { budget: true, charter: true });
     } catch (err: any) {
       setEditBudgetError(err.message || 'Failed to update project budget');
     } finally {
@@ -429,8 +429,9 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
                 <button
                   type="submit"
                   disabled={submittingSpend}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
+                  {submittingSpend && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {submittingSpend ? 'Recording...' : 'Record Spend'}
                 </button>
               </div>

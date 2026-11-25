@@ -9,6 +9,7 @@ import {
   TrendingDown,
   Calendar,
   Layers,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch } from '../lib/api.ts';
@@ -329,8 +330,9 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
                 <button
                   type="submit"
                   disabled={creating}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
+                  {creating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {creating ? 'Locking Snapshot...' : 'Lock & Establish Baseline'}
                 </button>
               </div>
