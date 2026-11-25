@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch } from '../lib/api.ts';
 import { useCalendarEventsQuery, queryKeys } from '../lib/queries.ts';
 import { queryClient } from '../lib/queryClient.ts';
-import { Calendar, Plus, X, Edit2, Trash2, Check, ArrowLeft } from 'lucide-react';
+import { Calendar, Plus, X, Edit2, Trash2, Check, ArrowLeft, Loader2 } from 'lucide-react';
 
 interface CalendarEvent {
   id: string;
@@ -13,7 +13,7 @@ interface CalendarEvent {
   allDay: boolean;
   color: string;
   extendedProps: {
-    type: 'task' | 'milestone' | 'approval' | 'risk' | 'issue' | 'reminder';
+    type: 'task' | 'milestone' | 'approval' | 'risk' | 'issue' | 'reminder' | 'holiday' | 'org_event';
     projectId?: string;
     projectName?: string;
     taskId?: string;
@@ -31,6 +31,28 @@ interface ReminderFormData {
   description: string;
   reminderDate: string;
   reminderTime: string;
+}
+
+interface OrgEventFormData {
+  id?: string;
+  title: string;
+  eventType: 'HOLIDAY' | 'COMPANY_EVENT' | 'NON_WORKING';
+  startDate: string;
+  endDate: string;
+  description: string;
+}
+
+function toLocalDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function toUtcDateKey(iso: string | Date): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
 }
 
 function getLocalTodayString(): string {
@@ -54,10 +76,22 @@ interface CalendarViewProps {
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onBack }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, canManageOrgCalendar } = useAuth();
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showReminderModal, setShowReminderModal] = useState(false);
+  const [showOrgEventModal, setShowOrgEventModal] = useState(false);
+  const [orgEventForm, setOrgEventForm] = useState<OrgEventFormData>(() => ({
+    title: '',
+    eventType: 'HOLIDAY',
+    startDate: getLocalTodayString(),
+    endDate: getLocalTodayString(),
+    description: '',
+  }));
+  const [orgEventError, setOrgEventError] = useState<string | null>(null);
+  const [submittingOrgEvent, setSubmittingOrgEvent] = useState(false);
+  const [deletingOrgEvent, setDeletingOrgEvent] = useState(false);
+  const [readOnlyOrgEvent, setReadOnlyOrgEvent] = useState<CalendarEvent | null>(null);
   const [reminderForm, setReminderForm] = useState<ReminderFormData>(() => ({
     title: '',
     description: '',
@@ -134,6 +168,107 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       case 'reminder':
         // Reminders are handled in modal
         break;
+      case 'holiday':
+      case 'org_event' as any: {
+        const startKey = toUtcDateKey(event.start);
+        const endKey = event.end ? toUtcDateKey(event.end) : startKey;
+        if (canManageOrgCalendar) {
+          setOrgEventForm({
+            id: extendedProps.rawId || extendedProps.orgEventId || event.id.replace(/^holiday-/, ''),
+            title: event.title,
+            eventType: (extendedProps.eventType as any) || 'HOLIDAY',
+            startDate: startKey,
+            endDate: endKey,
+            description: extendedProps.description || '',
+          });
+          setOrgEventError(null);
+          setShowOrgEventModal(true);
+        } else {
+          setReadOnlyOrgEvent(event);
+        }
+        break;
+      }
+    }
+  };
+
+  const openCreateOrgEventModal = () => {
+    const today = getLocalTodayString();
+    setOrgEventForm({
+      title: '',
+      eventType: 'HOLIDAY',
+      startDate: today,
+      endDate: today,
+      description: '',
+    });
+    setOrgEventError(null);
+    setShowOrgEventModal(true);
+  };
+
+  const handleSaveOrgEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!orgEventForm.title.trim() || !orgEventForm.startDate || !orgEventForm.endDate) {
+      setOrgEventError('Title, start date, and end date are required.');
+      return;
+    }
+    if (orgEventForm.endDate < orgEventForm.startDate) {
+      setOrgEventError('End date cannot be earlier than start date.');
+      return;
+    }
+    if (submittingOrgEvent) return;
+
+    setSubmittingOrgEvent(true);
+    setOrgEventError(null);
+    try {
+      const isEdit = Boolean(orgEventForm.id);
+      const url = isEdit
+        ? `/api/calendar/company-events/${orgEventForm.id}`
+        : '/api/calendar/company-events';
+      const res = await apiFetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: orgEventForm.title.trim(),
+          eventType: orgEventForm.eventType,
+          startDate: orgEventForm.startDate,
+          endDate: orgEventForm.endDate,
+          description: orgEventForm.description.trim() || null,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to save organization event');
+      }
+
+      setShowOrgEventModal(false);
+      queryClient.invalidateQueries({ queryKey: ['calendar-events', currentUser?.id] });
+    } catch (err: any) {
+      setOrgEventError(err.message || 'Failed to save organization event');
+    } finally {
+      setSubmittingOrgEvent(false);
+    }
+  };
+
+  const handleDeleteOrgEvent = async () => {
+    if (!orgEventForm.id || deletingOrgEvent) return;
+    if (!confirm(`Delete "${orgEventForm.title}" from the organization calendar?`)) return;
+
+    setDeletingOrgEvent(true);
+    setOrgEventError(null);
+    try {
+      const res = await apiFetch(`/api/calendar/company-events/${orgEventForm.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to delete organization event');
+      }
+
+      setShowOrgEventModal(false);
+      queryClient.invalidateQueries({ queryKey: ['calendar-events', currentUser?.id] });
+    } catch (err: any) {
+      setOrgEventError(err.message || 'Failed to delete organization event');
+    } finally {
+      setDeletingOrgEvent(false);
     }
   };
 
@@ -274,28 +409,50 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
     }
   };
 
-  const getEventTypeColor = (type: string) => {
+  const getEventTypeColor = (type: string, eventType?: string) => {
+    if (type === 'holiday' || type === 'org_event') {
+      if (eventType === 'COMPANY_EVENT') return 'bg-blue-100 text-blue-800 border-blue-200';
+      if (eventType === 'NON_WORKING' || eventType === 'NON_WORKING_DAY') {
+        return 'bg-amber-100 text-amber-800 border-amber-200';
+      }
+      return 'bg-red-100 text-red-800 border-red-200';
+    }
     switch (type) {
-      case 'task': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'milestone': return 'bg-green-100 text-green-800 border-green-200';
-      case 'approval': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'risk': return 'bg-orange-100 text-orange-800 border-orange-200';
-      case 'issue': return 'bg-red-100 text-red-800 border-red-200';
+      case 'task': return 'bg-sky-100 text-sky-800 border-sky-200';
       case 'reminder': return 'bg-purple-100 text-purple-800 border-purple-200';
       default: return 'bg-gray-100 text-gray-800 border-gray-200';
     }
   };
 
-  const getEventTypeLabel = (type: string) => {
+  const getEventTypeLabel = (type: string, eventType?: string) => {
+    if (type === 'holiday' || type === 'org_event') {
+      if (eventType === 'COMPANY_EVENT') return 'Company Event';
+      if (eventType === 'NON_WORKING' || eventType === 'NON_WORKING_DAY') return 'Non-Working Day';
+      return 'Holiday';
+    }
     switch (type) {
       case 'task': return 'Task';
-      case 'milestone': return 'Milestone';
-      case 'approval': return 'Approval';
-      case 'risk': return 'Risk';
-      case 'issue': return 'Issue';
       case 'reminder': return 'Reminder';
       default: return 'Event';
     }
+  };
+
+  const eventMatchesDayKey = (event: CalendarEvent, cellDay: Date): boolean => {
+    const cellKey = toLocalDateKey(cellDay);
+    const type = event.extendedProps.type;
+    if (type === 'holiday' || type === ('org_event' as any)) {
+      const startKey = toUtcDateKey(event.start);
+      const endKey = event.end ? toUtcDateKey(event.end) : startKey;
+      return cellKey >= startKey && cellKey <= endKey;
+    }
+    if (type === 'task') {
+      return cellKey === toUtcDateKey(event.start);
+    }
+    if (type === 'reminder') {
+      const rd = new Date(event.extendedProps.remindAt || event.start);
+      return cellKey === toLocalDateKey(rd);
+    }
+    return cellKey === toLocalDateKey(new Date(event.start));
   };
 
   // Simple calendar grid for month view
@@ -342,12 +499,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           day++;
         } else {
           const currentDay = new Date(year, month, day);
-          const dayEvents = events.filter(event => {
-            const eventDate = new Date(event.start);
-            return eventDate.getDate() === day && 
-                   eventDate.getMonth() === month && 
-                   eventDate.getFullYear() === year;
-          });
+          const dayEvents = events.filter(event => eventMatchesDayKey(event, currentDay));
           
           const isToday = currentDay.toDateString() === new Date().toDateString();
           
@@ -371,12 +523,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                     key={event.id}
                     onClick={() => handleEventClick(event)}
                     className={`text-[10px] sm:text-xs p-1 sm:p-1.5 rounded-md sm:rounded-lg border cursor-pointer transition-transform active:scale-95 hover:opacity-90 ${
-                      getEventTypeColor(event.extendedProps.type)
+                      getEventTypeColor(event.extendedProps.type, event.extendedProps.eventType)
                     }`}
                   >
                     <div className="font-semibold truncate leading-tight">{event.title}</div>
                     <div className="text-[9px] sm:text-[10px] opacity-75 truncate hidden sm:block">
-                      {getEventTypeLabel(event.extendedProps.type)}
+                      {getEventTypeLabel(event.extendedProps.type, event.extendedProps.eventType)}
                       {event.extendedProps.projectName && ` • ${event.extendedProps.projectName}`}
                     </div>
                   </div>
@@ -417,12 +569,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       const currentDay = new Date(start);
       currentDay.setDate(start.getDate() + i);
       
-      const dayEvents = events.filter(event => {
-        const eventDate = new Date(event.start);
-        return eventDate.getDate() === currentDay.getDate() && 
-               eventDate.getMonth() === currentDay.getMonth() && 
-               eventDate.getFullYear() === currentDay.getFullYear();
-      });
+      const dayEvents = events.filter(event => eventMatchesDayKey(event, currentDay));
       
       const isToday = currentDay.toDateString() === new Date().toDateString();
       
@@ -451,20 +598,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                   key={event.id}
                   onClick={() => handleEventClick(event)}
                   className={`p-2 sm:p-3 rounded-xl border cursor-pointer transition-transform active:scale-95 hover:opacity-90 ${
-                    getEventTypeColor(event.extendedProps.type)
+                    getEventTypeColor(event.extendedProps.type, event.extendedProps.eventType)
                   }`}
                 >
                   <div className="font-semibold text-xs sm:text-sm mb-0.5 leading-tight">{event.title}</div>
                   <div className="text-[10px] sm:text-xs opacity-75 mb-1.5">
                     {event.extendedProps.type === 'reminder'
-                      ? new Date(event.start).toLocaleString('en-US', {
+                      ? new Date(event.extendedProps.remindAt || event.start).toLocaleString('en-US', {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
                           hour: 'numeric',
                           minute: '2-digit',
                         })
-                      : getEventTypeLabel(event.extendedProps.type)}
+                      : getEventTypeLabel(event.extendedProps.type, event.extendedProps.eventType)}
                     {event.extendedProps.projectName && ` • ${event.extendedProps.projectName}`}
                   </div>
                   {event.extendedProps.type === 'reminder' && (
@@ -508,18 +655,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
 
   const renderDayView = () => {
     const currentDay = new Date(currentDate);
-    const dayEvents = events.filter(event => {
-      const eventDate = new Date(event.start);
-      return eventDate.getDate() === currentDay.getDate() && 
-             eventDate.getMonth() === currentDay.getMonth() && 
-             eventDate.getFullYear() === currentDay.getFullYear();
-    });
-    
+    const dayEvents = events.filter(event => eventMatchesDayKey(event, currentDay));
+    const orgEvents = dayEvents.filter(
+      e => e.extendedProps.type === 'holiday' || e.extendedProps.type === ('org_event' as any)
+    );
+    const timedEvents = dayEvents.filter(
+      e => e.extendedProps.type !== 'holiday' && e.extendedProps.type !== ('org_event' as any)
+    );
+
     const isToday = currentDay.toDateString() === new Date().toDateString();
-    
-    // Group events by hour
     const hours = Array.from({ length: 24 }, (_, i) => i);
-    
+
     return (
       <div className="border border-[#E8E2D5] rounded-2xl overflow-hidden bg-white">
         <div className={`p-4 border-b border-[#E8E2D5] ${isToday ? 'bg-[#FBECE6]' : 'bg-[#FAF7F2]'}`}>
@@ -530,67 +676,107 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
             {currentDay.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
           </div>
         </div>
-        
+
+        {/* Dedicated All-Day / Organization Events Banner */}
+        {orgEvents.length > 0 && (
+          <div className="p-3 sm:p-4 bg-[#FAF7F2]/80 border-b border-[#E8E2D5] space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#70675D]">
+              All-Day / Organization Events
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {orgEvents.map((event) => (
+                <button
+                  key={event.id}
+                  type="button"
+                  onClick={() => handleEventClick(event)}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-semibold text-left cursor-pointer transition-transform active:scale-95 hover:opacity-90 ${
+                    getEventTypeColor(event.extendedProps.type, event.extendedProps.eventType)
+                  }`}
+                >
+                  <span>{event.title}</span>
+                  <span className="ml-1.5 text-[10px] opacity-80">
+                    ({getEventTypeLabel(event.extendedProps.type, event.extendedProps.eventType)})
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="divide-y divide-[#E8E2D5] overflow-y-auto" style={{ maxHeight: 'calc(100dvh - 280px)' }}>
           {hours.map(hour => {
-            const hourEvents = dayEvents.filter(event => {
-              const eventDate = new Date(event.start);
-              return eventDate.getHours() === hour;
+            const hourEvents = timedEvents.filter(event => {
+              if (event.extendedProps.type === 'task') {
+                const createdTimestamp = event.extendedProps.createdAt || event.extendedProps.taskCreatedAt;
+                const slotDate = new Date(createdTimestamp || event.start);
+                return slotDate.getHours() === hour;
+              }
+              const reminderDate = new Date(event.extendedProps.remindAt || event.start);
+              return reminderDate.getHours() === hour;
             });
-            
+
             return (
               <div key={hour} className="flex min-h-14 sm:min-h-16">
                 <div className="w-14 sm:w-16 p-2 sm:p-3 border-r border-[#E8E2D5] bg-[#FAF7F2] text-xs sm:text-sm font-medium text-[#70675D] shrink-0 text-center sm:text-left">
                   {hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}
                 </div>
                 <div className="flex-1 p-2 sm:p-3 space-y-1.5">
-                  {hourEvents.map(event => (
-                    <div
-                      key={event.id}
-                      onClick={() => handleEventClick(event)}
-                      className={`p-2.5 sm:p-3 rounded-xl border cursor-pointer transition-transform active:scale-95 hover:opacity-90 ${
-                        getEventTypeColor(event.extendedProps.type)
-                      }`}
-                    >
-                      <div className="font-semibold text-xs sm:text-sm mb-0.5">{event.title}</div>
-                      <div className="text-[10px] sm:text-xs opacity-75">
-                        {event.extendedProps.type === 'reminder'
-                          ? new Date(event.start).toLocaleString('en-US', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: 'numeric',
-                              minute: '2-digit',
-                            })
-                          : getEventTypeLabel(event.extendedProps.type)}
-                        {event.extendedProps.projectName && ` • ${event.extendedProps.projectName}`}
-                      </div>
-                      {event.extendedProps.type === 'reminder' && (
-                        <div className="flex gap-1 mt-2">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleCompleteReminder(event.extendedProps.reminderId);
-                            }}
-                            className="text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-white border border-green-200 text-green-700 hover:bg-green-50 font-medium active:scale-95"
-                          >
-                            <Check className="w-3 h-3 inline mr-1" />
-                            Done
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteReminder(event.extendedProps.reminderId);
-                            }}
-                            className="text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-white border border-red-200 text-red-700 hover:bg-red-50 font-medium active:scale-95"
-                          >
-                            <Trash2 className="w-3 h-3 inline mr-1" />
-                            Delete
-                          </button>
+                  {hourEvents.map(event => {
+                    const isTask = event.extendedProps.type === 'task';
+                    const isReminder = event.extendedProps.type === 'reminder';
+                    const taskTimeSource = event.extendedProps.createdAt || event.extendedProps.taskCreatedAt;
+                    const taskTimeLabel = taskTimeSource
+                      ? `Added ${new Date(taskTimeSource).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+                      : 'Task';
+                    const reminderTimeLabel = new Date(event.extendedProps.remindAt || event.start).toLocaleTimeString(
+                      'en-US',
+                      { hour: 'numeric', minute: '2-digit' }
+                    );
+
+                    return (
+                      <div
+                        key={event.id}
+                        onClick={() => handleEventClick(event)}
+                        className={`p-2.5 sm:p-3 rounded-xl border cursor-pointer transition-transform active:scale-95 hover:opacity-90 ${
+                          getEventTypeColor(event.extendedProps.type, event.extendedProps.eventType)
+                        }`}
+                      >
+                        <div className="font-semibold text-xs sm:text-sm mb-0.5">{event.title}</div>
+                        <div className="text-[10px] sm:text-xs opacity-75">
+                          {isReminder
+                            ? reminderTimeLabel
+                            : isTask
+                              ? taskTimeLabel
+                              : getEventTypeLabel(event.extendedProps.type, event.extendedProps.eventType)}
+                          {event.extendedProps.projectName && ` • ${event.extendedProps.projectName}`}
                         </div>
-                      )}
-                    </div>
-                  ))}
+                        {isReminder && (
+                          <div className="flex gap-1 mt-2">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCompleteReminder(event.extendedProps.reminderId);
+                              }}
+                              className="text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-white border border-green-200 text-green-700 hover:bg-green-50 font-medium active:scale-95"
+                            >
+                              <Check className="w-3 h-3 inline mr-1" />
+                              Done
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteReminder(event.extendedProps.reminderId);
+                              }}
+                              className="text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-white border border-red-200 text-red-700 hover:bg-red-50 font-medium active:scale-95"
+                            >
+                              <Trash2 className="w-3 h-3 inline mr-1" />
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -645,13 +831,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           </div>
         </div>
         
-        <button
-          onClick={() => setShowReminderModal(true)}
-          className="shrink-0 px-3.5 py-2 sm:px-4 lg:py-2 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Reminder</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {canManageOrgCalendar && (
+            <button
+              onClick={openCreateOrgEventModal}
+              className="shrink-0 px-3 py-2 sm:px-4 lg:py-2 rounded-xl border border-[#C85A32] bg-white hover:bg-[#FAF7F2] active:scale-95 text-[#C85A32] text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Add Holiday / Event</span>
+              <span className="sm:hidden">Holiday</span>
+            </button>
+          )}
+          <button
+            onClick={() => setShowReminderModal(true)}
+            className="shrink-0 px-3.5 py-2 sm:px-4 lg:py-2 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Reminder</span>
+          </button>
+        </div>
       </div>
 
       {/* Calendar Controls */}
@@ -718,10 +916,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
 
         {/* Legend */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5">
-          {(['task', 'milestone', 'approval', 'risk', 'issue', 'reminder'] as const).map((type) => (
-            <div key={type} className="flex items-center gap-1.5 shrink-0 bg-[#FAF7F2] px-2 py-1 rounded-lg border border-[#EDE7DC]">
-              <div className={`w-2.5 h-2.5 rounded-full ${getEventTypeColor(type).split(' ')[0]}`} />
-              <span className="text-[11px] font-medium text-[#70675D] capitalize">{type}s</span>
+          {[
+            { label: 'My Tasks', dotClass: 'bg-sky-200' },
+            { label: 'My Reminders', dotClass: 'bg-purple-200' },
+            { label: 'Holidays', dotClass: 'bg-red-200' },
+            { label: 'Company Events', dotClass: 'bg-blue-200' },
+            { label: 'Non-Working Days', dotClass: 'bg-amber-200' },
+          ].map((item) => (
+            <div key={item.label} className="flex items-center gap-1.5 shrink-0 bg-[#FAF7F2] px-2 py-1 rounded-lg border border-[#EDE7DC]">
+              <div className={`w-2.5 h-2.5 rounded-full ${item.dotClass}`} />
+              <span className="text-[11px] font-medium text-[#70675D]">{item.label}</span>
             </div>
           ))}
         </div>
@@ -754,23 +958,34 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       {/* Event Type Summary */}
       <div className="bg-white border border-[#E8E2D5] rounded-2xl p-4">
         <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B] mb-3">Event Summary</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-          {(['task', 'milestone', 'approval', 'risk', 'issue', 'reminder'] as const).map((type) => {
-            const count = events.filter(e => e.extendedProps.type === type).length;
-            return (
-              <div key={type} className="p-3 rounded-xl border border-[#E8E2D5] bg-[#FAF7F2]/60">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-semibold text-[#70675D] capitalize">
-                    {type}s
-                  </span>
-                  <div className={`w-2.5 h-2.5 rounded-full ${getEventTypeColor(type).split(' ')[0]}`} />
-                </div>
-                <div className="text-xl sm:text-2xl font-bold font-serif text-[#231E1B]">
-                  {count}
-                </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          {[
+            {
+              label: 'My Tasks',
+              count: events.filter((e) => e.extendedProps.type === 'task').length,
+              dotClass: 'bg-sky-200',
+            },
+            {
+              label: 'My Reminders',
+              count: events.filter((e) => e.extendedProps.type === 'reminder').length,
+              dotClass: 'bg-purple-200',
+            },
+            {
+              label: 'Holidays & Org Events',
+              count: events.filter(
+                (e) => e.extendedProps.type === 'holiday' || e.extendedProps.type === ('org_event' as any)
+              ).length,
+              dotClass: 'bg-red-200',
+            },
+          ].map((item) => (
+            <div key={item.label} className="p-3 rounded-xl border border-[#E8E2D5] bg-[#FAF7F2]/60">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-semibold text-[#70675D]">{item.label}</span>
+                <div className={`w-2.5 h-2.5 rounded-full ${item.dotClass}`} />
               </div>
-            );
-          })}
+              <div className="text-xl sm:text-2xl font-bold font-serif text-[#231E1B]">{item.count}</div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -873,6 +1088,214 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                 className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px] shadow-xs"
               >
                 {submittingReminder ? 'Adding...' : 'Add Reminder'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CEO & HR Organization Holiday / Event Modal */}
+      {showOrgEventModal && canManageOrgCalendar && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B]">
+                {orgEventForm.id ? 'Edit Holiday / Org Event' : 'Add Holiday / Org Event'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowOrgEventModal(false)}
+                className="p-1.5 rounded-xl hover:bg-[#FAF7F2] active:scale-95 text-[#70675D] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {orgEventError && (
+              <div className="p-2.5 rounded-xl bg-[#FDF2F2] border border-[#F8D7D7] text-xs text-[#991B1B]">
+                {orgEventError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveOrgEvent} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                  Title <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={orgEventForm.title}
+                  onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })}
+                  placeholder="e.g., Diwali Holiday or Annual All-Hands"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                  Type <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={orgEventForm.eventType}
+                  onChange={(e) =>
+                    setOrgEventForm({ ...orgEventForm, eventType: e.target.value as OrgEventFormData['eventType'] })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                >
+                  <option value="HOLIDAY">Holiday</option>
+                  <option value="COMPANY_EVENT">Company Event</option>
+                  <option value="NON_WORKING">Non-Working Day</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                    Start Date <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={orgEventForm.startDate}
+                    onChange={(e) => {
+                      const nextStart = e.target.value;
+                      setOrgEventForm((prev) => ({
+                        ...prev,
+                        startDate: nextStart,
+                        endDate: prev.endDate && prev.endDate < nextStart ? nextStart : prev.endDate,
+                      }));
+                      setOrgEventError(null);
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                    End Date <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={orgEventForm.startDate || undefined}
+                    value={orgEventForm.endDate}
+                    onChange={(e) => {
+                      setOrgEventForm({ ...orgEventForm, endDate: e.target.value });
+                      setOrgEventError(null);
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#70675D] mb-1">Description</label>
+                <textarea
+                  maxLength={500}
+                  rows={3}
+                  value={orgEventForm.description}
+                  onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })}
+                  placeholder="Optional details or notes for the organization..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent"
+                />
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2">
+                <div>
+                  {orgEventForm.id && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteOrgEvent}
+                      disabled={deletingOrgEvent || submittingOrgEvent}
+                      className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#FECACA] bg-[#FDF2F2] hover:bg-[#FEE2E2] text-xs font-semibold text-[#991B1B] cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      {deletingOrgEvent ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col-reverse sm:flex-row gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowOrgEventModal(false)}
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#E8E2D5] hover:bg-[#FAF7F2] active:scale-95 text-xs font-semibold text-[#70675D] cursor-pointer min-h-[44px]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingOrgEvent || deletingOrgEvent}
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px] shadow-xs flex items-center justify-center gap-1.5"
+                  >
+                    {submittingOrgEvent && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>{orgEventForm.id ? 'Save Changes' : 'Save Event'}</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Read-Only Organization Event Modal (Non-CEO/HR Users) */}
+      {readOnlyOrgEvent && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+          onClick={() => setReadOnlyOrgEvent(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1.5">
+                <span
+                  className={`inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    getEventTypeColor(readOnlyOrgEvent.extendedProps.type, readOnlyOrgEvent.extendedProps.eventType)
+                  }`}
+                >
+                  {getEventTypeLabel(readOnlyOrgEvent.extendedProps.type, readOnlyOrgEvent.extendedProps.eventType)}
+                </span>
+                <h3 className="font-serif text-lg font-bold text-[#231E1B]">{readOnlyOrgEvent.title}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReadOnlyOrgEvent(null)}
+                className="p-1.5 rounded-xl hover:bg-[#FAF7F2] text-[#70675D] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E8E2D5] text-xs text-[#5A524A] space-y-1">
+              <div className="font-semibold text-[#231E1B]">Schedule</div>
+              <div>
+                {toUtcDateKey(readOnlyOrgEvent.start)}
+                {readOnlyOrgEvent.end && toUtcDateKey(readOnlyOrgEvent.end) !== toUtcDateKey(readOnlyOrgEvent.start)
+                  ? ` to ${toUtcDateKey(readOnlyOrgEvent.end)}`
+                  : ''}
+              </div>
+            </div>
+
+            {readOnlyOrgEvent.extendedProps.description && (
+              <p className="text-xs text-[#5A524A] leading-relaxed whitespace-pre-wrap">
+                {readOnlyOrgEvent.extendedProps.description}
+              </p>
+            )}
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => setReadOnlyOrgEvent(null)}
+                className="px-4 py-2 rounded-xl bg-[#F5F1E8] hover:bg-[#EAE4D6] text-xs font-semibold text-[#231E1B] cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

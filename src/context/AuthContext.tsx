@@ -40,6 +40,7 @@ interface AuthContextType {
   permissions: string[];
   hasPermission: (key: string) => boolean;
   canAccessBudget: boolean;
+  canManageOrgCalendar: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -376,6 +377,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return Boolean(currentUser?.permissions?.includes(key));
   };
   const canAccessBudget = Boolean(isUnrestricted || isExecutive || roleRank <= 2 || hasPermission('view_budget'));
+  const canManageOrgCalendar = Boolean(isUnrestricted || isExecutive || hasPermission('manage_calendar'));
 
   return (
     <AuthContext.Provider
@@ -408,6 +410,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         permissions,
         hasPermission,
         canAccessBudget,
+        canManageOrgCalendar,
       }}
     >
       {children}
