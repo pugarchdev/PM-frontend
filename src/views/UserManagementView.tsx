@@ -83,12 +83,6 @@ export const UserManagementView: React.FC = () => {
   const { data: rolesData = [], isLoading: rolesLoading } = useRolesQuery(currentUser?.id, true);
   const { data: allActiveUsers = [] } = useUsersListQuery(currentUser?.id);
 
-  // Full list of completed users who can serve as reporting managers (independent of current tab's statusFilter)
-  const eligibleManagers = useMemo(() => {
-    const list = (allActiveUsers.length > 0 ? allActiveUsers : directory) as User[];
-    return list.filter((u) => u.isSignupCompleted !== false);
-  }, [allActiveUsers, directory]);
-
   const users = usersData as ManagedUser[];
   const roles = rolesData as RoleDefinition[];
   const loading = usersLoading || rolesLoading;
@@ -127,6 +121,21 @@ export const UserManagementView: React.FC = () => {
   const [reassignManagerId, setReassignManagerId] = useState<string>('');
   const [reassignSubmitting, setReassignSubmitting] = useState(false);
   const [reassignFeedback, setReassignFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Full list of completed users who can serve as reporting managers (independent of current tab's statusFilter)
+  const eligibleManagers = useMemo(() => {
+    const list = (allActiveUsers.length > 0 ? allActiveUsers : directory) as User[];
+    return list.filter((u) => {
+      if (u.isSignupCompleted === false) return false;
+      const targetRoleId = reassignUser ? reassignRoleId : formRoleId;
+      const targetRole = roles.find((r) => r.id === targetRoleId);
+      if (targetRole?.rank !== undefined) {
+        const mgrRank = u.roleDefinition?.rank ?? (u.role === 'CEO' || u.role === 'HR' ? 1 : u.role === 'CTO' ? 2 : u.role === 'Employee' ? 3 : 4);
+        return mgrRank < targetRole.rank;
+      }
+      return true;
+    });
+  }, [allActiveUsers, directory, reassignUser, reassignRoleId, formRoleId, roles]);
 
   const fetchUsersAndRoles = async () => {
     invalidateUserQueries(queryClient, currentUser?.id);

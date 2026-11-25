@@ -40,7 +40,7 @@ interface ProjectsViewProps {
 }
 
 export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) => {
-  const { currentUser, isCEO, isProjectOwner, directory, hasPermission } = useAuth();
+  const { currentUser, isCEO, isProjectOwner, directory, hasPermission, canAccessBudget } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -97,14 +97,18 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
     setCreateError(null);
 
     try {
-      const payload = {
+      const payload: any = {
         name: formData.name.trim(),
         goal: formData.goal.trim(),
         sponsor: formData.sponsor.trim(),
         startDate: formData.startDate,
         endDate: formData.endDate,
-        plannedBudget: Number(formData.plannedBudget) || 0,
-        contingency: Number(formData.contingency) || 0,
+        ...(canAccessBudget
+          ? {
+              plannedBudget: Number(formData.plannedBudget) || 0,
+              contingency: Number(formData.contingency) || 0,
+            }
+          : {}),
         ...(isCEO && formData.ownerId ? { ownerId: formData.ownerId } : {}),
       };
 
@@ -648,45 +652,47 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                 </div>
               )}
 
-              {/* Budget Section */}
-              <div className="pt-3 border-t border-[#F2ECE1]">
-                <h3 className="font-semibold text-xs sm:text-sm text-[#231E1B] mb-3 flex items-center gap-1.5">
-                  <Briefcase className="w-4 h-4 text-[#C85A32]" />
-                  Budget (Optional)
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <div>
-                    <label htmlFor="project-budget" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                      Planned Budget ({CURRENCY_SYMBOL})
-                    </label>
-                    <input
-                      id="project-budget"
-                      type="number"
-                      value={formData.plannedBudget}
-                      onChange={(e) => handleInputChange('plannedBudget', e.target.value)}
-                      min={0}
-                      max={100000000}
-                      step={1000}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="project-contingency" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                      Contingency ({CURRENCY_SYMBOL})
-                    </label>
-                    <input
-                      id="project-contingency"
-                      type="number"
-                      value={formData.contingency}
-                      onChange={(e) => handleInputChange('contingency', e.target.value)}
-                      min={0}
-                      max={100000000}
-                      step={1000}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
-                    />
+              {/* Budget Section (restricted to CEO, HR, CTO, view_budget) */}
+              {canAccessBudget && (
+                <div className="pt-3 border-t border-[#F2ECE1]">
+                  <h3 className="font-semibold text-xs sm:text-sm text-[#231E1B] mb-3 flex items-center gap-1.5">
+                    <Briefcase className="w-4 h-4 text-[#C85A32]" />
+                    Budget (Optional)
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div>
+                      <label htmlFor="project-budget" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
+                        Planned Budget ({CURRENCY_SYMBOL})
+                      </label>
+                      <input
+                        id="project-budget"
+                        type="number"
+                        value={formData.plannedBudget}
+                        onChange={(e) => handleInputChange('plannedBudget', e.target.value)}
+                        min={0}
+                        max={100000000}
+                        step={1000}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="project-contingency" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
+                        Contingency ({CURRENCY_SYMBOL})
+                      </label>
+                      <input
+                        id="project-contingency"
+                        type="number"
+                        value={formData.contingency}
+                        onChange={(e) => handleInputChange('contingency', e.target.value)}
+                        min={0}
+                        max={100000000}
+                        step={1000}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Form Actions */}
               <div className="flex justify-end gap-2.5 pt-4 border-t border-[#F2ECE1] pb-2">

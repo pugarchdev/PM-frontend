@@ -43,6 +43,7 @@ import {
   X,
   History,
   Users,
+  Loader2,
 } from 'lucide-react';
 
 interface ProjectDetailViewProps {
@@ -73,7 +74,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   initialTab = 'phases',
   onBack,
 }) => {
-  const { currentUser, isCEO, isCTO, isProjectOwner, isEmployee } = useAuth();
+  const { currentUser, isCEO, isCTO, isProjectOwner, isEmployee, isUnrestricted, canAccessBudget } = useAuth();
   const { data: usersList = [] } = useUsersListQuery(currentUser?.id);
 
   const {
@@ -101,6 +102,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         id: string;
         name: string;
         roleName: string;
+        roleRank?: number;
+        isExecutive?: boolean;
         isIntern: boolean;
         membershipType: string;
         avatarUrl?: string | null;
@@ -120,6 +123,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           (project.owner as any).roleDefinition?.name ||
           (project.owner as any).role ||
           'Project Owner',
+        roleRank: (project.owner as any).roleDefinition?.rank ?? ((project.owner as any).role === 'CEO' ? 1 : (project.owner as any).role === 'CTO' ? 2 : 3),
+        isExecutive: Boolean((project.owner as any).roleDefinition?.isExecutive || (project.owner as any).role === 'CEO'),
         isIntern,
         membershipType: 'Project Owner',
         avatarUrl: project.owner.avatarUrl,
@@ -136,6 +141,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           id: m.user.id,
           name: m.user.name,
           roleName: m.user.roleDefinition?.name || m.user.role || 'Member',
+          roleRank: m.user.roleDefinition?.rank ?? (m.user.role === 'CEO' ? 1 : m.user.role === 'CTO' ? 2 : 3),
+          isExecutive: Boolean(m.user.roleDefinition?.isExecutive || m.user.role === 'CEO'),
           isIntern,
           membershipType: m.role || 'Member',
           avatarUrl: m.user.avatarUrl,
@@ -159,6 +166,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 (t.assignee as any).roleDefinition?.name ||
                 (t.assignee as any).role ||
                 'Contributor',
+              roleRank: (t.assignee as any).roleDefinition?.rank ?? ((t.assignee as any).role === 'CEO' ? 1 : (t.assignee as any).role === 'CTO' ? 2 : 3),
+              isExecutive: Boolean((t.assignee as any).roleDefinition?.isExecutive || (t.assignee as any).role === 'CEO'),
               isIntern,
               membershipType: 'Contributor',
               avatarUrl: t.assignee.avatarUrl,
@@ -190,6 +199,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     | 'chat'
     | 'changelog'
   >((initialTab as any) === 'tasks' ? 'phases' : (initialTab as any) || 'phases');
+
+  useEffect(() => {
+    if (activeTab === 'budget' && !canAccessBudget) {
+      setActiveTab('overview');
+    }
+  }, [activeTab, canAccessBudget]);
 
   // Modals & Action states
   const [toastMessage, setToastMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
@@ -304,6 +319,19 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   };
 
   const handleRemoveMember = async (memberUserId: string, memberName: string) => {
+    if (!isCEO && !isUnrestricted) {
+      const targetMember = projectMembers.find((m) => m.id === memberUserId);
+      if (
+        targetMember &&
+        (targetMember.roleName === 'CEO' ||
+          targetMember.roleName === 'CTO' ||
+          targetMember.isExecutive ||
+          (targetMember.roleRank !== undefined && targetMember.roleRank <= 2))
+      ) {
+        showToast('error', 'Project owners cannot remove executive leadership (CEO / CTO) from project membership.');
+        return;
+      }
+    }
     if (!window.confirm(`Are you sure you want to remove ${memberName} from this project?`)) return;
     try {
       const res = await apiFetch(`/api/projects/${projectId}/members/${memberUserId}`, {
@@ -1029,10 +1057,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   const [updatingMilestoneId, setUpdatingMilestoneId] = useState<string | null>(null);
 
-  // Complete or revert milestone (CEO and CTO only)
+  // Complete or revert milestone (CEO, CTO, and Project Owner)
   const handleToggleMilestoneAchieved = async (milestoneId: string, achieve: boolean) => {
     if (!canManageMilestones) {
-      showToast('error', 'Only CEO and CTO have permission to update milestones.');
+      showToast('error', 'You do not have permission to update milestones.');
       return;
     }
     setUpdatingMilestoneId(milestoneId);
@@ -1066,10 +1094,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     }
   };
 
-  // Delete milestone (CEO and CTO only)
+  // Delete milestone (CEO, CTO, and Project Owner)
   const handleDeleteMilestone = async (milestoneId: string, title: string) => {
     if (!canManageMilestones) {
-      showToast('error', 'Only CEO and CTO have permission to delete milestones.');
+      showToast('error', 'You do not have permission to delete milestones.');
       return;
     }
     if (!window.confirm(`Are you sure you want to delete milestone "${title}"?`)) return;
@@ -1124,12 +1152,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   }
 
   const metrics = project.metrics!;
-  const canManage = isCEO || (isProjectOwner && project.ownerId === currentUser?.id);
-  // CEO and CTO have full control over milestones
-  const canManageMilestones = isCEO || isCTO;
-  // Any authenticated project member can create tasks (Employee, ProjectOwner, CEO)
+  const isActualProjectOwner = Boolean(project?.ownerId && currentUser?.id && project.ownerId === currentUser.id);
+  const hasManagementRank = (currentUser?.roleDefinition?.rank ?? 99) <= 2;
+  const canManage = isCEO || isUnrestricted || isCTO || hasManagementRank || isActualProjectOwner;
+  // CEO, CTO, and actual project owner have full control over milestones
+  const canManageMilestones = canManage;
+  // Any authenticated project member can create tasks (Employee, ProjectOwner, CTO, CEO)
   const isProjectMember = project.memberships?.some((m) => m.user.id === currentUser?.id) ?? false;
-  const canCreateTask = isCEO || (isProjectOwner && project.ownerId === currentUser?.id) || isProjectMember;
+  const canCreateTask = canManage || isProjectMember;
 
   return (
     <div className="space-y-6 pb-24">
@@ -1253,7 +1283,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <span className="text-[10px] sm:text-xs text-[#8C8275] block">Client</span>
             <span className="font-semibold text-[#231E1B] truncate block">{project.sponsor}</span>
           </div>
-          {!isEmployee ? (
+          {canAccessBudget ? (
             <>
               <div className="min-w-0">
                 <span className="text-[10px] sm:text-xs text-[#8C8275] block">Planned Budget</span>
@@ -1270,7 +1300,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </>
           ) : (
             <div className="col-span-2 flex items-center gap-1.5 text-[#8C8275] italic text-[10px] sm:text-[11px]">
-              <span>Financial figures confidential to Owner &amp; CEO</span>
+              <span>Financial figures confidential to CEO, HR &amp; CTO</span>
             </div>
           )}
         </div>
@@ -1284,7 +1314,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           { key: 'issues', label: 'Issues', count: project.issues.filter((i) => i.state !== 'Closed').length },
           { key: 'risks', label: 'Risks', count: project.risks.filter((r) => !r.closedAt).length },
           { key: 'milestones', label: 'Milestones', count: project.milestones.length },
-          ...(!isEmployee ? [{ key: 'budget', label: 'Budget' }] : []),
+          ...(canAccessBudget ? [{ key: 'budget', label: 'Budget' }] : []),
           { key: 'approvals', label: 'Approvals' },
           { key: 'baselines', label: 'Baselines' },
           { key: 'documents', label: 'Documents' },
@@ -1431,8 +1461,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         const isExpanded = expandedTasks[task.id];
                         const canEditTask =
                           isCEO ||
+                          isUnrestricted ||
                           (currentUser?.roleDefinition?.rank ?? 99) <= 2 ||
-                          (isProjectOwner && project.ownerId === currentUser?.id) ||
+                          isActualProjectOwner ||
                           task.assigneeId === currentUser?.id;
 
                         return (
@@ -1694,7 +1725,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
                   {projectMembers.filter((m) => !m.isIntern).length} Staff
                 </span>
-                {(isCEO || isProjectOwner || project?.ownerId === currentUser?.id) && (
+                {canManage && (
                   <button
                     onClick={() => setShowAddMemberModal(true)}
                     className="px-3 py-1 rounded-full text-xs font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-2xs"
@@ -1744,15 +1775,34 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           {member.activeTaskCount} active
                         </div>
                       </div>
-                      {(isCEO || isProjectOwner || project?.ownerId === currentUser?.id) && member.id !== project?.ownerId && (
-                        <button
-                          onClick={() => handleRemoveMember(member.id, member.name)}
-                          className="p-1 rounded-md text-[#9C9488] hover:text-[#B3261E] hover:bg-[#FDE8E8] transition-colors cursor-pointer"
-                          title={`Remove ${member.name} from project`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                      {(() => {
+                        const isLeadershipMember =
+                          member.roleName === 'CEO' ||
+                          member.roleName === 'CTO' ||
+                          member.isExecutive ||
+                          (member.roleRank !== undefined && member.roleRank <= 2);
+
+                        // CTO and CEO should never be removable by a project owner or lower/peer role
+                        const canRemove =
+                          member.id !== project?.ownerId &&
+                          (isCEO || isUnrestricted
+                            ? true
+                            : isCTO || hasManagementRank || isActualProjectOwner
+                            ? !isLeadershipMember
+                            : false);
+
+                        if (!canRemove) return null;
+
+                        return (
+                          <button
+                            onClick={() => handleRemoveMember(member.id, member.name)}
+                            className="p-1 rounded-md text-[#9C9488] hover:text-[#B3261E] hover:bg-[#FDE8E8] transition-colors cursor-pointer"
+                            title={`Remove ${member.name} from project`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))}
@@ -2174,8 +2224,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         </div>
       )}
 
-      {/* TAB 6: BUDGET (PO & CEO ONLY) */}
-      {activeTab === 'budget' && (
+      {/* TAB 6: BUDGET */}
+      {activeTab === 'budget' && canAccessBudget && (
         <ProjectBudgetTab projectId={project.id} projectName={project.name} />
       )}
 
@@ -2721,15 +2771,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowNewMilestoneModal(false)}
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                  disabled={submitting}
+                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer flex-1 sm:flex-none disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex-1 sm:flex-none"
+                  disabled={submitting}
+                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Save Milestone
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{submitting ? 'Adding...' : 'Save Milestone'}</span>
                 </button>
               </div>
             </form>
@@ -2770,7 +2823,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 >
                   <option value="">-- Choose User --</option>
                   {usersList
-                    .filter((u) => !projectMembers.some((m) => m.id === u.id))
+                    .filter((u) => {
+                      if (projectMembers.some((m) => m.id === u.id)) return false;
+                      const callerRank = currentUser?.roleDefinition?.rank ?? (isCEO ? 1 : isCTO ? 2 : 3);
+                      const targetRank =
+                        u.roleDefinition?.rank ??
+                        (u.role === 'CEO' || u.role === 'HR' ? 1 : u.role === 'CTO' ? 2 : u.role === 'Employee' ? 3 : 4);
+                      if (!isCEO && !isUnrestricted && (isCTO || hasManagementRank)) {
+                        // CTO / rank <= 2 can add any member strictly below their role
+                        return targetRank > callerRank;
+                      }
+                      const isIntern = u.role === 'Intern' || targetRank === 4;
+                      if (isIntern && !isCEO && !isUnrestricted) {
+                        return u.managerId === currentUser?.id;
+                      }
+                      return true;
+                    })
                     .map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.name} ({u.role || 'Staff'})

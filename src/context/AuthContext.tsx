@@ -39,6 +39,7 @@ interface AuthContextType {
   autoAddToProjects: boolean;
   permissions: string[];
   hasPermission: (key: string) => boolean;
+  canAccessBudget: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -374,6 +375,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (Boolean(currentUser?.bypassPermissions)) return true;
     return Boolean(currentUser?.permissions?.includes(key));
   };
+  const canAccessBudget = Boolean(isUnrestricted || isExecutive || roleRank <= 2 || hasPermission('view_budget'));
 
   return (
     <AuthContext.Provider
@@ -405,6 +407,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         autoAddToProjects,
         permissions,
         hasPermission,
+        canAccessBudget,
       }}
     >
       {children}

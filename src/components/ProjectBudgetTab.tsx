@@ -9,6 +9,8 @@ import {
   PieChart,
   CheckCircle2,
   Lock,
+  Pencil,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch } from '../lib/api.ts';
@@ -23,14 +25,15 @@ interface ProjectBudgetTabProps {
 }
 
 export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, projectName }) => {
-  const { currentUser, isEmployee, isCEO, isProjectOwner } = useAuth();
+  const { currentUser, isCEO, isCTO, isUnrestricted, isProjectOwner, canAccessBudget } = useAuth();
+  const canEditBudget = isCEO || isCTO || isUnrestricted;
 
   const {
     data: budgetData = null,
     isLoading: loading,
     error: budgetError,
     refetch: fetchBudget,
-  } = useProjectBudgetQuery(projectId, isEmployee ? undefined : currentUser?.id);
+  } = useProjectBudgetQuery(projectId, canAccessBudget ? currentUser?.id : undefined);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const error = mutationError || (budgetError ? (budgetError as Error).message : null);
 
@@ -41,7 +44,62 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
   const [spendDescription, setSpendDescription] = useState<string>('');
   const [submittingSpend, setSubmittingSpend] = useState(false);
 
+  // Edit Budget Modal (CEO & CTO)
+  const [showEditBudgetModal, setShowEditBudgetModal] = useState(false);
+  const [editPlannedBudget, setEditPlannedBudget] = useState<string>('');
+  const [editContingency, setEditContingency] = useState<string>('');
+  const [submittingBudget, setSubmittingBudget] = useState(false);
+  const [editBudgetError, setEditBudgetError] = useState<string | null>(null);
+
   const submittingRef = useRef(false);
+
+  const openEditBudgetModal = () => {
+    if (!budgetData) return;
+    setEditPlannedBudget(String(budgetData.plannedBudget ?? 0));
+    setEditContingency(String(budgetData.contingency ?? 0));
+    setEditBudgetError(null);
+    setShowEditBudgetModal(true);
+  };
+
+  const handleSaveBudget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const plannedNum = parseFloat(editPlannedBudget);
+    const contingencyNum = parseFloat(editContingency || '0');
+    if (isNaN(plannedNum) || plannedNum < 0) {
+      setEditBudgetError('Planned budget must be 0 or greater.');
+      return;
+    }
+    if (isNaN(contingencyNum) || contingencyNum < 0) {
+      setEditBudgetError('Contingency must be 0 or greater.');
+      return;
+    }
+    if (submittingBudget) return;
+
+    try {
+      setSubmittingBudget(true);
+      setEditBudgetError(null);
+      const res = await apiFetch(`/api/projects/${projectId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plannedBudget: plannedNum,
+          contingency: contingencyNum,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to update project budget');
+      }
+
+      setShowEditBudgetModal(false);
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId, { budget: true, detail: true });
+    } catch (err: any) {
+      setEditBudgetError(err.message || 'Failed to update project budget');
+    } finally {
+      setSubmittingBudget(false);
+    }
+  };
 
   const handleRecordSpend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,8 +141,8 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
     }
   };
 
-  // RBAC GATING: Employees cannot see budget
-  if (isEmployee) {
+  // RBAC GATING: Budget restricted to authorized roles (CEO, HR, CTO, or view_budget)
+  if (!canAccessBudget) {
     return (
       <div className="p-8 rounded-2xl bg-[#FBF9F4] border border-[#E8E2D5] text-center space-y-4 max-w-lg mx-auto my-8">
         <div className="w-12 h-12 rounded-2xl bg-[#F6EADB] border border-[#ECD8C3] flex items-center justify-center mx-auto text-[#C85A32]">
@@ -138,16 +196,28 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
           </p>
         </div>
 
-        {(isCEO || isProjectOwner) && (
-          <button
-            id="btn-record-spend"
-            onClick={() => setShowSpendModal(true)}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-transform cursor-pointer min-h-[44px]"
-          >
-            <Plus className="w-4 h-4" />
-            Record Spend
-          </button>
-        )}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          {canEditBudget && (
+            <button
+              id="btn-edit-budget"
+              onClick={openEditBudgetModal}
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DDD6C8] bg-white hover:bg-[#FAF7F2] active:scale-95 text-[#231E1B] text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer min-h-[44px]"
+            >
+              <Pencil className="w-3.5 h-3.5 text-[#C85A32]" />
+              Edit Budget
+            </button>
+          )}
+          {(isCEO || isCTO || isUnrestricted || isProjectOwner) && (
+            <button
+              id="btn-record-spend"
+              onClick={() => setShowSpendModal(true)}
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-transform cursor-pointer min-h-[44px]"
+            >
+              <Plus className="w-4 h-4" />
+              Record Spend
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Core KPI Metrics Grid */}
@@ -362,6 +432,87 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
                   className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px]"
                 >
                   {submittingSpend ? 'Recording...' : 'Record Spend'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Edit Budget Modal (CEO & CTO) */}
+      {showEditBudgetModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+
+            <div>
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[#231E1B]">Edit Project Budget</h3>
+              <p className="text-xs text-[#70685F]">
+                Update planned baseline budget and contingency reserve for {projectName}.
+              </p>
+            </div>
+
+            {editBudgetError && (
+              <div className="p-3 rounded-xl bg-[#FDF2F2] border border-[#F8D7D7] text-xs text-[#991B1B]">
+                {editBudgetError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveBudget} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                  Planned Budget ({CURRENCY_SYMBOL}) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={editPlannedBudget}
+                  onChange={(e) => setEditPlannedBudget(e.target.value)}
+                  placeholder="e.g. 500000"
+                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:outline-hidden focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                  Contingency Reserve ({CURRENCY_SYMBOL}) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={editContingency}
+                  onChange={(e) => setEditContingency(e.target.value)}
+                  placeholder="e.g. 50000"
+                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:outline-hidden focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE3D5] flex items-center justify-between text-xs">
+                <span className="text-[#70685F] font-medium">Total Authorized Budget</span>
+                <span className="font-bold text-[#231E1B]">
+                  {formatCurrency((parseFloat(editPlannedBudget || '0') || 0) + (parseFloat(editContingency || '0') || 0))}
+                </span>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={submittingBudget}
+                  onClick={() => setShowEditBudgetModal(false)}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 transition-all cursor-pointer min-h-[44px] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingBudget}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  {submittingBudget && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {submittingBudget ? 'Saving...' : 'Save Budget'}
                 </button>
               </div>
             </form>

@@ -63,11 +63,6 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
   const { data: rolesData = [], isLoading: rolesLoading } = useRolesQuery(currentUser?.id, true);
   const { data: allActiveUsers = [] } = useUsersListQuery(currentUser?.id);
 
-  const eligibleManagers = useMemo(() => {
-    const list = (allActiveUsers.length > 0 ? allActiveUsers : directory) as User[];
-    return list.filter((u) => u.isSignupCompleted !== false);
-  }, [allActiveUsers, directory]);
-
   const users = usersData as ManagedUser[];
   const roles = rolesData as RoleOption[];
   const loading = usersLoading || rolesLoading;
@@ -84,6 +79,19 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
   const [submitting, setSubmitting] = useState(false);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const selectedRole = roles.find((r) => r.id === formRoleId);
+  const eligibleManagers = useMemo(() => {
+    const list = (allActiveUsers.length > 0 ? allActiveUsers : directory) as User[];
+    return list.filter((u) => {
+      if (u.isSignupCompleted === false) return false;
+      if (selectedRole?.rank !== undefined) {
+        const mgrRank = u.roleDefinition?.rank ?? (u.role === 'CEO' || u.role === 'HR' ? 1 : u.role === 'CTO' ? 2 : u.role === 'Employee' ? 3 : 4);
+        return mgrRank < selectedRole.rank;
+      }
+      return true;
+    });
+  }, [allActiveUsers, directory, selectedRole]);
 
   useEffect(() => {
     if (roles.length > 0 && !formRoleId) {
