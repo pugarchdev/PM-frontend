@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, Check, CheckCheck, X, ExternalLink, MessageSquare, AlertCircle, FileCheck, DollarSign } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, Check, CheckCheck, X, ExternalLink, MessageSquare, AlertCircle, FileCheck, DollarSign, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { getSocket } from '../lib/socket.ts';
 import { apiFetch } from '../lib/api.ts';
@@ -19,7 +20,9 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
   isOpen,
   onClose,
   onNavigate,
+  onSelectProject,
 }) => {
+  const navigate = useNavigate();
   const { currentUser } = useAuth();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
@@ -99,6 +102,58 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
     } finally {
       pendingReadSetRef.current.delete('ALL');
     }
+  };
+
+  const removeNotification = async (id: string) => {
+    if (pendingReadSetRef.current.has(`del:${id}`)) return;
+    pendingReadSetRef.current.add(`del:${id}`);
+    try {
+      const res = await apiFetch(`/api/notifications/${id}`, { method: 'DELETE' });
+      const resData = await res.json().catch(() => ({}));
+      if (res.ok) {
+        queryClient.setQueryData(queryKeys.notifications(currentUser?.id), (old: any) => {
+          if (!old) return old;
+          const remaining = (old.notifications || []).filter((n: NotificationItem) => n.id !== id);
+          return {
+            ...old,
+            notifications: remaining,
+            unreadCount:
+              typeof resData.unreadCount === 'number'
+                ? resData.unreadCount
+                : remaining.filter((n: NotificationItem) => !n.isRead).length,
+          };
+        });
+        invalidateNotificationQueries(queryClient, currentUser?.id);
+      }
+    } catch (err) {
+      console.error('Failed to delete notification:', err);
+    } finally {
+      pendingReadSetRef.current.delete(`del:${id}`);
+    }
+  };
+
+  const handleViewDetails = (item: NotificationItem) => {
+    if (!item.isRead) {
+      markAsRead(item.id);
+    }
+    const targetUrl = item.linkUrl || (item.projectId ? `/projects/${item.projectId}` : '');
+    if (targetUrl) {
+      if (onNavigate) {
+        onNavigate(targetUrl);
+      } else if (onSelectProject && targetUrl.startsWith('/projects/')) {
+        const [pathPart, queryPart] = targetUrl.split('?');
+        const projectId = pathPart.replace('/projects/', '').split('/')[0];
+        const tab = queryPart ? new URLSearchParams(queryPart).get('tab') || undefined : undefined;
+        if (projectId) {
+          onSelectProject(projectId, tab);
+        } else {
+          navigate(targetUrl);
+        }
+      } else {
+        navigate(targetUrl);
+      }
+    }
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -241,13 +296,11 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                     {item.message}
                   </p>
 
-                  <div className="mt-2.5 flex items-center gap-3">
-                    {item.linkUrl && (
+                  <div className="mt-2.5 flex items-center gap-3 flex-wrap">
+                    {(item.linkUrl || item.projectId) && (
                       <button
-                        onClick={() => {
-                          if (onNavigate) onNavigate(item.linkUrl!);
-                          onClose();
-                        }}
+                        type="button"
+                        onClick={() => handleViewDetails(item)}
                         className="text-xs font-semibold text-[#C85A32] hover:underline active:scale-95 flex items-center gap-1 cursor-pointer py-1"
                       >
                         View details
@@ -257,6 +310,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
 
                     {!item.isRead && (
                       <button
+                        type="button"
                         onClick={() => markAsRead(item.id)}
                         className="text-xs text-[#526E55] hover:text-[#2D5A34] active:scale-95 font-semibold flex items-center gap-1 cursor-pointer py-1"
                       >
@@ -264,6 +318,16 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                         Mark read
                       </button>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => removeNotification(item.id)}
+                      className="ml-auto text-xs text-[#991B1B]/80 hover:text-[#991B1B] active:scale-95 font-medium flex items-center gap-1 cursor-pointer py-1 px-1.5 rounded-md hover:bg-[#FEE2E2]/60 transition-colors"
+                      title="Remove notification"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Remove
+                    </button>
                   </div>
                 </div>
               </div>

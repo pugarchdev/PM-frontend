@@ -13,6 +13,8 @@ import {
   Search,
   Trash2,
   Loader2,
+  Eye,
+  ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch, apiUrl } from '../lib/api.ts';
@@ -110,6 +112,91 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
   };
 
   const submittingRef = useRef(false);
+
+  // Document Viewer Modal State
+  const [previewDoc, setPreviewDoc] = useState<{
+    id: string;
+    title: string;
+    fileName: string;
+    mimeType: string;
+    version: number;
+  } | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewText, setPreviewText] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  const closePreviewModal = () => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setPreviewDoc(null);
+    setPreviewUrl(null);
+    setPreviewText(null);
+    setPreviewError(null);
+    setPreviewLoading(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const handleViewDocument = async (
+    doc: DocumentItem,
+    versionOverride?: { version: number; fileName: string; mimeType: string }
+  ) => {
+    const targetVersion =
+      versionOverride ||
+      doc.versions.find((v) => v.version === doc.currentVersion) ||
+      doc.versions[0];
+
+    if (!targetVersion) return;
+
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+
+    setPreviewDoc({
+      id: doc.id,
+      title: doc.title,
+      fileName: targetVersion.fileName,
+      mimeType: targetVersion.mimeType || 'application/octet-stream',
+      version: targetVersion.version,
+    });
+    setPreviewUrl(null);
+    setPreviewText(null);
+    setPreviewError(null);
+    setPreviewLoading(true);
+
+    try {
+      const res = await apiFetch(
+        `/api/documents/${doc.id}/download?inline=true&version=${targetVersion.version}`
+      );
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to load document preview');
+      }
+
+      const blob = await res.blob();
+      const mime = targetVersion.mimeType || blob.type || 'application/octet-stream';
+      const typedBlob = blob.type === mime ? blob : new Blob([blob], { type: mime });
+      const objectUrl = URL.createObjectURL(typedBlob);
+      setPreviewUrl(objectUrl);
+
+      if (mime.startsWith('text/') || mime === 'application/json') {
+        const text = await typedBlob.text();
+        setPreviewText(text);
+      }
+    } catch (err: any) {
+      setPreviewError(err?.message || 'Failed to load document preview');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -390,8 +477,18 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#F0EBE0] flex items-center justify-between gap-2">
+                <div className="pt-2 border-t border-[#F0EBE0] flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-1.5 sm:gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleViewDocument(doc)}
+                      className="px-3 py-2.5 rounded-xl bg-[#FBF0EC] hover:bg-[#F5E1D9] active:scale-95 text-[#C85A32] border border-[#F0D5C9] text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer min-h-[44px]"
+                      title="View document"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      View
+                    </button>
+
                     <a
                       href={apiUrl(`/api/documents/${doc.id}/download`)}
                       download
@@ -730,6 +827,20 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleViewDocument(viewingHistoryDoc, {
+                          version: v.version,
+                          fileName: v.fileName,
+                          mimeType: v.mimeType,
+                        })
+                      }
+                      className="px-3 py-2 rounded-xl bg-[#FBF0EC] hover:bg-[#F5E1D9] active:scale-95 text-xs font-semibold flex items-center gap-1 text-[#C85A32] shrink-0 border border-[#F0D5C9] min-h-[38px] cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      View
+                    </button>
                     <a
                       href={apiUrl(`/api/documents/${viewingHistoryDoc.id}/download?version=${v.version}`)}
                       download
@@ -749,6 +860,115 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Document Viewer Modal */}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 animate-in fade-in duration-150"
+          onClick={closePreviewModal}
+        >
+          <div
+            className="w-full max-w-5xl h-[88vh] bg-white rounded-2xl sm:rounded-3xl border border-[#E8E2D5] shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-4 sm:px-6 py-3.5 border-b border-[#E8E2D5] bg-[#FAF8F4] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-serif font-bold text-sm sm:text-base text-[#231E1B] truncate">
+                    {previewDoc.title}
+                  </h3>
+                  <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF2EB] text-[#2D5A34]">
+                    v{previewDoc.version}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#70685F] truncate">{previewDoc.fileName}</p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {previewUrl && (
+                  <a
+                    href={previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-2 rounded-xl bg-white border border-[#DDD6C8] hover:border-[#C85A32] text-xs font-semibold text-[#231E1B] hover:text-[#C85A32] flex items-center gap-1.5 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Open in Tab</span>
+                  </a>
+                )}
+                <a
+                  href={apiUrl(`/api/documents/${previewDoc.id}/download?version=${previewDoc.version}`)}
+                  download
+                  className="px-3 py-2 rounded-xl bg-[#C85A32] hover:bg-[#993F1C] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Download</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={closePreviewModal}
+                  className="p-2 rounded-xl text-[#70685F] hover:text-[#231E1B] hover:bg-[#EDE7DC] transition-colors cursor-pointer"
+                  aria-label="Close document viewer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 bg-[#F5F1E8] p-3 sm:p-4 overflow-auto flex items-center justify-center">
+              {previewLoading ? (
+                <div className="flex flex-col items-center gap-2 text-xs text-[#70685F]">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#C85A32]" />
+                  <span>Loading document preview...</span>
+                </div>
+              ) : previewError ? (
+                <div className="max-w-md p-4 rounded-2xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{previewError}</span>
+                </div>
+              ) : previewUrl && previewDoc.mimeType === 'application/pdf' ? (
+                <iframe
+                  src={previewUrl}
+                  title={previewDoc.title}
+                  className="w-full h-full rounded-xl border border-[#DDD6C8] bg-white"
+                />
+              ) : previewUrl && previewDoc.mimeType.startsWith('image/') ? (
+                <img
+                  src={previewUrl}
+                  alt={previewDoc.title}
+                  className="max-w-full max-h-full object-contain rounded-xl shadow-sm"
+                />
+              ) : previewText !== null ? (
+                <pre className="w-full h-full p-4 rounded-xl bg-white border border-[#DDD6C8] text-xs text-[#231E1B] overflow-auto whitespace-pre-wrap font-mono">
+                  {previewText}
+                </pre>
+              ) : (
+                <div className="text-center space-y-3 bg-white p-6 rounded-2xl border border-[#E8E2D5] max-w-md">
+                  <FileText className="w-10 h-10 text-[#C85A32] mx-auto opacity-80" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-[#231E1B]">
+                      Preview not available for this file format
+                    </p>
+                    <p className="text-xs text-[#70685F]">
+                      You can download the file to open it in its native application.
+                    </p>
+                  </div>
+                  <a
+                    href={apiUrl(`/api/documents/${previewDoc.id}/download?version=${previewDoc.version}`)}
+                    download
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C85A32] hover:bg-[#993F1C] text-white text-xs font-semibold transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download {previewDoc.fileName}
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </div>

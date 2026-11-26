@@ -239,7 +239,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           {p.members.length === 0 ? (
             <div className="text-[11px] text-[#A8A195] italic">No members assigned</div>
           ) : (
-            <div className="flex flex-wrap items-center gap-1.5 max-h-20 overflow-y-auto no-scrollbar">
+            <div className="flex flex-wrap items-center gap-1.5">
               {p.members.map((m) => (
                 <div
                   key={m.id}
@@ -1248,23 +1248,11 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
         </div>
       )}
 
-      {/* Filter — compact select on mobile, chips on sm+ */}
-      <div className="flex items-center gap-2">
+      {/* Filter — horizontally scrollable pill chips on mobile and desktop */}
+      <div className="flex items-center gap-2 min-w-0 w-full">
         <Filter className="w-3.5 h-3.5 text-[#C85A32] sm:text-[#70685F] shrink-0" />
-        <span className="hidden sm:inline text-xs text-[#7A7165] font-medium pl-0.5">Filter:</span>
-        {/* Mobile: native select */}
-        <select
-          className="sm:hidden flex-1 px-3 py-2 rounded-full border border-[#DDD6C8] bg-white text-xs font-semibold text-[#231E1B] focus:outline-none min-h-[36px] cursor-pointer"
-          value={activeFilter}
-          onChange={(e) => setActiveFilter(e.target.value as any)}
-        >
-          <option value="ALL">All Items</option>
-          <option value="CRITICAL">Critical Issues</option>
-          <option value="RISKS">Risks &amp; Flags</option>
-          <option value="MY_TASKS">My Assigned Work</option>
-        </select>
-        {/* Desktop: pill chips */}
-        <div className="hidden sm:flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <span className="hidden sm:inline text-xs text-[#7A7165] font-medium pl-0.5 shrink-0">Filter:</span>
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1">
           {[
             { key: 'ALL', label: 'All Items' },
             { key: 'CRITICAL', label: 'Critical Issues' },
@@ -1273,6 +1261,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           ].map((f) => (
             <button
               key={f.key}
+              type="button"
               onClick={() => setActiveFilter(f.key as any)}
               className={`px-3 sm:px-3.5 py-1.5 sm:py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all min-h-[36px] sm:min-h-[40px] cursor-pointer shrink-0 active:scale-95 flex items-center justify-center ${
                 activeFilter === f.key
