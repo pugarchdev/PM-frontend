@@ -296,6 +296,7 @@ export interface UserSummaryResponse {
   totalUsers: number;
   activeUsers: number;
   pendingUsers: number;
+  deletedUsers?: number;
   departmentCounts: Array<{ department: string; count: number }>;
 }
 

@@ -177,6 +177,7 @@ export interface Project {
   spendToDate: number;
   statusOverride: string | null;
   baselineId: string | null;
+  logoUrl?: string | null;
   createdAt: string;
   phases: Phase[];
   milestones: Milestone[];

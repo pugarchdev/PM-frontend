@@ -21,6 +21,8 @@ import {
   ArrowUpDown,
   ChevronDown,
   X,
+  RotateCcw,
+  Loader2,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -46,13 +48,16 @@ interface ManagedUser {
   avatarUrl?: string | null;
   isSignupCompleted: boolean;
   createdAt?: string;
+  deletedAt?: string | null;
+  deletedById?: string | null;
+  deletedBy?: { id: string; name: string } | null;
 }
 
 export const UserManagementView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id: routeUserId } = useParams<{ id: string }>();
-  const { currentUser, directory = [], preRegisterUser, isExecutive, canManageUsers, isUnrestricted } = useAuth();
+  const { currentUser, directory = [], preRegisterUser, isExecutive, canManageUsers, isUnrestricted, roleRank: currentUserRank } = useAuth();
   const isCEOUser = Boolean(isUnrestricted || currentUser?.role === 'CEO' || (currentUser as any)?.roleDefinition?.bypassPermissions);
 
   // Determine active tab based on route pathname
@@ -63,7 +68,7 @@ export const UserManagementView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'list' | 'create' | 'hierarchy'>(
     isCreateRoute ? 'create' : isHierarchyRoute ? 'hierarchy' : 'list'
   );
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>(
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed' | 'deleted'>(
     isPendingRoute ? 'pending' : 'all'
   );
 
@@ -121,6 +126,20 @@ export const UserManagementView: React.FC = () => {
   const [reassignManagerId, setReassignManagerId] = useState<string>('');
   const [reassignSubmitting, setReassignSubmitting] = useState(false);
   const [reassignFeedback, setReassignFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Soft Delete & Restore State
+  const [deleteTargetUser, setDeleteTargetUser] = useState<ManagedUser | null>(null);
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [restoringUserId, setRestoringUserId] = useState<string | null>(null);
+
+  const canModifyTargetUser = (targetUser: ManagedUser): boolean => {
+    if (!canManageUsers || targetUser.id === currentUser?.id) return false;
+    if (isUnrestricted) return true;
+    const targetRank = targetUser.roleDefinition?.rank ?? targetUser.roleRank ?? 999;
+    const myRank = currentUserRank ?? 999;
+    return myRank < targetRank;
+  };
 
   // Full list of completed users who can serve as reporting managers (independent of current tab's statusFilter)
   const eligibleManagers = useMemo(() => {
@@ -357,6 +376,50 @@ export const UserManagementView: React.FC = () => {
     }
   };
 
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteTargetUser) return;
+    setDeleteSubmitting(true);
+    setDeleteError(null);
+    try {
+      const res = await apiFetch(`/api/users/${deleteTargetUser.id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteError(data.error || 'Failed to delete user');
+        return;
+      }
+      setDeleteTargetUser(null);
+      setDeleteError(null);
+      setMutationError(null);
+      invalidateUserQueries(queryClient, currentUser?.id);
+    } catch (err: any) {
+      setDeleteError(err?.message || 'Failed to delete user');
+    } finally {
+      setDeleteSubmitting(false);
+    }
+  };
+
+  const handleRestoreUser = async (user: ManagedUser) => {
+    setRestoringUserId(user.id);
+    setMutationError(null);
+    try {
+      const res = await apiFetch(`/api/users/${user.id}/restore`, {
+        method: 'PATCH',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMutationError(data.error || 'Failed to restore user');
+        return;
+      }
+      invalidateUserQueries(queryClient, currentUser?.id);
+    } catch (err: any) {
+      setMutationError(err?.message || 'Failed to restore user');
+    } finally {
+      setRestoringUserId(null);
+    }
+  };
+
   const filteredUsers = users.filter((u) => {
     const matchesSearch =
       u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -367,6 +430,7 @@ export const UserManagementView: React.FC = () => {
 
     if (!matchesSearch) return false;
 
+    if (statusFilter === 'deleted') return Boolean(u.deletedAt);
     if (statusFilter === 'pending') return !u.isSignupCompleted;
     if (statusFilter === 'completed') return u.isSignupCompleted;
     return true;
@@ -436,6 +500,25 @@ export const UserManagementView: React.FC = () => {
             <Clock className="w-3.5 h-3.5" />
             Pending ({summaryData?.pendingUsers ?? pendingCount})
           </button>
+
+          {canManageUsers && (
+            <button
+              id="tab-btn-users-deleted"
+              onClick={() => {
+                navigate('/users');
+                setActiveTab('list');
+                setStatusFilter('deleted');
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeTab === 'list' && statusFilter === 'deleted'
+                  ? 'bg-[#991B1B] text-white shadow-xs'
+                  : 'bg-white text-[#70685F] hover:text-[#231E1B] border border-[#DDD6C8]'
+              }`}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Deleted ({summaryData?.deletedUsers ?? 0})
+            </button>
+          )}
 
           {isCEOUser && (
             <button
@@ -529,7 +612,9 @@ export const UserManagementView: React.FC = () => {
               </div>
             ) : filteredUsers.length === 0 ? (
               <div className="py-12 text-center text-xs text-[#70685F] bg-[#FAF8F4] rounded-2xl border border-dashed border-[#DDD6C8]">
-                No members found matching your search.
+                {statusFilter === 'deleted' && !searchQuery
+                  ? 'No deleted users'
+                  : 'No members found matching your search.'}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -572,7 +657,12 @@ export const UserManagementView: React.FC = () => {
                             </div>
                           </div>
 
-                          {u.isSignupCompleted ? (
+                          {u.deletedAt ? (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA]">
+                              <Trash2 className="w-3 h-3" />
+                              Deleted
+                            </span>
+                          ) : u.isSignupCompleted ? (
                             <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4EA] text-[#137333] border border-[#C6DEC7]">
                               <CheckCircle2 className="w-3 h-3" />
                               Active
@@ -612,23 +702,72 @@ export const UserManagementView: React.FC = () => {
                               <span>{u.department}</span>
                             </div>
                           )}
+                          {u.deletedAt && (
+                            <div className="mt-1.5 pt-1.5 border-t border-[#EDE7DC] text-[10px] text-[#991B1B] space-y-0.5">
+                              <div>
+                                Deleted on {new Date(u.deletedAt).toLocaleString()}
+                              </div>
+                              {u.deletedBy?.name && (
+                                <div>Deleted by {u.deletedBy.name}</div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      {/* Reassign action button */}
-                      {canManageUsers && (
-                        <div className="pt-2 border-t border-[#EDE7DC] flex justify-end">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openReassignUser(u);
-                            }}
-                            className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#DDD6C8] hover:border-[#C85A32] text-[#70685F] hover:text-[#C85A32] transition-colors cursor-pointer flex items-center gap-1"
-                          >
-                            <ArrowUpDown className="w-3 h-3" />
-                            Assign Role &amp; Manager
-                          </button>
-                        </div>
+                      {/* Card action buttons */}
+                      {u.deletedAt ? (
+                        canModifyTargetUser(u) && (
+                          <div className="pt-2 border-t border-[#EDE7DC] flex justify-end">
+                            <button
+                              type="button"
+                              disabled={restoringUserId === u.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRestoreUser(u);
+                              }}
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#2D5A34] hover:bg-[#234729] text-white transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                            >
+                              {restoringUserId === u.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <RotateCcw className="w-3 h-3" />
+                              )}
+                              {restoringUserId === u.id ? 'Restoring...' : 'Restore User'}
+                            </button>
+                          </div>
+                        )
+                      ) : (
+                        (canManageUsers || canModifyTargetUser(u)) && (
+                          <div className="pt-2 border-t border-[#EDE7DC] flex items-center justify-end gap-2">
+                            {canModifyTargetUser(u) && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteError(null);
+                                  setDeleteTargetUser(u);
+                                }}
+                                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#991B1B] transition-colors cursor-pointer flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                Delete
+                              </button>
+                            )}
+                            {canManageUsers && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openReassignUser(u);
+                                }}
+                                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#DDD6C8] hover:border-[#C85A32] text-[#70685F] hover:text-[#C85A32] transition-colors cursor-pointer flex items-center gap-1"
+                              >
+                                <ArrowUpDown className="w-3 h-3" />
+                                Assign Role &amp; Manager
+                              </button>
+                            )}
+                          </div>
+                        )
                       )}
                     </div>
                   );
@@ -1119,6 +1258,72 @@ export const UserManagementView: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Soft Delete Confirmation Modal */}
+      {deleteTargetUser && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-[#DDD6C8] shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#EDE7DC]">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-[#FEE2E2] text-[#991B1B] flex items-center justify-center">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#231E1B]">Delete User</h3>
+                  <p className="text-xs text-[#70685F] mt-0.5">
+                    {deleteTargetUser.name} ({deleteTargetUser.email})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deleteSubmitting}
+                onClick={() => {
+                  setDeleteTargetUser(null);
+                  setDeleteError(null);
+                }}
+                className="text-[#70685F] hover:text-[#231E1B] text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-[#70685F] leading-relaxed">
+              This user will immediately lose access to the platform. Their tasks and history will be preserved and the account can be restored from the Deleted tab.
+            </p>
+
+            {deleteError && (
+              <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EDE7DC]">
+              <button
+                type="button"
+                disabled={deleteSubmitting}
+                onClick={() => {
+                  setDeleteTargetUser(null);
+                  setDeleteError(null);
+                }}
+                className="px-3 py-2 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#FAF8F4] cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteSubmitting}
+                onClick={handleConfirmDeleteUser}
+                className="px-4 py-2 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              >
+                {deleteSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {deleteSubmitting ? 'Deleting...' : 'Delete User'}
+              </button>
+            </div>
           </div>
         </div>
       )}

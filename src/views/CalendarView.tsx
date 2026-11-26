@@ -409,6 +409,26 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
     }
   };
 
+  const getDayCellBgClass = (dayEvents: CalendarEvent[], isToday: boolean) => {
+    const orgEvents = dayEvents.filter(
+      (e) => e.extendedProps.type === 'holiday' || e.extendedProps.type === ('org_event' as any)
+    );
+    if (orgEvents.length > 0) {
+      const holiday = orgEvents.find(
+        (e) => !e.extendedProps.eventType || e.extendedProps.eventType === 'HOLIDAY'
+      );
+      if (holiday) return 'bg-red-100/70';
+      const nonWorking = orgEvents.find(
+        (e) => e.extendedProps.eventType === 'NON_WORKING' || e.extendedProps.eventType === 'NON_WORKING_DAY'
+      );
+      if (nonWorking) return 'bg-amber-100/70';
+      const companyEvent = orgEvents.find((e) => e.extendedProps.eventType === 'COMPANY_EVENT');
+      if (companyEvent) return 'bg-blue-100/70';
+      return 'bg-red-100/70';
+    }
+    return isToday ? 'bg-[#FBECE6]' : 'bg-white';
+  };
+
   const getEventTypeColor = (type: string, eventType?: string) => {
     if (type === 'holiday' || type === 'org_event') {
       if (eventType === 'COMPANY_EVENT') return 'bg-blue-100 text-blue-800 border-blue-200';
@@ -506,7 +526,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           days.push(
             <div 
               key={day} 
-              className={`h-20 sm:h-32 p-1 sm:p-1.5 border border-[#E8E2D5] ${isToday ? 'bg-[#FBECE6]' : 'bg-white'}`}
+              className={`h-20 sm:h-32 p-1 sm:p-1.5 border border-[#E8E2D5] transition-colors ${getDayCellBgClass(dayEvents, isToday)}`}
             >
               <div className="flex justify-between items-center mb-0.5 sm:mb-1">
                 <span className={`text-[9px] sm:text-xs font-semibold ${isToday ? 'text-[#C85A32]' : 'text-[#70675D]'}`}>
@@ -574,7 +594,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       const isToday = currentDay.toDateString() === new Date().toDateString();
       
       days.push(
-        <div key={i} className="min-w-[140px] sm:min-w-0 flex-1 border border-[#E8E2D5] bg-white">
+        <div key={i} className={`min-w-[140px] sm:min-w-0 flex-1 border border-[#E8E2D5] transition-colors ${getDayCellBgClass(dayEvents, false)}`}>
           <div className={`p-2.5 sm:p-3 border-b border-[#E8E2D5] ${isToday ? 'bg-[#FBECE6]' : 'bg-[#FAF7F2]'}`}>
             <div className="text-[10px] sm:text-xs font-semibold text-[#70675D]">
               {currentDay.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}

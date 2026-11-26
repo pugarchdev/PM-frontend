@@ -14,6 +14,8 @@ import { ProjectApprovalsTab } from '../components/ProjectApprovalsTab.tsx';
 import { ProjectBaselinesTab } from '../components/ProjectBaselinesTab.tsx';
 import { ProjectDocumentsTab } from '../components/ProjectDocumentsTab.tsx';
 import { ProjectChangeLogTab } from '../components/ProjectChangeLogTab.tsx';
+import { ProjectLogoBadge } from '../components/ProjectLogoBadge.tsx';
+import { uploadProjectLogo } from '../utils/projectLogo.ts';
 import { formatCurrency } from '../lib/currency.ts';
 import {
   ArrowLeft,
@@ -88,12 +90,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [logoSaving, setLogoSaving] = useState(false);
+  const [logoActionError, setLogoActionError] = useState<string | null>(null);
+  const detailLogoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Membership Management State
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
   const [newMemberUserId, setNewMemberUserId] = useState('');
   const [newMemberRole, setNewMemberRole] = useState('Member');
   const [memberSubmitting, setMemberSubmitting] = useState(false);
+  const [editingMemberRoleId, setEditingMemberRoleId] = useState<string | null>(null);
+  const [updatingMemberRoleId, setUpdatingMemberRoleId] = useState<string | null>(null);
 
   const projectMembers = React.useMemo(() => {
     if (!project) return [];
@@ -332,6 +339,83 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       showToast('error', err.message);
     } finally {
       setMemberSubmitting(false);
+    }
+  };
+
+  const handleUpdateMemberRole = async (memberUserId: string, memberName: string, newRole: string) => {
+    setUpdatingMemberRoleId(memberUserId);
+    try {
+      const res = await apiFetch(`/api/projects/${projectId}/members/${memberUserId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: newRole }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to update member role');
+
+      showToast('success', `Updated ${memberName}'s project role to ${newRole}`);
+      setEditingMemberRoleId(null);
+      fetchProject(false, { members: true });
+    } catch (err: any) {
+      showToast('error', err.message || 'Failed to update member role');
+    } finally {
+      setUpdatingMemberRoleId(null);
+    }
+  };
+
+  const handleDetailLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoSaving(true);
+    setLogoActionError(null);
+    try {
+      const uploadedUrl = await uploadProjectLogo(file);
+      const res = await apiFetch(`/api/projects/${projectId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ logoUrl: uploadedUrl }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to save project logo');
+
+      setProject((prev) => (prev ? { ...prev, logoUrl: uploadedUrl } : prev));
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId);
+      fetchProject(false);
+      showToast('success', 'Project logo updated');
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to update project logo';
+      setLogoActionError(msg);
+      showToast('error', msg);
+    } finally {
+      setLogoSaving(false);
+      if (detailLogoInputRef.current) {
+        detailLogoInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRemoveDetailLogo = async () => {
+    setLogoSaving(true);
+    setLogoActionError(null);
+    try {
+      const res = await apiFetch(`/api/projects/${projectId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ logoUrl: null }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to remove project logo');
+
+      setProject((prev) => (prev ? { ...prev, logoUrl: null } : prev));
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId);
+      fetchProject(false);
+      showToast('success', 'Project logo removed');
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to remove project logo';
+      setLogoActionError(msg);
+      showToast('error', msg);
+    } finally {
+      setLogoSaving(false);
     }
   };
 
@@ -1341,24 +1425,70 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Project Master Header Card */}
       <div className="p-3.5 sm:p-6 rounded-2xl lg:rounded-3xl bg-white border border-[#E8E2D5] shadow-xs lg:shadow-sm space-y-3 sm:space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
-              <span className="text-[10px] sm:text-xs font-semibold text-[#8C6D58] uppercase tracking-wider bg-[#F5F1E8] sm:bg-transparent px-2 py-0.5 sm:px-0 sm:py-0 rounded-full">
-                {project.sponsor} • Client
-              </span>
-              <StatusBadge
-                status={metrics.status}
-                isOverridden={metrics.isOverridden}
-                size="md"
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+            <div className="shrink-0 flex flex-col items-center gap-1.5 pt-0.5">
+              <ProjectLogoBadge
+                name={project.name}
+                logoUrl={project.logoUrl}
+                sizeClass="w-14 h-14 sm:w-16 sm:h-16"
+                imageContainerClass="h-14 sm:h-16 max-w-[150px] sm:max-w-[190px] px-2.5 py-1.5"
+                roundedClass="rounded-2xl"
+                textClass="text-lg sm:text-xl"
               />
+              {canManage && (
+                <div className="flex items-center justify-center gap-1.5">
+                  <input
+                    ref={detailLogoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleDetailLogoChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={logoSaving}
+                    onClick={() => detailLogoInputRef.current?.click()}
+                    className="text-[11px] font-medium text-[#70675D] hover:text-[#C85A32] px-1.5 py-0.5 rounded-md hover:bg-[#F5F1E8] transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                    title="Change project logo"
+                  >
+                    {logoSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Change Logo'}
+                  </button>
+                  {project.logoUrl && !logoSaving && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveDetailLogo}
+                      className="text-[11px] font-medium text-[#991B1B] hover:bg-[#FEE2E2] px-1.5 py-0.5 rounded-md transition-colors cursor-pointer"
+                      title="Remove project logo"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-            <h1 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#231E1B] tracking-tight leading-snug break-words">
-              {project.name}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#70675D] max-w-3xl leading-relaxed break-words">
-              {project.goal}
-            </p>
+
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] sm:text-xs font-semibold text-[#8C6D58] uppercase tracking-wider bg-[#F5F1E8] sm:bg-transparent px-2 py-0.5 sm:px-0 sm:py-0 rounded-full">
+                  {project.sponsor} • Client
+                </span>
+                <StatusBadge
+                  status={metrics.status}
+                  isOverridden={metrics.isOverridden}
+                  size="md"
+                />
+              </div>
+              <h1 className="font-serif text-xl sm:text-2xl lg:text-[26px] font-semibold text-[#231E1B] tracking-tight leading-snug break-words">
+                {project.name}
+              </h1>
+              <p className="text-xs sm:text-sm text-[#70675D] max-w-3xl leading-relaxed break-words">
+                {project.goal}
+              </p>
+              {logoActionError && (
+                <p className="text-xs text-[#991B1B] font-medium pt-0.5">{logoActionError}</p>
+              )}
+            </div>
           </div>
 
           {/* Status Override Action Button (PO & CEO only!) */}
@@ -1989,7 +2119,42 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           >
                             {member.roleName}
                           </span>
-                          <span className="text-[10px] text-[#70675D]">{member.membershipType}</span>
+                          {canManage && member.id !== project?.ownerId ? (
+                            editingMemberRoleId === member.id ? (
+                              <select
+                                autoFocus
+                                disabled={updatingMemberRoleId === member.id}
+                                value={member.membershipType}
+                                onChange={(e) => {
+                                  const nextRole = e.target.value;
+                                  if (nextRole !== member.membershipType) {
+                                    handleUpdateMemberRole(member.id, member.name, nextRole);
+                                  } else {
+                                    setEditingMemberRoleId(null);
+                                  }
+                                }}
+                                onBlur={() => setEditingMemberRoleId(null)}
+                                className="text-[10px] font-semibold text-[#231E1B] bg-white border border-[#C85A32] rounded-md px-1.5 py-0.5 focus:outline-hidden cursor-pointer disabled:opacity-50"
+                              >
+                                <option value="Member">Member</option>
+                                <option value="Lead">Lead</option>
+                                <option value="Contributor">Contributor</option>
+                                <option value="Reviewer">Reviewer</option>
+                              </select>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setEditingMemberRoleId(member.id)}
+                                title={`Edit ${member.name}'s project role`}
+                                className="inline-flex items-center gap-1 text-[10px] text-[#70675D] hover:text-[#C85A32] hover:bg-[#F5EFE6] px-1.5 py-0.5 rounded-md transition-colors cursor-pointer"
+                              >
+                                <span>{member.membershipType}</span>
+                                <Edit2 className="w-2.5 h-2.5 opacity-70" />
+                              </button>
+                            )
+                          ) : (
+                            <span className="text-[10px] text-[#70675D]">{member.membershipType}</span>
+                          )}
                         </div>
                       </div>
                     </div>

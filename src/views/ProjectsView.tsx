@@ -20,11 +20,15 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  Upload,
+  Trash2,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
 import { useProjectsPaginatedQuery, queryKeys, invalidateProjectQueries } from '../lib/queries.ts';
 import { queryClient } from '../lib/queryClient.ts';
 import { CURRENCY_SYMBOL } from '../lib/currency.ts';
+import { ProjectLogoBadge } from '../components/ProjectLogoBadge.tsx';
+import { uploadProjectLogo } from '../utils/projectLogo.ts';
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
@@ -78,6 +82,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
   const [createLoading, setCreateLoading] = useState(false);
   const isSubmittingRef = useRef(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     goal: '',
@@ -88,6 +96,39 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
     plannedBudget: 0,
     contingency: 0,
   });
+
+  const resetCreateLogoState = () => {
+    setLogoUrl(null);
+    setLogoUploading(false);
+    setLogoError(null);
+    if (logoInputRef.current) {
+      logoInputRef.current.value = '';
+    }
+  };
+
+  const closeCreateModal = () => {
+    setShowCreateModal(false);
+    setCreateError(null);
+    resetCreateLogoState();
+  };
+
+  const handleCreateLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoError(null);
+    setLogoUploading(true);
+    try {
+      const uploadedUrl = await uploadProjectLogo(file);
+      setLogoUrl(uploadedUrl);
+    } catch (err: any) {
+      setLogoError(err?.message || 'Failed to upload logo.');
+    } finally {
+      setLogoUploading(false);
+      if (logoInputRef.current) {
+        logoInputRef.current.value = '';
+      }
+    }
+  };
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,6 +151,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
             }
           : {}),
         ...(isCEO && formData.ownerId ? { ownerId: formData.ownerId } : {}),
+        logoUrl: logoUrl || null,
       };
 
       const res = await apiFetch('/api/projects', {
@@ -124,7 +166,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
         throw new Error(data.error || 'Failed to create project');
       }
 
-      setShowCreateModal(false);
+      closeCreateModal();
       setFormData({
         name: '',
         goal: '',
@@ -352,12 +394,22 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                 onClick={() => onSelectProject(project.id)}
                 className="p-5 rounded-2xl bg-white border border-[#EAE3D5] hover:border-[#D0C4B2] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
               >
-                {/* Card Top: Title & Status */}
+                {/* Card Top: Logo, Title & Status */}
                 <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-serif text-lg font-bold text-[#231E1B] group-hover:text-[#C85A32] transition-colors line-clamp-2 leading-snug">
-                      {project.name}
-                    </h3>
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ProjectLogoBadge
+                        name={project.name}
+                        logoUrl={project.logoUrl}
+                        sizeClass="w-11 h-11"
+                        imageContainerClass="h-11 max-w-[110px] px-2 py-1"
+                        roundedClass="rounded-xl"
+                        textClass="text-sm"
+                      />
+                      <h3 className="font-serif text-base sm:text-lg font-semibold text-[#231E1B] group-hover:text-[#C85A32] transition-colors line-clamp-2 leading-snug">
+                        {project.name}
+                      </h3>
+                    </div>
                     <StatusBadge
                       status={metrics.status}
                       isOverridden={metrics.isOverridden}
@@ -521,7 +573,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
             <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[#EAE3D5]">
               <h2 className="font-display text-lg sm:text-xl font-bold text-[#231E1B]">Create New Project</h2>
               <button
-                onClick={() => setShowCreateModal(false)}
+                onClick={closeCreateModal}
                 className="p-2 rounded-xl text-[#70675D] hover:text-[#231E1B] hover:bg-[#F5F1E8] transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
                 aria-label="Close modal"
               >
@@ -537,6 +589,72 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                   <span>{createError}</span>
                 </div>
               )}
+
+              {/* Project Logo (Optional) */}
+              <div>
+                <label className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
+                  Project Logo <span className="text-[#8F867A] font-normal">(Optional)</span>
+                </label>
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleCreateLogoFileChange}
+                  className="hidden"
+                />
+                <div className="flex items-center gap-3.5">
+                  {logoUrl ? (
+                    <ProjectLogoBadge
+                      name={formData.name || 'Project'}
+                      logoUrl={logoUrl}
+                      sizeClass="w-16 h-16"
+                      imageContainerClass="h-16 max-w-[180px] px-2.5 py-1.5"
+                      roundedClass="rounded-2xl"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={logoUploading}
+                      onClick={() => logoInputRef.current?.click()}
+                      className="w-16 h-16 rounded-2xl border border-dashed border-[#D0C4B2] bg-[#FAF8F4] hover:border-[#C85A32] hover:bg-[#FBF0EC] text-[#70675D] hover:text-[#C85A32] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      {logoUploading ? (
+                        <Loader2 className="w-5 h-5 animate-spin text-[#C85A32]" />
+                      ) : (
+                        <Upload className="w-5 h-5" />
+                      )}
+                    </button>
+                  )}
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        disabled={logoUploading}
+                        onClick={() => logoInputRef.current?.click()}
+                        className="px-3 py-1.5 rounded-xl border border-[#DDD6C8] bg-white hover:border-[#C85A32] text-xs font-semibold text-[#231E1B] hover:text-[#C85A32] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {logoUploading ? 'Uploading...' : logoUrl ? 'Change Logo' : 'Upload Logo'}
+                      </button>
+                      {logoUrl && !logoUploading && (
+                        <button
+                          type="button"
+                          onClick={resetCreateLogoState}
+                          className="px-2.5 py-1.5 rounded-xl border border-[#FECACA] bg-white hover:bg-[#FEE2E2] text-xs font-semibold text-[#991B1B] flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#8F867A]">
+                      PNG, JPEG, or WebP up to 2 MB (resized to 256×256).
+                    </p>
+                    {logoError && (
+                      <p className="text-xs text-[#991B1B] font-medium">{logoError}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
 
               {/* Project Name */}
               <div>
@@ -698,7 +816,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
               <div className="flex justify-end gap-2.5 pt-4 border-t border-[#F2ECE1] pb-2">
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
+                  onClick={closeCreateModal}
                   disabled={createLoading}
                   className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#554F47] bg-[#F3EFE6] hover:bg-[#EAE4D6] border border-[#DDD6C8] transition-colors min-h-[44px] cursor-pointer flex-1 sm:flex-none"
                 >
@@ -706,11 +824,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                 </button>
                 <button
                   type="submit"
-                  disabled={createLoading}
+                  disabled={createLoading || logoUploading}
                   className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] active:scale-95 shadow-xs flex items-center justify-center gap-1.5 transition-all min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex-1 sm:flex-none"
                 >
                   {createLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {createLoading ? 'Creating...' : 'Create Project'}
+                  {createLoading ? 'Creating...' : logoUploading ? 'Uploading Logo...' : 'Create Project'}
                 </button>
               </div>
             </form>

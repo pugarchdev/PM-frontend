@@ -31,10 +31,10 @@ const isEnvUrlLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)
  * In production, if VITE_API_URL points to localhost, fall back to relative path ("").
  */
 function resolveApiBaseUrl(): string {
-  if (isLocalNetwork) {
+  if (!cleanEnvUrl) {
     return '';
   }
-  if (!cleanEnvUrl || isEnvUrlLocalhost) {
+  if (!isLocalNetwork && isEnvUrlLocalhost) {
     return '';
   }
   return cleanEnvUrl;

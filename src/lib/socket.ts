@@ -11,17 +11,11 @@ const activeProjectRooms = new Set<string>();
  * - In Production: VITE_API_URL or API_BASE_URL (with trailing / and /api stripped), or window.location.origin
  */
 export function getSocketUrl(): string {
-  if (isLocalNetwork) return '';
-
-  const rawEnv = (((import.meta as any).env?.VITE_API_URL || '') as string).trim();
-  const cleanedEnv = rawEnv.replace(/\/api\/?$/, '').replace(/\/$/, '');
-  const isEnvLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(cleanedEnv);
-
-  if (cleanedEnv && !isEnvLocalhost) return cleanedEnv;
-
   if (API_BASE_URL) {
     return API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/$/, '');
   }
+
+  if (isLocalNetwork) return '';
 
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin;
