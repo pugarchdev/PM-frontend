@@ -369,10 +369,10 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#E8E2D5]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-line">
         <div>
-          <h3 className="font-serif font-bold text-sm sm:text-base text-[#231E1B]">Document Repository</h3>
-          <p className="text-xs text-[#70685F]">
+          <h3 className="font-display font-bold text-sm sm:text-base text-ink">Document Repository</h3>
+          <p className="text-xs text-muted">
             Secure cloud storage for project deliverables, plans, and drawings with revision versioning
           </p>
         </div>
@@ -380,7 +380,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
         <button
           id="btn-upload-document"
           onClick={() => setShowUploadModal(true)}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-transform cursor-pointer min-h-[44px]"
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-transform cursor-pointer min-h-[44px]"
         >
           <Upload className="w-4 h-4" />
           Upload Document
@@ -390,52 +390,52 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
       {documents.length > 0 && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[#8C8275] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search documents by title, uploader, or type..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-9 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32]"
+              className="w-full pl-9 pr-9 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8F867A] hover:text-[#231E1B] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
                 title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-          <span className="text-xs font-semibold text-[#70685F]">
+          <span className="text-xs font-semibold text-muted">
             Showing {filteredDocuments.length} of {documents.length} documents
           </span>
         </div>
       )}
 
       {loading ? (
-        <div className="py-20 text-center text-xs text-[#70685F]">Loading document repository...</div>
+        <div className="py-20 text-center text-xs text-muted">Loading document repository...</div>
       ) : error ? (
         <div className="p-6 rounded-xl bg-[#FDF2F2] border border-[#F8D7D7] text-xs text-[#991B1B] text-center">
           {error}
         </div>
       ) : documents.length === 0 ? (
-        <div className="p-8 sm:p-12 rounded-2xl bg-white border border-[#E8E2D5] text-center space-y-3">
-          <FileText className="w-12 h-12 text-[#DDD6C8] mx-auto" />
-          <h4 className="font-serif font-bold text-base text-[#231E1B]">No Documents Stored</h4>
-          <p className="text-xs text-[#70685F] max-w-sm mx-auto leading-relaxed">
+        <div className="p-8 sm:p-12 rounded-2xl bg-white border border-line text-center space-y-3">
+          <FileText className="w-12 h-12 text-line-strong mx-auto" />
+          <h4 className="font-display font-bold text-base text-ink">No Documents Stored</h4>
+          <p className="text-xs text-muted max-w-sm mx-auto leading-relaxed">
             Upload project specifications, contracts, budgets, or CAD drawings (PDF, XLSX, DOCX, DWG, PNG, JPG up to 25 MB).
           </p>
           <button
             onClick={() => setShowUploadModal(true)}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 shadow-xs cursor-pointer min-h-[44px]"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand-hover active:scale-95 shadow-xs cursor-pointer min-h-[44px]"
           >
             Upload First Document
           </button>
         </div>
       ) : filteredDocuments.length === 0 ? (
-        <div className="py-12 text-center text-xs text-[#70685F] bg-[#FAF8F4] rounded-2xl border border-dashed border-[#DDD6C8]">
+        <div className="py-12 text-center text-xs text-muted bg-surface-subtle rounded-2xl border border-dashed border-line-strong">
           No documents found matching "{searchQuery}".
         </div>
       ) : (
@@ -445,12 +445,12 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
             return (
               <div
                 key={doc.id}
-                className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs space-y-3 flex flex-col justify-between"
+                className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs space-y-3 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5 sm:gap-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F2EDE2] text-[#554E44]">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-hover text-muted">
                         {doc.fileType}
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF2EB] text-[#2D5A34]">
@@ -458,31 +458,31 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                       </span>
                     </div>
 
-                    <span className="text-[10px] sm:text-[11px] text-[#9B9287]">
+                    <span className="text-[10px] sm:text-[11px] text-muted">
                       {new Date(doc.updatedAt).toLocaleDateString()}
                     </span>
                   </div>
 
-                  <h4 className="font-serif font-bold text-xs sm:text-sm text-[#231E1B] mt-2 truncate">
+                  <h4 className="font-display font-bold text-xs sm:text-sm text-ink mt-2 truncate">
                     {doc.title}
                   </h4>
                   {doc.description && (
-                    <p className="text-xs text-[#554E44] mt-0.5 line-clamp-2">{doc.description}</p>
+                    <p className="text-xs text-muted mt-0.5 line-clamp-2">{doc.description}</p>
                   )}
 
-                  <div className="text-[10px] sm:text-[11px] text-[#70685F] mt-2 flex items-center gap-2">
+                  <div className="text-[10px] sm:text-[11px] text-muted mt-2 flex items-center gap-2">
                     <span>Size: {latestVersion ? formatBytes(latestVersion.fileSize) : 'N/A'}</span>
                     <span>&bull;</span>
                     <span className="truncate">By: {doc.uploader?.name || 'Member'}</span>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#F0EBE0] flex items-center justify-between gap-2 flex-wrap">
+                <div className="pt-2 border-t border-line flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => handleViewDocument(doc)}
-                      className="px-3 py-2.5 rounded-xl bg-[#FBF0EC] hover:bg-[#F5E1D9] active:scale-95 text-[#C85A32] border border-[#F0D5C9] text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer min-h-[44px]"
+                      className="px-3 py-2.5 rounded-xl bg-accent-soft hover:bg-accent-soft active:scale-95 text-accent border border-accent-border text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer min-h-[44px]"
                       title="View document"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -492,16 +492,16 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                     <a
                       href={apiUrl(`/api/documents/${doc.id}/download`)}
                       download
-                      className="px-3 py-2.5 rounded-xl bg-[#F5F1E8] hover:bg-[#EDE7DC] active:scale-95 text-[#231E1B] text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer min-h-[44px]"
+                      className="px-3 py-2.5 rounded-xl bg-surface-subtle hover:bg-surface-hover active:scale-95 text-ink text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer min-h-[44px]"
                       title="Download latest version"
                     >
-                      <Download className="w-3.5 h-3.5 text-[#C85A32]" />
+                      <Download className="w-3.5 h-3.5 text-accent" />
                       Download
                     </a>
 
                     <button
                       onClick={() => setViewingHistoryDoc(doc)}
-                      className="px-2.5 py-2.5 rounded-xl text-[#70685F] hover:text-[#231E1B] active:scale-95 text-xs font-semibold flex items-center gap-1 cursor-pointer min-h-[44px]"
+                      className="px-2.5 py-2.5 rounded-xl text-muted hover:text-ink active:scale-95 text-xs font-semibold flex items-center gap-1 cursor-pointer min-h-[44px]"
                       title="View all versions"
                     >
                       <History className="w-3.5 h-3.5" />
@@ -540,23 +540,23 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
       )}
 
       {filteredDocuments.length > pageSize && (
-        <div className="flex items-center justify-between pt-4 border-t border-[#EDE7DC] text-xs text-[#70685F]">
+        <div className="flex items-center justify-between pt-4 border-t border-line text-xs text-muted">
           <div>
-            Page <span className="font-semibold text-[#231E1B]">{currentPage}</span> of{' '}
-            <span className="font-semibold text-[#231E1B]">{totalPages}</span>
+            Page <span className="font-semibold text-ink">{currentPage}</span> of{' '}
+            <span className="font-semibold text-ink">{totalPages}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1.5 rounded-lg border border-[#DDD6C8] bg-white hover:bg-[#FAF8F4] disabled:opacity-40 disabled:cursor-not-allowed font-medium text-[#231E1B] cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed font-medium text-ink cursor-pointer transition-colors"
             >
               Previous
             </button>
             <button
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="px-3 py-1.5 rounded-lg border border-[#DDD6C8] bg-white hover:bg-[#FAF8F4] disabled:opacity-40 disabled:cursor-not-allowed font-medium text-[#231E1B] cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed font-medium text-ink cursor-pointer transition-colors"
             >
               Next
             </button>
@@ -567,14 +567,14 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
       {/* Upload Document Modal / Bottom Sheet */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#E8E2D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div className="flex items-center justify-between">
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#231E1B]">Upload Project Document</h3>
+              <h3 className="font-display font-bold text-base sm:text-lg text-ink">Upload Project Document</h3>
               <button
                 onClick={() => setShowUploadModal(false)}
-                className="p-1.5 rounded-xl text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 cursor-pointer"
+                className="p-1.5 rounded-xl text-muted hover:bg-surface-hover active:scale-95 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -601,7 +601,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 className={`p-5 sm:p-6 border-2 border-dashed rounded-2xl text-center cursor-pointer transition-colors ${
                   selectedFile
                     ? 'border-[#526E55] bg-[#F2F7F2]'
-                    : 'border-[#DDD6C8] bg-[#FAF7F2] hover:bg-[#F9F7F2]'
+                    : 'border-line-strong bg-surface-subtle hover:bg-[#F9F7F2]'
                 }`}
               >
                 <input
@@ -616,17 +616,17 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                   }}
                 />
 
-                <Upload className={`w-8 h-8 mx-auto mb-2 ${selectedFile ? 'text-[#526E55]' : 'text-[#70685F]'}`} />
+                <Upload className={`w-8 h-8 mx-auto mb-2 ${selectedFile ? 'text-[#526E55]' : 'text-muted'}`} />
                 {selectedFile ? (
                   <div>
-                    <p className="text-xs font-bold text-[#231E1B] truncate">{selectedFile.name}</p>
-                    <p className="text-[11px] text-[#70685F] mt-0.5">{formatBytes(selectedFile.size)}</p>
+                    <p className="text-xs font-bold text-ink truncate">{selectedFile.name}</p>
+                    <p className="text-[11px] text-muted mt-0.5">{formatBytes(selectedFile.size)}</p>
                     <p className="text-[10px] text-[#526E55] font-semibold mt-1">Tap to replace file</p>
                   </div>
                 ) : (
                   <div>
-                    <p className="text-xs font-semibold text-[#231E1B]">Tap to choose file or drag &amp; drop</p>
-                    <p className="text-[11px] text-[#70685F] mt-1">
+                    <p className="text-xs font-semibold text-ink">Tap to choose file or drag &amp; drop</p>
+                    <p className="text-[11px] text-muted mt-1">
                       PDF, XLSX, DOCX, DWG, PNG, JPG (up to 25 MB)
                     </p>
                   </div>
@@ -635,13 +635,13 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
 
               {uploading && (
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] text-[#70685F]">
+                  <div className="flex justify-between text-[11px] text-muted">
                     <span>Uploading...</span>
                     <span>{uploadProgress}%</span>
                   </div>
-                  <div className="w-full bg-[#E8E2D5] rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-surface-hover rounded-full h-2 overflow-hidden">
                     <div
-                      className="bg-[#C85A32] h-full transition-all duration-200"
+                      className="bg-accent h-full transition-all duration-200"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -649,36 +649,36 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Document Title *</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Document Title *</label>
                 <input
                   type="text"
                   required
                   value={docTitle}
                   onChange={(e) => setDocTitle(e.target.value)}
                   placeholder="e.g. Architectural Site Plan"
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Description</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Description</label>
                 <input
                   type="text"
                   value={docDescription}
                   onChange={(e) => setDocDescription(e.target.value)}
                   placeholder="e.g. Approved foundation blueprints"
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Initial Version Comment</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Initial Version Comment</label>
                 <input
                   type="text"
                   value={uploadComment}
                   onChange={(e) => setUploadComment(e.target.value)}
                   placeholder="e.g. Initial draft for review"
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                 />
               </div>
 
@@ -686,14 +686,14 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(false)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line-strong text-xs font-semibold text-muted hover:bg-surface-hover active:scale-95 transition-all cursor-pointer min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!selectedFile || uploading}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-1.5"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand-hover active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-1.5"
                 >
                   {uploading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {uploading ? 'Uploading...' : 'Upload Document'}
@@ -707,14 +707,14 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
       {/* Upload New Version Modal / Bottom Sheet */}
       {targetDoc && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#E8E2D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#231E1B]">
+              <h3 className="font-display font-bold text-base sm:text-lg text-ink">
                 Upload New Revision (v{targetDoc.currentVersion + 1})
               </h3>
-              <p className="text-xs text-[#70685F]">
+              <p className="text-xs text-muted">
                 Updating &ldquo;{targetDoc.title}&rdquo;. Previous versions will remain preserved.
               </p>
             </div>
@@ -729,7 +729,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
               <div
                 onClick={() => versionInputRef.current?.click()}
                 className={`p-5 border-2 border-dashed rounded-xl text-center cursor-pointer ${
-                  versionFile ? 'border-[#526E55] bg-[#F2F7F2]' : 'border-[#DDD6C8] bg-[#FAF7F2]'
+                  versionFile ? 'border-[#526E55] bg-[#F2F7F2]' : 'border-line-strong bg-surface-subtle'
                 }`}
               >
                 <input
@@ -745,14 +745,14 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 />
                 <FilePlus className="w-7 h-7 mx-auto mb-1 text-[#526E55]" />
                 {versionFile ? (
-                  <p className="text-xs font-bold text-[#231E1B] truncate">{versionFile.name}</p>
+                  <p className="text-xs font-bold text-ink truncate">{versionFile.name}</p>
                 ) : (
-                  <p className="text-xs text-[#70685F]">Tap to select revised file</p>
+                  <p className="text-xs text-muted">Tap to select revised file</p>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Revision Change Note
                 </label>
                 <input
@@ -760,7 +760,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                   value={versionComment}
                   onChange={(e) => setVersionComment(e.target.value)}
                   placeholder="e.g. Incorporated structural engineer feedback"
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                 />
               </div>
 
@@ -768,7 +768,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 <button
                   type="button"
                   onClick={() => setTargetDoc(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line-strong text-xs font-semibold text-muted hover:bg-surface-hover active:scale-95 transition-all cursor-pointer min-h-[44px]"
                 >
                   Cancel
                 </button>
@@ -789,17 +789,17 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
       {/* Version History Modal / Bottom Sheet */}
       {viewingHistoryDoc && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#E8E2D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
-            <div className="flex items-center justify-between pb-2 border-b border-[#E8E2D5]">
+            <div className="flex items-center justify-between pb-2 border-b border-line">
               <div className="min-w-0">
-                <h3 className="font-serif font-bold text-base sm:text-lg text-[#231E1B]">Version History</h3>
-                <p className="text-xs text-[#70685F] truncate">{viewingHistoryDoc.title}</p>
+                <h3 className="font-display font-bold text-base sm:text-lg text-ink">Version History</h3>
+                <p className="text-xs text-muted truncate">{viewingHistoryDoc.title}</p>
               </div>
               <button
                 onClick={() => setViewingHistoryDoc(null)}
-                className="p-1.5 text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 rounded-xl cursor-pointer"
+                className="p-1.5 text-muted hover:bg-surface-hover active:scale-95 rounded-xl cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -809,19 +809,19 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
               {viewingHistoryDoc.versions.map((v) => (
                 <div
                   key={v.id}
-                  className="p-3 sm:p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E8E2D5] flex items-center justify-between gap-3 text-xs"
+                  className="p-3 sm:p-3.5 rounded-xl bg-surface-subtle border border-line flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#231E1B]">Version {v.version}</span>
+                      <span className="font-bold text-ink">Version {v.version}</span>
                       {v.version === viewingHistoryDoc.currentVersion && (
                         <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-[#EBF2EB] text-[#2D5A34]">
                           Current
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-[#70685F] truncate">{v.comment || 'No comment'}</div>
-                    <div className="text-[10px] text-[#9B9287]">
+                    <div className="text-[11px] text-muted truncate">{v.comment || 'No comment'}</div>
+                    <div className="text-[10px] text-muted">
                       {new Date(v.uploadedAt).toLocaleString()} &bull; {formatBytes(v.fileSize)}
                     </div>
                   </div>
@@ -836,7 +836,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                           mimeType: v.mimeType,
                         })
                       }
-                      className="px-3 py-2 rounded-xl bg-[#FBF0EC] hover:bg-[#F5E1D9] active:scale-95 text-xs font-semibold flex items-center gap-1 text-[#C85A32] shrink-0 border border-[#F0D5C9] min-h-[38px] cursor-pointer"
+                      className="px-3 py-2 rounded-xl bg-accent-soft hover:bg-accent-soft active:scale-95 text-xs font-semibold flex items-center gap-1 text-accent shrink-0 border border-accent-border min-h-[38px] cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       View
@@ -844,9 +844,9 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                     <a
                       href={apiUrl(`/api/documents/${viewingHistoryDoc.id}/download?version=${v.version}`)}
                       download
-                      className="px-3 py-2 rounded-xl bg-white hover:bg-[#EDE7DC] active:scale-95 text-xs font-semibold flex items-center gap-1 text-[#231E1B] shrink-0 border border-[#DDD6C8] min-h-[38px]"
+                      className="px-3 py-2 rounded-xl bg-white hover:bg-surface-hover active:scale-95 text-xs font-semibold flex items-center gap-1 text-ink shrink-0 border border-line-strong min-h-[38px]"
                     >
-                      <Download className="w-3.5 h-3.5 text-[#C85A32]" />
+                      <Download className="w-3.5 h-3.5 text-accent" />
                       Download
                     </a>
                     <button
@@ -872,21 +872,21 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
           onClick={closePreviewModal}
         >
           <div
-            className="w-full max-w-5xl h-[88vh] bg-white rounded-2xl sm:rounded-3xl border border-[#E8E2D5] shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-5xl h-[88vh] bg-white rounded-2xl sm:rounded-3xl border border-line shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="px-4 sm:px-6 py-3.5 border-b border-[#E8E2D5] bg-[#FAF8F4] flex items-center justify-between gap-3">
+            <div className="px-4 sm:px-6 py-3.5 border-b border-line bg-surface-subtle flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-serif font-bold text-sm sm:text-base text-[#231E1B] truncate">
+                  <h3 className="font-display font-bold text-sm sm:text-base text-ink truncate">
                     {previewDoc.title}
                   </h3>
                   <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF2EB] text-[#2D5A34]">
                     v{previewDoc.version}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#70685F] truncate">{previewDoc.fileName}</p>
+                <p className="text-[11px] text-muted truncate">{previewDoc.fileName}</p>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -895,7 +895,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                     href={previewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-2 rounded-xl bg-white border border-[#DDD6C8] hover:border-[#C85A32] text-xs font-semibold text-[#231E1B] hover:text-[#C85A32] flex items-center gap-1.5 transition-colors"
+                    className="px-3 py-2 rounded-xl bg-white border border-line-strong hover:border-accent text-xs font-semibold text-ink hover:text-accent flex items-center gap-1.5 transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Open in Tab</span>
@@ -904,7 +904,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 <a
                   href={apiUrl(`/api/documents/${previewDoc.id}/download?version=${previewDoc.version}`)}
                   download
-                  className="px-3 py-2 rounded-xl bg-[#C85A32] hover:bg-[#993F1C] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Download</span>
@@ -912,7 +912,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 <button
                   type="button"
                   onClick={closePreviewModal}
-                  className="p-2 rounded-xl text-[#70685F] hover:text-[#231E1B] hover:bg-[#EDE7DC] transition-colors cursor-pointer"
+                  className="p-2 rounded-xl text-muted hover:text-ink hover:bg-surface-hover transition-colors cursor-pointer"
                   aria-label="Close document viewer"
                 >
                   <X className="w-5 h-5" />
@@ -921,10 +921,10 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
             </div>
 
             {/* Body */}
-            <div className="flex-1 bg-[#F5F1E8] p-3 sm:p-4 overflow-auto flex items-center justify-center">
+            <div className="flex-1 bg-surface-subtle p-3 sm:p-4 overflow-auto flex items-center justify-center">
               {previewLoading ? (
-                <div className="flex flex-col items-center gap-2 text-xs text-[#70685F]">
-                  <Loader2 className="w-6 h-6 animate-spin text-[#C85A32]" />
+                <div className="flex flex-col items-center gap-2 text-xs text-muted">
+                  <Loader2 className="w-6 h-6 animate-spin text-accent" />
                   <span>Loading document preview...</span>
                 </div>
               ) : previewError ? (
@@ -936,7 +936,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                 <iframe
                   src={previewUrl}
                   title={previewDoc.title}
-                  className="w-full h-full rounded-xl border border-[#DDD6C8] bg-white"
+                  className="w-full h-full rounded-xl border border-line-strong bg-white"
                 />
               ) : previewUrl && previewDoc.mimeType.startsWith('image/') ? (
                 <img
@@ -945,24 +945,24 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                   className="max-w-full max-h-full object-contain rounded-xl shadow-sm"
                 />
               ) : previewText !== null ? (
-                <pre className="w-full h-full p-4 rounded-xl bg-white border border-[#DDD6C8] text-xs text-[#231E1B] overflow-auto whitespace-pre-wrap font-mono">
+                <pre className="w-full h-full p-4 rounded-xl bg-white border border-line-strong text-xs text-ink overflow-auto whitespace-pre-wrap font-mono">
                   {previewText}
                 </pre>
               ) : (
-                <div className="text-center space-y-3 bg-white p-6 rounded-2xl border border-[#E8E2D5] max-w-md">
-                  <FileText className="w-10 h-10 text-[#C85A32] mx-auto opacity-80" />
+                <div className="text-center space-y-3 bg-white p-6 rounded-2xl border border-line max-w-md">
+                  <FileText className="w-10 h-10 text-accent mx-auto opacity-80" />
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold text-[#231E1B]">
+                    <p className="text-sm font-semibold text-ink">
                       Preview not available for this file format
                     </p>
-                    <p className="text-xs text-[#70685F]">
+                    <p className="text-xs text-muted">
                       You can download the file to open it in its native application.
                     </p>
                   </div>
                   <a
                     href={apiUrl(`/api/documents/${previewDoc.id}/download?version=${previewDoc.version}`)}
                     download
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C85A32] hover:bg-[#993F1C] text-white text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download {previewDoc.fileName}

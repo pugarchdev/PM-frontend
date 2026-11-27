@@ -46,13 +46,13 @@ export function evaluatePassword(password: string): PasswordValidationState {
 
   let strength: PasswordStrength = 'empty';
   let strengthLabel = '';
-  let strengthColor = 'bg-[#DDD6C8]';
+  let strengthColor = 'bg-line-strong';
   let strengthBars = 0;
 
   if (p.length === 0) {
     strength = 'empty';
     strengthLabel = '';
-    strengthColor = 'bg-[#DDD6C8]';
+    strengthColor = 'bg-line-strong';
     strengthBars = 0;
   } else if (allSatisfied) {
     // Only marked strong if EVERY required condition is satisfied

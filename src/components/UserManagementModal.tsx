@@ -181,26 +181,26 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
       <div
         id="user-management-modal"
-        className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-[#E2DBD0] flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-line flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-150"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#EFECE4] bg-[#FBF9F4]">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-line bg-canvas">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#EBF2EB] text-[#2D5A34] flex items-center justify-center border border-[#C6DEC7]">
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-serif text-lg sm:text-xl font-bold text-[#231E1B]">
+              <h3 className="font-display text-lg sm:text-xl font-bold text-ink">
                 User Management &amp; Pre-Registration
               </h3>
-              <p className="text-xs text-[#7A7165]">
+              <p className="text-xs text-muted">
                 HR &amp; Executive control: Pre-register candidates and oversee signup completion status
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-[#8F867A] hover:text-[#231E1B] hover:bg-[#EFECE4] transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-muted hover:text-ink hover:bg-surface-hover transition-colors cursor-pointer"
             title="Close"
           >
             <X className="w-5 h-5" />
@@ -208,13 +208,13 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
         </div>
 
         {/* Tab Selector */}
-        <div className="flex border-b border-[#EFECE4] px-4 sm:px-6 bg-[#FAF7F0] gap-2 pt-2">
+        <div className="flex border-b border-line px-4 sm:px-6 bg-surface-subtle gap-2 pt-2">
           <button
             onClick={() => setActiveTab('list')}
             className={`pb-3 px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'list'
-                ? 'border-[#C85A32] text-[#C85A32]'
-                : 'border-transparent text-[#70685F] hover:text-[#231E1B]'
+                ? 'border-accent text-accent'
+                : 'border-transparent text-muted hover:text-ink'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -229,8 +229,8 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
             onClick={() => setActiveTab('create')}
             className={`pb-3 px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'create'
-                ? 'border-[#C85A32] text-[#C85A32]'
-                : 'border-transparent text-[#70685F] hover:text-[#231E1B]'
+                ? 'border-accent text-accent'
+                : 'border-transparent text-muted hover:text-ink'
             }`}
           >
             <UserPlus className="w-4 h-4" />
@@ -245,23 +245,23 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
               {/* Search & Filter bar */}
               <div className="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 absolute left-3 top-3 text-[#8F867A]" />
+                  <Search className="w-4 h-4 absolute left-3 top-3 text-muted" />
                   <input
                     type="text"
                     placeholder="Search by name, email, phone, or department..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-[#DDD6C8] bg-white text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32]"
+                    className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-line-strong bg-white text-ink placeholder-muted focus:outline-hidden focus:border-accent"
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0 bg-[#F5F1E8] p-1 rounded-xl border border-[#E0D9CB]">
+                <div className="flex items-center gap-1.5 shrink-0 bg-surface-subtle p-1 rounded-xl border border-line">
                   <button
                     onClick={() => setStatusFilter('all')}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
                       statusFilter === 'all'
-                        ? 'bg-white text-[#231E1B] shadow-2xs'
-                        : 'text-[#70685F] hover:text-[#231E1B]'
+                        ? 'bg-white text-ink shadow-2xs'
+                        : 'text-muted hover:text-ink'
                     }`}
                   >
                     All ({users.length})
@@ -271,7 +271,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
                       statusFilter === 'pending'
                         ? 'bg-white text-[#B45309] shadow-2xs font-bold'
-                        : 'text-[#70685F] hover:text-[#231E1B]'
+                        : 'text-muted hover:text-ink'
                     }`}
                   >
                     Pending ({pendingCount})
@@ -281,7 +281,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
                       statusFilter === 'completed'
                         ? 'bg-white text-[#2D5A34] shadow-2xs font-bold'
-                        : 'text-[#70685F] hover:text-[#231E1B]'
+                        : 'text-muted hover:text-ink'
                     }`}
                   >
                     Completed ({completedCount})
@@ -291,18 +291,18 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
 
               {/* User List */}
               {loading ? (
-                <div className="py-12 text-center text-xs text-[#70685F]">Loading user directory...</div>
+                <div className="py-12 text-center text-xs text-muted">Loading user directory...</div>
               ) : error ? (
                 <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               ) : filteredUsers.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#70685F] bg-[#FAF7F0] rounded-2xl border border-dashed border-[#DDD6C8]">
+                <div className="py-12 text-center text-xs text-muted bg-surface-subtle rounded-2xl border border-dashed border-line-strong">
                   No matching users found.
                 </div>
               ) : (
-                <div className="divide-y divide-[#EFECE4] border border-[#E8E2D5] rounded-2xl overflow-hidden bg-white">
+                <div className="divide-y divide-line border border-line rounded-2xl overflow-hidden bg-white">
                   {filteredUsers.map((u) => (
                     <div
                       key={u.id}
@@ -310,7 +310,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                         onClose();
                         navigate(`/users/${u.id}`);
                       }}
-                      className="p-3 sm:p-4 hover:bg-[#FAF7F0] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group"
+                      className="p-3 sm:p-4 hover:bg-surface-subtle transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
@@ -319,43 +319,43 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                             `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name)}`
                           }
                           alt={u.name}
-                          className="w-10 h-10 rounded-full object-cover border border-[#E0D9CB] shrink-0"
+                          className="w-10 h-10 rounded-full object-cover border border-line shrink-0"
                         />
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-[#231E1B] truncate">{u.name}</span>
+                            <span className="text-xs font-bold text-ink truncate">{u.name}</span>
                             <span
                               className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                                 u.roleDefinition?.isExecutive || u.role === 'CEO'
-                                  ? 'bg-[#FBE8E2] text-[#A63C1E] border border-[#F3CEC1]'
+                                  ? 'bg-accent-soft text-brand-hover border border-accent-border'
                                   : (u.roleRank ?? 3) <= 2
                                   ? 'bg-[#EBF2EB] text-[#2D5A34] border border-[#C6DEC7]'
-                                  : 'bg-[#EFECE4] text-[#554E45] border border-[#DDD6C8]'
+                                  : 'bg-surface-hover text-[#554E45] border border-line-strong'
                               }`}
                             >
                               {u.roleDefinition?.name || u.role}
                             </span>
                             {u.manager && (
-                              <span className="text-[10px] text-[#70685F] italic">
+                              <span className="text-[10px] text-muted italic">
                                 Reports to: {u.manager.name} ({u.manager.role})
                               </span>
                             )}
                           </div>
 
-                          <div className="flex items-center gap-3 text-[11px] text-[#70685F] flex-wrap">
+                          <div className="flex items-center gap-3 text-[11px] text-muted flex-wrap">
                             <span className="flex items-center gap-1">
-                              <Mail className="w-3 h-3 text-[#8F867A]" />
+                              <Mail className="w-3 h-3 text-muted" />
                               {u.email}
                             </span>
                             {u.phone && (
                               <span className="flex items-center gap-1">
-                                <Phone className="w-3 h-3 text-[#8F867A]" />
+                                <Phone className="w-3 h-3 text-muted" />
                                 {u.phone}
                               </span>
                             )}
                             {u.department && (
                               <span className="flex items-center gap-1">
-                                <Building2 className="w-3 h-3 text-[#8F867A]" />
+                                <Building2 className="w-3 h-3 text-muted" />
                                 {u.department}
                               </span>
                             )}
@@ -384,9 +384,9 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
           ) : (
             /* PRE-REGISTER FORM */
             <form onSubmit={handlePreRegister} className="space-y-4 max-w-xl mx-auto py-2">
-              <div className="p-3 rounded-2xl bg-[#F5F1E8] border border-[#E0D9CB] text-xs text-[#70685F] space-y-1">
-                <div className="font-bold text-[#231E1B] flex items-center gap-1.5">
-                  <Shield className="w-4 h-4 text-[#C85A32]" />
+              <div className="p-3 rounded-2xl bg-surface-subtle border border-line text-xs text-muted space-y-1">
+                <div className="font-bold text-ink flex items-center gap-1.5">
+                  <Shield className="w-4 h-4 text-accent" />
                   HR/CEO Pre-Registration Policy
                 </div>
                 <p className="leading-relaxed">
@@ -409,8 +409,8 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
-                  Full Name <span className="text-[#C85A32]">*</span>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Full Name <span className="text-accent">*</span>
                 </label>
                 <input
                   type="text"
@@ -418,13 +418,13 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   placeholder="e.g. Jordan Reed"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32] min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
-                  Official Work Email <span className="text-[#C85A32]">*</span>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Official Work Email <span className="text-accent">*</span>
                 </label>
                 <input
                   type="email"
@@ -432,13 +432,13 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   placeholder="e.g. jordan.reed@fernandfoley.internal"
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32] min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
-                  Phone Number <span className="text-[#C85A32]">*</span>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Phone Number <span className="text-accent">*</span>
                 </label>
                 <input
                   type="tel"
@@ -470,19 +470,19 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                     const digits = text.replace(/\D/g, '').slice(0, 10);
                     setFormPhone(digits);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32] min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Department
                   </label>
                   <select
                     value={formDept}
                     onChange={(e) => setFormDept(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] min-h-[44px]"
+                    className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                   >
                     <option value="Executive Leadership">Executive Leadership</option>
                     <option value="Operations">Operations</option>
@@ -493,13 +493,13 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Assigned Role
                   </label>
                   <select
                     value={formRoleId}
                     onChange={(e) => setFormRoleId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] min-h-[44px]"
+                    className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                   >
                     {roles.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -511,13 +511,13 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Reporting Manager
                 </label>
                 <select
                   value={formManagerId}
                   onChange={(e) => setFormManagerId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] min-h-[44px]"
+                  className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                 >
                   <option value="">None (Top-Level / Self-Managed)</option>
                   {eligibleManagers.map((u) => (
@@ -532,7 +532,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50"
+                  className="w-full py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50"
                 >
                   <UserPlus className="w-4 h-4" />
                   {submitting ? 'Pre-Registering...' : 'Pre-Register User Record'}

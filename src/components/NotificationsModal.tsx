@@ -164,7 +164,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
 
   const getIcon = (type: string) => {
     if (type.includes('chat') || type.includes('mention')) {
-      return <MessageSquare className="w-4 h-4 text-[#C85A32]" />;
+      return <MessageSquare className="w-4 h-4 text-accent" />;
     }
     if (type.includes('issue') || type.includes('critical')) {
       return <AlertCircle className="w-4 h-4 text-[#991B1B]" />;
@@ -176,38 +176,38 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
       return <DollarSign className="w-4 h-4 text-[#B45309]" />;
     }
     if (type.includes('ownership') || type.includes('project')) {
-      return <UserCheck className="w-4 h-4 text-[#C85A32]" />;
+      return <UserCheck className="w-4 h-4 text-accent" />;
     }
-    return <Bell className="w-4 h-4 text-[#70685F]" />;
+    return <Bell className="w-4 h-4 text-muted" />;
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
       <div
         id="notifications-modal"
-        className="w-full max-w-lg bg-[#FBF9F4] rounded-t-3xl sm:rounded-2xl shadow-2xl border-t sm:border border-[#E8E2D5] overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+        className="w-full max-w-lg bg-canvas rounded-t-3xl sm:rounded-2xl shadow-2xl border-t sm:border border-line overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
       >
         {/* Mobile handle */}
         <div className="pt-3 pb-1 bg-white sm:hidden">
-          <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto" />
+          <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto" />
         </div>
 
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-white border-b border-[#E8E2D5] flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-white border-b border-line flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#F6EADB] flex items-center justify-center text-[#C85A32] shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-accent-soft flex items-center justify-center text-accent shrink-0">
               <Bell className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-serif font-bold text-sm sm:text-base text-[#231E1B]">Notifications</h3>
+                <h3 className="font-display font-bold text-sm sm:text-base text-ink">Notifications</h3>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#C85A32] text-white">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-accent text-white">
                     {unreadCount} new
                   </span>
                 )}
               </div>
-              <p className="text-[11px] sm:text-xs text-[#70685F]">Real-time system &amp; collaboration alerts</p>
+              <p className="text-[11px] sm:text-xs text-muted">Real-time system &amp; collaboration alerts</p>
             </div>
           </div>
 
@@ -225,7 +225,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             )}
             <button
               onClick={onClose}
-              className="p-2 rounded-xl hover:bg-[#EDE7DC] active:scale-95 text-[#70685F] transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="p-2 rounded-xl hover:bg-surface-hover active:scale-95 text-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
             >
               <X className="w-5 h-5" />
             </button>
@@ -233,13 +233,13 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
         </div>
 
         {/* Filter Bar */}
-        <div className="px-4 sm:px-5 py-2.5 bg-[#F5F1E8] border-b border-[#E8E2D5] flex gap-2">
+        <div className="px-4 sm:px-5 py-2.5 bg-surface-subtle border-b border-line flex gap-2">
           <button
             onClick={() => setFilter('all')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center ${
               filter === 'all'
-                ? 'bg-white text-[#231E1B] shadow-xs'
-                : 'text-[#70685F] hover:text-[#231E1B]'
+                ? 'bg-white text-ink shadow-xs'
+                : 'text-muted hover:text-ink'
             }`}
           >
             All ({notifications.length})
@@ -248,8 +248,8 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             onClick={() => setFilter('unread')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center ${
               filter === 'unread'
-                ? 'bg-white text-[#231E1B] shadow-xs'
-                : 'text-[#70685F] hover:text-[#231E1B]'
+                ? 'bg-white text-ink shadow-xs'
+                : 'text-muted hover:text-ink'
             }`}
           >
             Unread ({unreadCount})
@@ -259,11 +259,11 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
         {/* Notification List */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-2.5">
           {loading ? (
-            <div className="py-12 text-center text-xs text-[#70685F]">Loading notifications...</div>
+            <div className="py-12 text-center text-xs text-muted">Loading notifications...</div>
           ) : filteredNotifications.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <p className="text-sm font-medium text-[#70685F]">No notifications found</p>
-              <p className="text-xs text-[#9B9287]">
+              <p className="text-sm font-medium text-muted">No notifications found</p>
+              <p className="text-xs text-muted">
                 {filter === 'unread' ? "You're all caught up!" : 'New alerts will appear here in real-time.'}
               </p>
             </div>
@@ -273,11 +273,11 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 key={item.id}
                 className={`p-3 sm:p-3.5 rounded-xl border transition-all flex items-start gap-2.5 sm:gap-3 ${
                   item.isRead
-                    ? 'bg-white/70 border-[#E8E2D5] text-[#70685F]'
-                    : 'bg-white border-[#C85A32]/40 shadow-xs'
+                    ? 'bg-white/70 border-line text-muted'
+                    : 'bg-white border-accent/40 shadow-xs'
                 }`}
               >
-                <div className="mt-0.5 p-2 rounded-lg bg-[#F7F4EC] shrink-0">
+                <div className="mt-0.5 p-2 rounded-lg bg-surface-subtle shrink-0">
                   {getIcon(item.type)}
                 </div>
 
@@ -285,17 +285,17 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <h4
                       className={`text-xs font-semibold truncate ${
-                        item.isRead ? 'text-[#3E3832]' : 'text-[#231E1B] font-bold'
+                        item.isRead ? 'text-ink-secondary' : 'text-ink font-bold'
                       }`}
                     >
                       {item.title}
                     </h4>
-                    <span className="text-[10px] text-[#9B9287] shrink-0">
+                    <span className="text-[10px] text-muted shrink-0">
                       {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#554E44] mt-0.5 leading-relaxed break-words">
+                  <p className="text-xs text-muted mt-0.5 leading-relaxed break-words">
                     {item.message}
                   </p>
 
@@ -304,7 +304,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleViewDetails(item)}
-                        className="text-xs font-semibold text-[#C85A32] hover:underline active:scale-95 flex items-center gap-1 cursor-pointer py-1"
+                        className="text-xs font-semibold text-accent hover:underline active:scale-95 flex items-center gap-1 cursor-pointer py-1"
                       >
                         View details
                         <ExternalLink className="w-3.5 h-3.5" />

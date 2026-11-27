@@ -44,7 +44,7 @@ const leaveStatusStyle = (status: string) => {
     case 'Approved': return 'bg-[#EBF2EB] text-[#2D5A34] border-[#C6DEC7]';
     case 'Sent back': return 'bg-[#FFF8E6] text-[#B45309] border-[#FDE68A]';
     case 'Declined': return 'bg-[#FEE2E2] text-[#991B1B] border-[#FECACA]';
-    default: return 'bg-[#F2EDE2] text-[#70685F] border-[#DDD6C8]';
+    default: return 'bg-surface-hover text-muted border-line-strong';
   }
 };
 
@@ -176,19 +176,19 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
       <div
         key={p.id}
         onClick={() => onSelectProject(p.id)}
-        className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E2D5] hover:border-[#D5C9B8] hover:shadow-md transition-all cursor-pointer space-y-3 flex flex-col justify-between"
+        className="p-4 sm:p-5 rounded-2xl bg-white border border-line hover:border-line-strong hover:shadow-md transition-all cursor-pointer space-y-3 flex flex-col justify-between"
       >
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h4 className="font-serif font-bold text-base text-[#231E1B] truncate">
+                <h4 className="font-display font-bold text-base text-ink truncate">
                   {p.name}
                 </h4>
                 <StatusBadge status={p.status} />
               </div>
               {p.goal && (
-                <p className="text-xs text-[#70675D] line-clamp-2 mt-1">{p.goal}</p>
+                <p className="text-xs text-muted line-clamp-2 mt-1">{p.goal}</p>
               )}
             </div>
             <ArrowRight className="w-4 h-4 text-[#8C7E70] shrink-0 mt-1" />
@@ -197,14 +197,14 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           {/* Progress vs Plan */}
           <div className="space-y-1 pt-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#70675D]">
-                Progress: <strong className="text-[#231E1B]">{p.progress}%</strong>
+              <span className="text-muted">
+                Progress: <strong className="text-ink">{p.progress}%</strong>
               </span>
-              <span className="text-[#70675D]">
-                Plan: <strong className="text-[#231E1B]">{p.plan}%</strong>
+              <span className="text-muted">
+                Plan: <strong className="text-ink">{p.plan}%</strong>
               </span>
             </div>
-            <div className="h-2 w-full bg-[#FAF7F2] rounded-full overflow-hidden border border-[#EAE3D5]">
+            <div className="h-2 w-full bg-surface-subtle rounded-full overflow-hidden border border-line">
               <div
                 style={{ width: `${Math.min(p.progress, 100)}%` }}
                 className={`h-full ${
@@ -218,26 +218,26 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-[#70675D] pt-1">
+          <div className="flex items-center justify-between text-xs text-muted pt-1">
             <span>Tasks: <strong>{p.completedTasksCount}/{p.totalTasksCount}</strong> completed</span>
             <span>Owner: <strong>{p.owner?.name || 'Unassigned'}</strong></span>
           </div>
         </div>
 
         {/* Project Team & Interns (Deduplicated) */}
-        <div className="pt-2.5 border-t border-[#F2ECE1] space-y-1.5">
+        <div className="pt-2.5 border-t border-line space-y-1.5">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="font-semibold text-[#5A524A] flex items-center gap-1">
-              <Users className="w-3 h-3 text-[#C85A32]" />
+            <span className="font-semibold text-muted flex items-center gap-1">
+              <Users className="w-3 h-3 text-accent" />
               Project Team ({p.members.length})
             </span>
-            <span className="text-[#8C8275]">
+            <span className="text-muted">
               {internCount > 0 ? `${internCount} intern(s) • ` : ''}{staffCount} staff
             </span>
           </div>
 
           {p.members.length === 0 ? (
-            <div className="text-[11px] text-[#A8A195] italic">No members assigned</div>
+            <div className="text-[11px] text-muted italic">No members assigned</div>
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
               {p.members.map((m) => (
@@ -248,7 +248,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                       ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF] font-semibold'
                       : m.role === 'CTO' || m.role === 'CEO'
                       ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] font-semibold'
-                      : 'bg-[#FAF8F4] text-[#554E44] border-[#EAE3D5]'
+                      : 'bg-surface-subtle text-muted border-line'
                   }`}
                   title={`${m.name} (${m.role} - ${m.membershipType}) • ${m.assignedTasksCount} tasks`}
                 >
@@ -284,19 +284,19 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
         {showStandaloneHeader && (
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-[#C85A32]" />
-              <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B]">
+              <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
+              <h3 className="font-display text-base sm:text-lg font-bold text-ink">
                 Today's Calendar
               </h3>
               {todayTasks.length > 0 && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF3EC] text-[#C85A32] border border-[#E8D7C8]">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF3EC] text-accent border border-[#E8D7C8]">
                   {todayTasks.length}
                 </span>
               )}
             </div>
             <button
               onClick={() => fetchTodayEvents()}
-              className="text-xs text-[#70675D] hover:text-[#C85A32] flex items-center gap-1 cursor-pointer py-1 px-2 rounded-lg hover:bg-[#FAF7F2] transition-colors"
+              className="text-xs text-muted hover:text-accent flex items-center gap-1 cursor-pointer py-1 px-2 rounded-lg hover:bg-surface-subtle transition-colors"
             >
               <Clock className="w-3.5 h-3.5" />
               Refresh
@@ -304,23 +304,23 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           </div>
         )}
 
-        <div className="bg-white border border-[#E8E2D5] rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xs">
+        <div className="bg-white border border-line rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xs">
           {!showStandaloneHeader && (
-            <div className="flex items-center justify-between pb-1 border-b border-[#F5F1E8]">
+            <div className="flex items-center justify-between pb-1 border-b border-line">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#C85A32]" />
-                <h4 className="font-serif text-sm font-bold text-[#231E1B]">
+                <Calendar className="w-4 h-4 text-accent" />
+                <h4 className="font-display text-sm font-bold text-ink">
                   Today's Calendar
                 </h4>
                 {todayTasks.length > 0 && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF3EC] text-[#C85A32] border border-[#E8D7C8]">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF3EC] text-accent border border-[#E8D7C8]">
                     {todayTasks.length}
                   </span>
                 )}
               </div>
               <button
                 onClick={() => fetchTodayEvents()}
-                className="text-xs text-[#70675D] hover:text-[#C85A32] flex items-center gap-1 cursor-pointer py-0.5 px-2 rounded-lg hover:bg-[#FAF7F2] transition-colors"
+                className="text-xs text-muted hover:text-accent flex items-center gap-1 cursor-pointer py-0.5 px-2 rounded-lg hover:bg-surface-subtle transition-colors"
               >
                 <Clock className="w-3 h-3" />
                 Refresh
@@ -331,11 +331,11 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           {todayEventsLoading ? (
             <div className="space-y-2">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-10 bg-[#FAF7F2] rounded-xl animate-pulse" />
+                <div key={i} className="h-10 bg-surface-subtle rounded-xl animate-pulse" />
               ))}
             </div>
           ) : todayTasks.length === 0 ? (
-            <div className="py-6 text-center text-xs text-[#A8A195]">
+            <div className="py-6 text-center text-xs text-muted">
               No tasks scheduled for today
             </div>
           ) : (
@@ -354,17 +354,17 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                     className="px-3 py-2 rounded-xl border transition-all active:scale-[0.99] hover:shadow-2xs bg-[#F2F7FF] border-[#D6E6FE] hover:border-[#BFDBFE] cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-semibold text-xs text-[#231E1B] truncate">
+                      <div className="font-semibold text-xs text-ink truncate">
                         {event.title}
                       </div>
                       <span className="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 bg-blue-100/90 text-blue-700">
                         TASK
                       </span>
                     </div>
-                    <div className="text-[10px] text-[#70675D] mt-0.5 truncate flex items-center justify-between">
+                    <div className="text-[10px] text-muted mt-0.5 truncate flex items-center justify-between">
                       <span>{extendedProps?.projectName || 'Project Task'}</span>
                       {extendedProps?.state && (
-                        <span className="text-[9px] text-[#A8A195] font-medium">{extendedProps.state}</span>
+                        <span className="text-[9px] text-muted font-medium">{extendedProps.state}</span>
                       )}
                     </div>
                   </div>
@@ -380,9 +380,9 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                   onShowCalendar();
                 }
               }}
-              className="w-full py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#EDE7DC] active:scale-[0.99] border border-[#E0D9CB] text-[#70685F] hover:text-[#231E1B] text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full py-2 rounded-xl bg-surface-subtle hover:bg-surface-hover active:scale-[0.99] border border-line text-muted hover:text-ink text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5"
             >
-              <Calendar className="w-3.5 h-3.5 text-[#C85A32]" />
+              <Calendar className="w-3.5 h-3.5 text-accent" />
               View Full Calendar
             </button>
           </div>
@@ -395,7 +395,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
     <div className="space-y-5 sm:space-y-6 pb-20 sm:pb-24 max-w-full overflow-hidden sm:overflow-visible">
       {/* Leave toast */}
       {leaveToast && (
-        <div className="fixed top-16 right-4 left-4 sm:left-auto z-50 p-4 rounded-2xl bg-[#231E1B] text-white text-xs font-semibold shadow-xl animate-in fade-in">
+        <div className="fixed top-16 right-4 left-4 sm:left-auto z-50 p-4 rounded-2xl bg-ink text-white text-xs font-semibold shadow-xl animate-in fade-in">
           {leaveToast}
         </div>
       )}
@@ -407,10 +407,10 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
             <span
               className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${
                 isExecutiveDashboard
-                  ? 'bg-[#231E1B] text-white border-[#231E1B]'
+                  ? 'bg-ink text-white border-ink'
                   : isManagerDashboard
                   ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
-                  : 'bg-[#FAF6EE] text-[#554E44] border-[#E8E2D5]'
+                  : 'bg-surface-subtle text-muted border-line'
               }`}
             >
               {isExecutiveDashboard
@@ -420,20 +420,20 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                 : `${currentUser?.role || 'Employee'} Workspace • Project Scope`}
             </span>
             {data?.dashboardScope && (
-              <span className="text-[10px] text-[#70675D]">
+              <span className="text-[10px] text-muted">
                 {data.dashboardScope.visibleProjectsCount} Authorized Project(s)
                 {data.workloadMetrics?.teamDistribution ? ` • ${data.workloadMetrics.teamDistribution.totalTeam} Team Members` : ''}
               </span>
             )}
           </div>
-          <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-[#231E1B] tracking-tight">
+          <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-ink tracking-tight">
             {isExecutiveDashboard
               ? 'Executive Command & Operations'
               : isManagerDashboard
               ? 'Leadership & Team Operations Pulse'
               : 'Workspace & Operational Pulse'}
           </h1>
-          <p className="text-xs lg:text-sm text-[#70675D] mt-0.5 break-words">
+          <p className="text-xs lg:text-sm text-muted mt-0.5 break-words">
             {isExecutiveDashboard
               ? `Live organization-wide projects, task distributions, workload capacity, and operational alerts.`
               : isManagerDashboard
@@ -443,7 +443,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
         </div>
         <button
           onClick={() => fetchAlerts()}
-          className="shrink-0 self-start sm:self-auto px-3.5 py-2 sm:px-4 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] active:scale-95 border border-[#DDD6C8] text-[#5A524A] transition-all cursor-pointer min-h-[36px] sm:min-h-[44px] flex items-center gap-1.5 shadow-2xs"
+          className="shrink-0 self-start sm:self-auto px-3.5 py-2 sm:px-4 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover active:scale-95 border border-line-strong text-muted transition-all cursor-pointer min-h-[36px] sm:min-h-[44px] flex items-center gap-1.5 shadow-2xs"
         >
           <Clock className="w-3.5 h-3.5" />
           <span className="sm:hidden">Refresh</span>
@@ -457,74 +457,74 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#EAE3D5] shadow-xs flex flex-col justify-between h-24 animate-pulse space-y-2"
+              className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between h-24 animate-pulse space-y-2"
             >
               <div className="flex items-center justify-between gap-1">
-                <div className="h-3 w-20 bg-[#EAE3D5] rounded-md" />
-                <div className="w-3.5 h-3.5 bg-[#EAE3D5] rounded-full" />
+                <div className="h-3 w-20 bg-surface-hover rounded-md" />
+                <div className="w-3.5 h-3.5 bg-surface-hover rounded-full" />
               </div>
-              <div className="h-6 w-10 bg-[#EAE3D5] rounded-md my-1" />
-              <div className="h-2.5 w-16 bg-[#EAE3D5] rounded-md" />
+              <div className="h-6 w-10 bg-surface-hover rounded-md my-1" />
+              <div className="h-2.5 w-16 bg-surface-hover rounded-md" />
             </div>
           ))}
         </div>
       ) : (
         data?.summary && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#EAE3D5] shadow-xs flex flex-col justify-between">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] sm:text-xs font-bold text-[#8C2B2B] uppercase tracking-wider truncate">
                   Critical Issues
                 </span>
                 <AlertOctagon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#B3261E] shrink-0" />
               </div>
-              <div className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold font-serif text-[#231E1B]">
+              <div className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold font-display text-ink">
                 {data.summary.criticalIssuesCount}
               </div>
-              <span className="text-[10px] sm:text-[11px] text-[#70675D] mt-0.5 truncate">Affects status</span>
+              <span className="text-[10px] sm:text-[11px] text-muted mt-0.5 truncate">Affects status</span>
             </div>
 
-            <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-[#EAE3D5] shadow-xs flex flex-col justify-between">
+            <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] sm:text-xs font-bold text-[#B45309] uppercase tracking-wider truncate">
                   High Risks
                 </span>
                 <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D97706] shrink-0" />
               </div>
-              <div className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold font-serif text-[#231E1B]">
+              <div className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold font-display text-ink">
                 {data.summary.highRisksCount}
               </div>
-              <span className="text-[10px] sm:text-[11px] text-[#70675D] mt-0.5 truncate">Leadership view</span>
+              <span className="text-[10px] sm:text-[11px] text-muted mt-0.5 truncate">Leadership view</span>
             </div>
 
-            <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-[#EAE3D5] shadow-xs flex flex-col justify-between">
+            <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] sm:text-xs font-bold text-[#6B7280] uppercase tracking-wider truncate">
                   Blocked Tasks
                 </span>
                 <ShieldAlert className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#6B7280] shrink-0" />
               </div>
-              <div className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold font-serif text-[#231E1B]">
+              <div className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold font-display text-ink">
                 {data.summary.blockedTasksCount}
               </div>
-              <span className="text-[10px] sm:text-[11px] text-[#70675D] mt-0.5 truncate">Work stoppage</span>
+              <span className="text-[10px] sm:text-[11px] text-muted mt-0.5 truncate">Work stoppage</span>
             </div>
 
-            <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-[#EAE3D5] shadow-xs flex flex-col justify-between">
+            <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] sm:text-xs font-bold text-[#2D5A34] uppercase tracking-wider truncate">
                   {isExecutiveDashboard ? 'Org Projects' : isManagerDashboard ? 'Team Tasks' : 'Active Tasks'}
                 </span>
                 <CheckSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#407B4A] shrink-0" />
               </div>
-              <div className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold font-serif text-[#231E1B]">
+              <div className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold font-display text-ink">
                 {isExecutiveDashboard
                   ? data.summary.totalProjectsCount
                   : isManagerDashboard
                   ? (data.taskDistribution?.total ?? data.summary.myTasksCount)
                   : data.summary.myTasksCount}
               </div>
-              <span className="text-[10px] sm:text-[11px] text-[#70675D] mt-0.5 truncate">
+              <span className="text-[10px] sm:text-[11px] text-muted mt-0.5 truncate">
                 {isExecutiveDashboard
                   ? `${data.summary.onTrackCount} on track`
                   : isManagerDashboard
@@ -538,32 +538,32 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
       {/* Dynamic Task Distribution by Status */}
       {loading && !data ? (
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs space-y-3.5 animate-pulse">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-2xs space-y-3.5 animate-pulse">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded bg-[#EAE3D5]" />
-              <div className="h-4 w-56 bg-[#EAE3D5] rounded-md" />
+              <div className="w-4 h-4 rounded bg-surface-hover" />
+              <div className="h-4 w-56 bg-surface-hover rounded-md" />
             </div>
-            <div className="h-3.5 w-20 bg-[#EAE3D5] rounded-full" />
+            <div className="h-3.5 w-20 bg-surface-hover rounded-full" />
           </div>
-          <div className="h-3 w-full bg-[#FAF7F2] rounded-full border border-[#EAE3D5] overflow-hidden">
-            <div className="h-full w-2/5 bg-[#EAE3D5]/70 rounded-full" />
+          <div className="h-3 w-full bg-surface-subtle rounded-full border border-line overflow-hidden">
+            <div className="h-full w-2/5 bg-surface-hover/70 rounded-full" />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#EAE3D5] shrink-0" />
-                <div className="h-3 w-16 bg-[#EAE3D5] rounded" />
+                <span className="w-2.5 h-2.5 rounded-full bg-surface-hover shrink-0" />
+                <div className="h-3 w-16 bg-surface-hover rounded" />
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-2xs space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <CheckSquare className="w-4 h-4 text-[#C85A32]" />
-              <h3 className="font-serif text-sm sm:text-base font-bold text-[#231E1B]">
+              <CheckSquare className="w-4 h-4 text-accent" />
+              <h3 className="font-display text-sm sm:text-base font-bold text-ink">
                 {isExecutiveDashboard
                   ? 'Organization Task Status Distribution'
                   : isManagerDashboard
@@ -571,13 +571,13 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                   : 'Your Assigned Task Status Distribution'}
               </h3>
             </div>
-            <span className="text-xs font-semibold text-[#70675D]">
+            <span className="text-xs font-semibold text-muted">
               {data.taskDistribution.total} Total Tasks
             </span>
           </div>
 
           {/* Segmented Distribution Bar */}
-          <div className="h-3 w-full bg-[#FAF7F2] rounded-full overflow-hidden flex border border-[#EAE3D5]">
+          <div className="h-3 w-full bg-surface-subtle rounded-full overflow-hidden flex border border-line">
             {data.taskDistribution.completed > 0 && (
               <div
                 style={{ width: `${(data.taskDistribution.completed / data.taskDistribution.total) * 100}%` }}
@@ -612,23 +612,23 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
             <div className="flex items-center gap-1.5 text-xs">
               <span className="w-2.5 h-2.5 rounded-full bg-[#2D5A34] shrink-0" />
-              <span className="text-[#70675D]">Completed:</span>
-              <strong className="text-[#231E1B]">{data.taskDistribution.completed}</strong>
+              <span className="text-muted">Completed:</span>
+              <strong className="text-ink">{data.taskDistribution.completed}</strong>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="w-2.5 h-2.5 rounded-full bg-[#3B82F6] shrink-0" />
-              <span className="text-[#70675D]">In Progress:</span>
-              <strong className="text-[#231E1B]">{data.taskDistribution.inProgress}</strong>
+              <span className="text-muted">In Progress:</span>
+              <strong className="text-ink">{data.taskDistribution.inProgress}</strong>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626] shrink-0" />
-              <span className="text-[#70675D]">Blocked:</span>
-              <strong className="text-[#231E1B]">{data.taskDistribution.blocked}</strong>
+              <span className="text-muted">Blocked:</span>
+              <strong className="text-ink">{data.taskDistribution.blocked}</strong>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="w-2.5 h-2.5 rounded-full bg-[#9CA3AF] shrink-0" />
-              <span className="text-[#70675D]">Not Started:</span>
-              <strong className="text-[#231E1B]">{data.taskDistribution.notStarted}</strong>
+              <span className="text-muted">Not Started:</span>
+              <strong className="text-ink">{data.taskDistribution.notStarted}</strong>
             </div>
           </div>
         </div>
@@ -638,47 +638,47 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
       {/* Workload Section: Team Distribution (CEO & CTO) vs Personal Workload (Employee/Intern) */}
       {loading && !data ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs space-y-3 flex flex-col justify-between animate-pulse">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-2xs space-y-3 flex flex-col justify-between animate-pulse">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 bg-[#EAE3D5] rounded" />
-                <div className="h-4 w-44 bg-[#EAE3D5] rounded-md" />
+                <div className="w-4 h-4 bg-surface-hover rounded" />
+                <div className="h-4 w-44 bg-surface-hover rounded-md" />
               </div>
-              <div className="h-4 w-28 bg-[#EAE3D5] rounded-full" />
+              <div className="h-4 w-28 bg-surface-hover rounded-full" />
             </div>
             <div className="grid grid-cols-3 gap-2 py-1">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D5] space-y-1.5 text-center">
-                  <div className="h-2 w-16 bg-[#EAE3D5] rounded mx-auto" />
-                  <div className="h-5 w-8 bg-[#EAE3D5] rounded mx-auto" />
-                  <div className="h-2 w-12 bg-[#EAE3D5] rounded mx-auto" />
+                <div key={i} className="p-2.5 rounded-xl bg-surface-subtle border border-line space-y-1.5 text-center">
+                  <div className="h-2 w-16 bg-surface-hover rounded mx-auto" />
+                  <div className="h-5 w-8 bg-surface-hover rounded mx-auto" />
+                  <div className="h-2 w-12 bg-surface-hover rounded mx-auto" />
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-between pt-1 border-t border-[#F5F1E8]">
-              <div className="h-2.5 w-36 bg-[#EAE3D5] rounded" />
-              <div className="h-2.5 w-24 bg-[#EAE3D5] rounded" />
+            <div className="flex items-center justify-between pt-1 border-t border-line">
+              <div className="h-2.5 w-36 bg-surface-hover rounded" />
+              <div className="h-2.5 w-24 bg-surface-hover rounded" />
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs space-y-3 flex flex-col justify-between animate-pulse">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-2xs space-y-3 flex flex-col justify-between animate-pulse">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 bg-[#EAE3D5] rounded" />
-                <div className="h-4 w-40 bg-[#EAE3D5] rounded-md" />
+                <div className="w-4 h-4 bg-surface-hover rounded" />
+                <div className="h-4 w-40 bg-surface-hover rounded-md" />
               </div>
-              <div className="h-4 w-16 bg-[#EAE3D5] rounded-full" />
+              <div className="h-4 w-16 bg-surface-hover rounded-full" />
             </div>
             <div className="space-y-1.5 py-1">
               <div className="flex justify-between">
-                <div className="h-3 w-16 bg-[#EAE3D5] rounded" />
-                <div className="h-3 w-24 bg-[#EAE3D5] rounded" />
+                <div className="h-3 w-16 bg-surface-hover rounded" />
+                <div className="h-3 w-24 bg-surface-hover rounded" />
               </div>
-              <div className="h-2.5 w-full bg-[#FAF7F2] rounded-full border border-[#EAE3D5]" />
-              <div className="h-2.5 w-12 bg-[#EAE3D5] rounded ml-auto" />
+              <div className="h-2.5 w-full bg-surface-subtle rounded-full border border-line" />
+              <div className="h-2.5 w-12 bg-surface-hover rounded ml-auto" />
             </div>
-            <div className="pt-1 border-t border-[#F5F1E8]">
-              <div className="h-2.5 w-4/5 bg-[#EAE3D5] rounded" />
+            <div className="pt-1 border-t border-line">
+              <div className="h-2.5 w-4/5 bg-surface-hover rounded" />
             </div>
           </div>
         </div>
@@ -686,17 +686,17 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           {/* If team distribution is provided (CEO & CTO) */}
           {data?.workloadMetrics?.teamDistribution && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs space-y-3 flex flex-col justify-between">
+            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-2xs space-y-3 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#C85A32]" />
-                  <h3 className="font-serif text-sm sm:text-base font-bold text-[#231E1B]">
+                  <Users className="w-4 h-4 text-accent" />
+                  <h3 className="font-display text-sm sm:text-base font-bold text-ink">
                     {isExecutiveDashboard
                       ? 'Organization Workload Distribution'
                       : 'Team Workload Distribution (Subordinates)'}
                   </h3>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FAF6EE] text-[#70675D] border border-[#EAE3D5]">
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-surface-subtle text-muted border border-line">
                   {data.workloadMetrics.teamDistribution.totalTeam} Active Members
                 </span>
               </div>
@@ -704,7 +704,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
               <div className="grid grid-cols-3 gap-2">
                 <div className="p-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-center">
                   <div className="text-[10px] font-bold text-[#991B1B] uppercase">Overallocated</div>
-                  <div className="text-lg font-bold text-[#991B1B] font-serif">
+                  <div className="text-lg font-bold text-[#991B1B] font-display">
                     {data.workloadMetrics.teamDistribution.overallocatedCount}
                   </div>
                   <div className="text-[9px] text-[#991B1B]">&gt; 100% capacity</div>
@@ -712,7 +712,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
                 <div className="p-2.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-center">
                   <div className="text-[10px] font-bold text-[#92400E] uppercase">Balanced</div>
-                  <div className="text-lg font-bold text-[#92400E] font-serif">
+                  <div className="text-lg font-bold text-[#92400E] font-display">
                     {data.workloadMetrics.teamDistribution.balancedCount}
                   </div>
                   <div className="text-[9px] text-[#92400E]">70% - 100%</div>
@@ -720,16 +720,16 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
                 <div className="p-2.5 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] text-center">
                   <div className="text-[10px] font-bold text-[#166534] uppercase">Available</div>
-                  <div className="text-lg font-bold text-[#166534] font-serif">
+                  <div className="text-lg font-bold text-[#166534] font-display">
                     {data.workloadMetrics.teamDistribution.availableCount}
                   </div>
                   <div className="text-[9px] text-[#166534]">&lt; 70% capacity</div>
                 </div>
               </div>
 
-              <div className="text-[11px] text-[#70675D] flex items-center justify-between pt-1 border-t border-[#F5F1E8]">
+              <div className="text-[11px] text-muted flex items-center justify-between pt-1 border-t border-line">
                 <span>Standard 37h/week reference</span>
-                <a href="/workload" className="text-[#C85A32] font-semibold hover:underline flex items-center gap-0.5">
+                <a href="/workload" className="text-accent font-semibold hover:underline flex items-center gap-0.5">
                   View Workload Details <ChevronRight className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -738,11 +738,11 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
           {/* Personal Workload Card (Available to all users; for Employee/Intern this is their primary capacity card) */}
           {data?.workloadMetrics?.myWorkload && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs space-y-3 flex flex-col justify-between">
+            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-2xs space-y-3 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[#C85A32]" />
-                  <h3 className="font-serif text-sm sm:text-base font-bold text-[#231E1B]">
+                  <Activity className="w-4 h-4 text-accent" />
+                  <h3 className="font-display text-sm sm:text-base font-bold text-ink">
                     Your Capacity Utilization
                   </h3>
                 </div>
@@ -761,12 +761,12 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between text-xs">
-                  <span className="text-[#70675D]">Allocated:</span>
-                  <span className="font-bold text-sm text-[#231E1B]">
+                  <span className="text-muted">Allocated:</span>
+                  <span className="font-bold text-sm text-ink">
                     {data.workloadMetrics.myWorkload.allocatedHours} hrs / 37 hrs
                   </span>
                 </div>
-                <div className="h-2.5 w-full bg-[#FAF7F2] rounded-full overflow-hidden border border-[#EAE3D5]">
+                <div className="h-2.5 w-full bg-surface-subtle rounded-full overflow-hidden border border-line">
                   <div
                     style={{ width: `${Math.min(data.workloadMetrics.myWorkload.percentage, 100)}%` }}
                     className={`h-full transition-all ${
@@ -778,12 +778,12 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                     }`}
                   />
                 </div>
-                <div className="text-[11px] text-[#70675D] text-right">
+                <div className="text-[11px] text-muted text-right">
                   {data.workloadMetrics.myWorkload.percentage}% load
                 </div>
               </div>
 
-              <div className="text-[11px] text-[#70675D] pt-1 border-t border-[#F5F1E8]">
+              <div className="text-[11px] text-muted pt-1 border-t border-line">
                 {data.workloadMetrics.myWorkload.status === 'OVER'
                   ? 'Your assigned commitments exceed regular full-time weekly capacity.'
                   : data.workloadMetrics.myWorkload.status === 'BALANCED'
@@ -802,34 +802,34 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-[#C85A32]" />
-                <div className="h-5 w-56 bg-[#EAE3D5] rounded-md animate-pulse" />
+                <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
+                <div className="h-5 w-56 bg-surface-hover rounded-md animate-pulse" />
               </div>
-              <div className="h-3 w-28 bg-[#EAE3D5] rounded animate-pulse" />
+              <div className="h-3 w-28 bg-surface-hover rounded animate-pulse" />
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E2D5] shadow-xs space-y-3 flex flex-col justify-between animate-pulse">
+            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-xs space-y-3 flex flex-col justify-between animate-pulse">
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center gap-2">
-                      <div className="h-5 w-24 bg-[#EAE3D5] rounded" />
-                      <div className="h-4 w-16 bg-[#EAE3D5] rounded-full" />
+                      <div className="h-5 w-24 bg-surface-hover rounded" />
+                      <div className="h-4 w-16 bg-surface-hover rounded-full" />
                     </div>
-                    <div className="h-3 w-3/4 bg-[#EAE3D5] rounded" />
+                    <div className="h-3 w-3/4 bg-surface-hover rounded" />
                   </div>
                 </div>
                 <div className="space-y-1 pt-1">
                   <div className="flex justify-between">
-                    <div className="h-2.5 w-16 bg-[#EAE3D5] rounded" />
-                    <div className="h-2.5 w-16 bg-[#EAE3D5] rounded" />
+                    <div className="h-2.5 w-16 bg-surface-hover rounded" />
+                    <div className="h-2.5 w-16 bg-surface-hover rounded" />
                   </div>
-                  <div className="h-2 w-full bg-[#FAF7F2] rounded-full border border-[#EAE3D5]" />
+                  <div className="h-2 w-full bg-surface-subtle rounded-full border border-line" />
                 </div>
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-[#F5F1E8]">
-                <div className="h-3 w-28 bg-[#EAE3D5] rounded" />
-                <div className="h-3 w-32 bg-[#EAE3D5] rounded" />
+              <div className="flex items-center justify-between pt-2 border-t border-line">
+                <div className="h-3 w-28 bg-surface-hover rounded" />
+                <div className="h-3 w-32 bg-surface-hover rounded" />
               </div>
             </div>
           </div>
@@ -838,19 +838,19 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-[#C85A32]" />
-                <div className="h-5 w-36 bg-[#EAE3D5] rounded-md animate-pulse" />
+                <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
+                <div className="h-5 w-36 bg-surface-hover rounded-md animate-pulse" />
               </div>
-              <div className="h-3 w-16 bg-[#EAE3D5] rounded animate-pulse" />
+              <div className="h-3 w-16 bg-surface-hover rounded animate-pulse" />
             </div>
 
-            <div className="bg-white border border-[#E8E2D5] rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xs animate-pulse">
+            <div className="bg-white border border-line rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xs animate-pulse">
               <div className="space-y-2">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-10 bg-[#FAF7F2] rounded-xl" />
+                  <div key={i} className="h-10 bg-surface-subtle rounded-xl" />
                 ))}
               </div>
-              <div className="h-9 bg-[#FAF7F2] rounded-xl" />
+              <div className="h-9 bg-surface-subtle rounded-xl" />
             </div>
           </div>
         </div>
@@ -860,8 +860,8 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-[#C85A32]" />
-                <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B]">
+                <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
+                <h3 className="font-display text-base sm:text-lg font-bold text-ink">
                   {isExecutiveDashboard
                     ? `Organization Projects & Progress (${data.dashboardProjects.length})`
                     : isManagerDashboard
@@ -869,13 +869,13 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                     : `Your Authorized Projects (${data.dashboardProjects.length})`}
                 </h3>
               </div>
-              <span className="text-xs text-[#70675D]">
+              <span className="text-xs text-muted">
                 Click project to inspect details
               </span>
             </div>
 
             {data.dashboardProjects.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-white border border-[#E8E2D5] text-center text-xs text-[#70675D]">
+              <div className="p-6 rounded-2xl bg-white border border-line text-center text-xs text-muted">
                 No active projects authorized yet.
               </div>
             ) : (
@@ -892,8 +892,8 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-[#C85A32]" />
-                <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B]">
+                <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
+                <h3 className="font-display text-base sm:text-lg font-bold text-ink">
                   {isExecutiveDashboard
                     ? `Organization Projects & Progress (${data?.dashboardProjects?.length || 0})`
                     : isManagerDashboard
@@ -901,7 +901,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                     : `Your Authorized Projects (${data?.dashboardProjects?.length || 0})`}
                 </h3>
               </div>
-              <span className="text-xs text-[#70675D]">
+              <span className="text-xs text-muted">
                 Click project to inspect details
               </span>
             </div>
@@ -921,11 +921,11 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
       {data?.subordinateTasks && data.subordinateTasks.length > 0 && (
         <div className="pt-2 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B] flex items-center gap-2">
-              <CheckSquare className="w-4 h-4 text-[#C85A32]" />
+            <h3 className="font-display text-base sm:text-lg font-bold text-ink flex items-center gap-2">
+              <CheckSquare className="w-4 h-4 text-accent" />
               Subordinate Team Active Work Stream ({data.subordinateTasks.length})
             </h3>
-            <span className="text-xs text-[#70675D]">
+            <span className="text-xs text-muted">
               Direct &amp; indirect report assignments
             </span>
           </div>
@@ -934,7 +934,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
             {data.subordinateTasks.map((t) => (
               <div
                 key={t.id}
-                className="p-3.5 rounded-2xl bg-white border border-[#EAE3D5] space-y-2 shadow-2xs"
+                className="p-3.5 rounded-2xl bg-white border border-line space-y-2 shadow-2xs"
               >
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -943,7 +943,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                       alt={t.assignee?.name}
                       className="w-4 h-4 rounded-full border border-white"
                     />
-                    <span className="font-semibold text-[#231E1B] truncate">{t.assignee?.name}</span>
+                    <span className="font-semibold text-ink truncate">{t.assignee?.name}</span>
                     <span
                       className={`text-[9px] font-semibold px-1.5 py-0.2 rounded-full border ${
                         t.assignee?.role === 'Intern' || t.assignee?.roleDefinition?.rank === 4
@@ -954,15 +954,15 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                       {t.assignee?.roleDefinition?.name || t.assignee?.role || 'Staff'}
                     </span>
                   </div>
-                  <span className="text-[10px] text-[#70675D]">{t.plannedHours}h</span>
+                  <span className="text-[10px] text-muted">{t.plannedHours}h</span>
                 </div>
 
-                <div className="font-medium text-xs sm:text-sm text-[#231E1B] line-clamp-1">
+                <div className="font-medium text-xs sm:text-sm text-ink line-clamp-1">
                   {t.title}
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#70675D]">
-                  <span className="px-2 py-0.5 rounded-full bg-[#FAF6EE] text-[#554F47] text-[10px]">
+                <div className="flex items-center justify-between text-[11px] text-muted">
+                  <span className="px-2 py-0.5 rounded-full bg-surface-subtle text-muted text-[10px]">
                     {t.state}
                   </span>
                   <span>
@@ -977,39 +977,39 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
       {/* ─── Dynamic Leave Approvals for CEO and Authorized Managers ────────────── */}
       {canReviewLeaves && (
-        <div className="bg-white border border-[#EAE3D5] rounded-2xl shadow-xs overflow-hidden">
+        <div className="bg-white border border-line rounded-2xl shadow-xs overflow-hidden">
           <button
             onClick={() => setShowLeaveSection(!showLeaveSection)}
-            className="w-full flex items-center justify-between px-4 sm:px-5 py-3.5 cursor-pointer hover:bg-[#FAF8F4] transition-colors"
+            className="w-full flex items-center justify-between px-4 sm:px-5 py-3.5 cursor-pointer hover:bg-surface-subtle transition-colors"
           >
             <div className="flex items-center gap-2">
-              <Plane className="w-4 h-4 text-[#C85A32]" />
-              <span className="font-serif font-bold text-sm text-[#231E1B]">
+              <Plane className="w-4 h-4 text-accent" />
+              <span className="font-display font-bold text-sm text-ink">
                 {isExecutiveDashboard ? 'Organization Leave Requests' : 'Team Leave Requests'}
               </span>
               {pendingApprovals.length > 0 && (
-                <span className="text-[10px] font-bold bg-[#C85A32] text-white px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold bg-accent text-white px-2 py-0.5 rounded-full">
                   {pendingApprovals.length} pending review
                 </span>
               )}
             </div>
             <ChevronDown
-              className={`w-4 h-4 text-[#70685F] transition-transform duration-200 ${showLeaveSection ? 'rotate-180' : ''}`}
+              className={`w-4 h-4 text-muted transition-transform duration-200 ${showLeaveSection ? 'rotate-180' : ''}`}
             />
           </button>
 
           {showLeaveSection && (
-            <div className="border-t border-[#EAE3D5] px-4 sm:px-5 py-4 space-y-3">
+            <div className="border-t border-line px-4 sm:px-5 py-4 space-y-3">
               {leaveLoading ? (
                 <div className="space-y-2">
                   {[1, 2].map((i) => (
-                    <div key={i} className="h-14 bg-[#FAF7F2] rounded-xl animate-pulse" />
+                    <div key={i} className="h-14 bg-surface-subtle rounded-xl animate-pulse" />
                   ))}
                 </div>
               ) : activeDashboardLeaves.length === 0 ? (
                 <div className="py-6 text-center space-y-1">
-                  <Plane className="w-8 h-8 text-[#DDD6C8] mx-auto" />
-                  <p className="text-xs text-[#70685F]">No active leave requests within your scope.</p>
+                  <Plane className="w-8 h-8 text-line-strong mx-auto" />
+                  <p className="text-xs text-muted">No active leave requests within your scope.</p>
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -1021,7 +1021,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                         className={`p-3.5 rounded-xl border space-y-2 ${
                           leave.status === 'Pending'
                             ? 'bg-[#FFFDF9] border-[#F5DDB8]'
-                            : 'bg-[#FAF8F4] border-[#EDE7DC]'
+                            : 'bg-surface-subtle border-line'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -1037,7 +1037,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                             />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-xs font-bold text-[#231E1B] truncate">
+                                <span className="text-xs font-bold text-ink truncate">
                                   {leave.requester?.name}
                                 </span>
                                 <span
@@ -1052,7 +1052,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                                   {leave.requester?.roleDefinition?.name || leave.requester?.role}
                                 </span>
                               </div>
-                              <div className="text-[10px] text-[#70685F]">
+                              <div className="text-[10px] text-muted">
                                 {leave.requester?.department || 'Operations'}
                               </div>
                             </div>
@@ -1065,18 +1065,18 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span className="font-semibold text-[#231E1B]">{leave.leaveType}</span>
-                          <span className="text-[#70685F]">·</span>
-                          <span className="text-[#70685F]">{leave.dayType}</span>
-                          <span className="text-[#70685F]">·</span>
-                          <span className="text-[#70685F]">
+                          <span className="font-semibold text-ink">{leave.leaveType}</span>
+                          <span className="text-muted">·</span>
+                          <span className="text-muted">{leave.dayType}</span>
+                          <span className="text-muted">·</span>
+                          <span className="text-muted">
                             {fmtDate(leave.startDate)}
                             {leave.startDate !== leave.endDate ? ` – ${fmtDate(leave.endDate)}` : ''}
                           </span>
                         </div>
 
                         {leave.reason && (
-                          <p className="text-[11px] text-[#8C8275] italic line-clamp-2">"{leave.reason}"</p>
+                          <p className="text-[11px] text-muted italic line-clamp-2">"{leave.reason}"</p>
                         )}
 
                         {leave.reviewNote && leave.status !== 'Pending' && (
@@ -1118,7 +1118,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                                 setLeaveDecisionAction('SEND_BACK');
                                 setLeaveReviewNote('');
                               }}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#EDE7DC] text-[#70685F] text-[11px] font-semibold border border-[#DDD6C8] transition-all active:scale-95 cursor-pointer min-h-[36px]"
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-subtle hover:bg-surface-hover text-muted text-[11px] font-semibold border border-line-strong transition-all active:scale-95 cursor-pointer min-h-[36px]"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                               Send Back
@@ -1140,7 +1140,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
                         {leave.status === 'Pending' && isSelf && (
                           <div className="pt-1">
-                            <span className="text-[11px] italic text-[#8C8275] bg-[#FAF8F4] px-2.5 py-1 rounded-md border border-[#EDE7DC]">
+                            <span className="text-[11px] italic text-muted bg-surface-subtle px-2.5 py-1 rounded-md border border-line">
                               Your request (awaiting supervisor review)
                             </span>
                           </div>
@@ -1162,31 +1162,31 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           onClick={() => setDecidingLeave(null)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#E8E2D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-serif font-bold text-base sm:text-lg text-[#231E1B]">
+                <h3 className="font-display font-bold text-base sm:text-lg text-ink">
                   {leaveDecisionAction === 'APPROVE'
                     ? 'Approve Leave Request'
                     : leaveDecisionAction === 'SEND_BACK'
                     ? 'Send Back for Clarification'
                     : 'Decline Leave Request'}
                 </h3>
-                <p className="text-xs text-[#70685F] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {decidingLeave.requester?.name} · {decidingLeave.leaveType} · {decidingLeave.dayType}
                 </p>
-                <p className="text-[11px] text-[#8C8275] mt-0.5">
+                <p className="text-[11px] text-muted mt-0.5">
                   {fmtDate(decidingLeave.startDate)}
                   {decidingLeave.startDate !== decidingLeave.endDate ? ` – ${fmtDate(decidingLeave.endDate)}` : ''}
                 </p>
               </div>
               <button
                 onClick={() => setDecidingLeave(null)}
-                className="p-2 text-gray-400 hover:text-black rounded-xl hover:bg-[#F5F1E8] min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer shrink-0"
+                className="p-2 text-gray-400 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1194,7 +1194,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
             <form onSubmit={handleLeaveDecision} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   {leaveDecisionAction === 'APPROVE'
                     ? 'Note (optional)'
                     : 'Note (required) *'}
@@ -1211,7 +1211,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                       ? 'Specify what clarification or change is needed...'
                       : 'Reason for declining this leave request...'
                   }
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] resize-none"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-sm text-ink focus:ring-1 focus:ring-accent resize-none"
                 />
               </div>
 
@@ -1219,7 +1219,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                 <button
                   type="button"
                   onClick={() => setDecidingLeave(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line-strong text-xs font-semibold text-muted hover:bg-surface-hover active:scale-95 transition-all cursor-pointer min-h-[44px]"
                 >
                   Cancel
                 </button>
@@ -1250,8 +1250,8 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
       {/* Filter — horizontally scrollable pill chips on mobile and desktop */}
       <div className="flex items-center gap-2 min-w-0 w-full">
-        <Filter className="w-3.5 h-3.5 text-[#C85A32] sm:text-[#70685F] shrink-0" />
-        <span className="hidden sm:inline text-xs text-[#7A7165] font-medium pl-0.5 shrink-0">Filter:</span>
+        <Filter className="w-3.5 h-3.5 text-accent sm:text-muted shrink-0" />
+        <span className="hidden sm:inline text-xs text-muted font-medium pl-0.5 shrink-0">Filter:</span>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1">
           {[
             { key: 'ALL', label: 'All Items' },
@@ -1265,8 +1265,8 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
               onClick={() => setActiveFilter(f.key as any)}
               className={`px-3 sm:px-3.5 py-1.5 sm:py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all min-h-[36px] sm:min-h-[40px] cursor-pointer shrink-0 active:scale-95 flex items-center justify-center ${
                 activeFilter === f.key
-                  ? 'bg-[#C85A32] text-white shadow-xs font-semibold'
-                  : 'bg-[#F3EFE6] text-[#554F47] hover:bg-[#EAE4D6]'
+                  ? 'bg-accent text-white shadow-xs font-semibold'
+                  : 'bg-surface-subtle text-muted hover:bg-surface-hover'
               }`}
             >
               {f.label}
@@ -1281,11 +1281,11 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="p-4 rounded-2xl bg-white/70 border border-[#EAE3D5] animate-pulse space-y-2.5"
+              className="p-4 rounded-2xl bg-white/70 border border-line animate-pulse space-y-2.5"
             >
-              <div className="h-4 w-1/3 bg-[#E8E2D5] rounded-md" />
-              <div className="h-3 w-3/4 bg-[#E8E2D5] rounded-md" />
-              <div className="h-3 w-1/2 bg-[#E8E2D5] rounded-md" />
+              <div className="h-4 w-1/3 bg-surface-hover rounded-md" />
+              <div className="h-3 w-3/4 bg-surface-hover rounded-md" />
+              <div className="h-3 w-1/2 bg-surface-hover rounded-md" />
             </div>
           ))}
         </div>
@@ -1306,10 +1306,10 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
       {/* Empty State */}
       {!loading && !error && filteredAlerts.length === 0 && (
-        <div className="p-8 rounded-2xl bg-white border border-[#EAE3D5] text-center space-y-2">
+        <div className="p-8 rounded-2xl bg-white border border-line text-center space-y-2">
           <CheckCircle2 className="w-10 h-10 text-[#526E55] mx-auto" />
-          <h3 className="font-serif text-lg font-bold text-[#231E1B]">All clear! No pending alerts</h3>
-          <p className="text-xs text-[#70675D] max-w-sm mx-auto">
+          <h3 className="font-display text-lg font-bold text-ink">All clear! No pending alerts</h3>
+          <p className="text-xs text-muted max-w-sm mx-auto">
             There are no open critical issues, unmitigated risks, or blocked tasks matching your filter.
           </p>
         </div>
@@ -1332,12 +1332,12 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                     onSelectProject(item.projectId, 'tasks');
                   }
                 }}
-                className="p-4 rounded-2xl bg-white border border-[#EAE3D5] hover:border-[#D5C9B8] hover:shadow-md transition-all cursor-pointer group"
+                className="p-4 rounded-2xl bg-white border border-line hover:border-line-strong hover:shadow-md transition-all cursor-pointer group"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-semibold text-[#8C6D58] bg-[#F5F0E6] px-2.5 py-0.5 rounded-full">
+                      <span className="text-xs font-semibold text-muted bg-surface-subtle px-2.5 py-0.5 rounded-full">
                         {item.projectName}
                       </span>
                       {item.severity === 'Critical' && (
@@ -1353,16 +1353,16 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                       )}
                     </div>
 
-                    <h4 className="font-semibold text-sm text-[#231E1B] group-hover:text-[#C85A32] transition-colors line-clamp-2">
+                    <h4 className="font-semibold text-sm text-ink group-hover:text-accent transition-colors line-clamp-2">
                       {item.title}
                     </h4>
 
-                    <p className="text-xs text-[#70675D] line-clamp-2">
+                    <p className="text-xs text-muted line-clamp-2">
                       {item.subtitle}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1 text-[#8C7E70] group-hover:text-[#C85A32] transition-colors pt-1">
+                  <div className="flex items-center gap-1 text-[#8C7E70] group-hover:text-accent transition-colors pt-1">
                     <span className="text-xs font-medium hidden sm:inline">View</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </div>
@@ -1375,9 +1375,9 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
 
       {/* User's assigned tasks list */}
       {data?.myTasks && data.myTasks.length > 0 && (
-        <div className="pt-4 border-t border-[#E8E2D5] space-y-3">
-          <h3 className="font-serif text-lg font-bold text-[#231E1B] flex items-center gap-2">
-            <CheckSquare className="w-4 h-4 text-[#C85A32]" />
+        <div className="pt-4 border-t border-line space-y-3">
+          <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+            <CheckSquare className="w-4 h-4 text-accent" />
             Your Open Tasks
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1385,16 +1385,16 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
               <div
                 key={t.id}
                 onClick={() => onSelectProject(t.phase.project.id, 'tasks')}
-                className="p-3.5 rounded-2xl bg-white border border-[#EAE3D5] hover:border-[#C85A32]/40 transition-all cursor-pointer space-y-2"
+                className="p-3.5 rounded-2xl bg-white border border-line hover:border-accent/40 transition-all cursor-pointer space-y-2"
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#8C6D58] font-medium">{t.phase.project.name}</span>
-                  <span className="text-[#70675D]">{t.plannedHours}h planned</span>
+                  <span className="text-muted font-medium">{t.phase.project.name}</span>
+                  <span className="text-muted">{t.plannedHours}h planned</span>
                 </div>
-                <div className="font-medium text-sm text-[#231E1B] line-clamp-1">{t.title}</div>
-                <div className="flex items-center justify-between text-xs text-[#70675D]">
+                <div className="font-medium text-sm text-ink line-clamp-1">{t.title}</div>
+                <div className="flex items-center justify-between text-xs text-muted">
                   <span>Due: {new Date(t.plannedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#F5F1E8] text-[#554F47] text-[10px]">
+                  <span className="px-2 py-0.5 rounded-full bg-surface-subtle text-muted text-[10px]">
                     {t.state}
                   </span>
                 </div>

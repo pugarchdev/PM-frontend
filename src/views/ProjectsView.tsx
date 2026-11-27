@@ -220,10 +220,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
       {/* Header — title + actions */}
       <div className="flex items-start sm:items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-[#231E1B] tracking-tight">
+          <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-ink tracking-tight">
             Projects
           </h1>
-          <p className="text-xs lg:text-sm text-[#70675D] mt-0.5 break-words">
+          <p className="text-xs lg:text-sm text-muted mt-0.5 break-words">
             Active strategic initiatives and operational schedules.
           </p>
         </div>
@@ -234,7 +234,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
               <button
                 id="projects-add-btn"
                 onClick={() => setShowCreateModal(true)}
-                className="px-3 py-2 sm:px-4 lg:py-2 rounded-xl text-xs lg:text-sm font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] active:scale-95 shadow-xs flex items-center gap-1.5 transition-all min-h-[36px] sm:min-h-[44px] cursor-pointer"
+                className="px-3 py-2 sm:px-4 lg:py-2 rounded-lg text-xs lg:text-sm font-medium text-white bg-brand hover:bg-brand-hover active:scale-95 shadow-xs flex items-center gap-1.5 transition-all min-h-[36px] sm:min-h-[44px] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span className="sm:hidden">Add</span>
@@ -243,14 +243,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
             </PermissionGate>
 
             {isCEO && (
-              <div className="hidden sm:flex items-center gap-1.5 p-1 bg-[#EAE3D5] rounded-xl lg:rounded-2xl">
+              <div className="hidden sm:flex items-center gap-1.5 p-1 bg-surface-hover rounded-xl lg:rounded-2xl">
                 <button
                   id="projects-view-mode-grid"
                   onClick={() => setViewMode('list')}
                   className={`px-3.5 py-1.5 sm:py-2 rounded-lg lg:rounded-xl text-xs font-semibold cursor-pointer transition-colors min-h-[40px] sm:min-h-[44px] flex items-center justify-center ${
                     viewMode === 'list'
-                      ? 'bg-white text-[#231E1B] shadow-xs'
-                      : 'text-[#70685F] hover:text-[#231E1B]'
+                      ? 'bg-white text-ink shadow-xs'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   Projects Grid
@@ -258,10 +258,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                 <button
                   id="projects-view-mode-portfolio"
                   onClick={() => setViewMode('ceo_portfolio')}
-                  className={`px-3.5 py-1.5 sm:py-2 rounded-lg lg:rounded-xl text-xs font-semibold cursor-pointer transition-colors flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[44px] ${
+                  className={`px-3.5 py-1.5 sm:py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[44px] ${
                     viewMode === 'ceo_portfolio'
-                      ? 'bg-[#C85A32] text-white shadow-xs'
-                      : 'text-[#70685F] hover:text-[#231E1B]'
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   <TrendingUp className="w-3.5 h-3.5" />
@@ -276,7 +276,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
       {/* CEO view toggle on mobile: compact select */}
       {isCEO && (
         <select
-          className="sm:hidden w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs font-semibold text-[#231E1B] focus:outline-none min-h-[36px] cursor-pointer"
+          className="sm:hidden w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs font-semibold text-ink focus:outline-none min-h-[36px] cursor-pointer"
           value={viewMode}
           onChange={(e) => setViewMode(e.target.value as any)}
         >
@@ -293,20 +293,20 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
           <div className="flex flex-row items-center gap-2 sm:gap-3">
             {/* Search input */}
             <div className="relative flex-1 min-w-0">
-              <Search className="w-4 h-4 text-[#8C8275] absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-muted absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="projects-search-input"
                 type="text"
                 placeholder="Search projects, goals, or owners..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-2.5 rounded-full bg-white border border-[#DDD6C8] text-xs sm:text-sm text-[#231E1B] placeholder-[#8F867A] focus:outline-none focus:border-[#C85A32] shadow-2xs min-h-[36px] sm:min-h-[44px]"
+                className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-2.5 rounded-lg bg-surface border border-line text-xs sm:text-sm text-ink placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 shadow-2xs min-h-[36px] sm:min-h-[44px]"
               />
             </div>
 
             {/* Status filter — compact select on mobile */}
             <select
-              className="sm:hidden shrink-0 w-[115px] px-2.5 py-2 rounded-full border border-[#DDD6C8] bg-white text-xs font-semibold text-[#231E1B] focus:outline-none min-h-[36px] cursor-pointer truncate"
+              className="sm:hidden shrink-0 w-[115px] px-2.5 py-2 rounded-lg border border-line bg-surface text-xs font-semibold text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 min-h-[36px] cursor-pointer truncate"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
             >
@@ -330,8 +330,8 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                   onClick={() => setStatusFilter(f.key as any)}
                   className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all min-h-[40px] sm:min-h-[44px] cursor-pointer shrink-0 active:scale-95 flex items-center justify-center ${
                     statusFilter === f.key
-                      ? 'bg-[#C85A32] text-white shadow-xs font-semibold'
-                      : 'bg-[#F3EFE6] text-[#554F47] hover:bg-[#EAE4D6]'
+                      ? 'bg-brand text-white shadow-xs font-semibold'
+                      : 'bg-surface text-muted border border-line hover:text-ink'
                   }`}
                 >
                   {f.label}
@@ -346,14 +346,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="p-5 rounded-2xl bg-white/70 border border-[#EAE3D5] animate-pulse space-y-4"
+              className="p-5 rounded-2xl bg-white/70 border border-line animate-pulse space-y-4"
             >
               <div className="flex justify-between items-center">
-                <div className="h-5 w-1/2 bg-[#E8E2D5] rounded-md" />
-                <div className="h-6 w-20 bg-[#E8E2D5] rounded-full" />
+                <div className="h-5 w-1/2 bg-surface-hover rounded-md" />
+                <div className="h-6 w-20 bg-surface-hover rounded-full" />
               </div>
-              <div className="h-3 w-3/4 bg-[#E8E2D5] rounded-md" />
-              <div className="h-2 w-full bg-[#E8E2D5] rounded-full" />
+              <div className="h-3 w-3/4 bg-surface-hover rounded-md" />
+              <div className="h-2 w-full bg-surface-hover rounded-full" />
             </div>
           ))}
         </div>
@@ -374,10 +374,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
 
       {/* Empty State */}
       {!loading && !error && filteredProjects.length === 0 && (
-        <div className="p-10 rounded-2xl bg-white border border-[#EAE3D5] text-center space-y-3">
-          <FolderKanban className="w-12 h-12 text-[#8F867A] mx-auto opacity-70" />
-          <h3 className="font-serif text-lg font-bold text-[#231E1B]">No projects found</h3>
-          <p className="text-xs text-[#70675D] max-w-sm mx-auto">
+        <div className="p-10 rounded-2xl bg-white border border-line text-center space-y-3">
+          <FolderKanban className="w-12 h-12 text-muted mx-auto opacity-70" />
+          <h3 className="font-display text-lg font-bold text-ink">No projects found</h3>
+          <p className="text-xs text-muted max-w-sm mx-auto">
             {searchQuery || statusFilter !== 'ALL'
               ? 'No projects match your search query or status filter.'
               : 'You do not have access to any projects under your current account.'}
@@ -388,7 +388,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                 setSearchQuery('');
                 setStatusFilter('ALL');
               }}
-              className="mt-2 text-xs font-semibold text-[#C85A32] underline hover:text-[#993F1C]"
+              className="mt-2 text-xs font-semibold text-accent underline hover:text-brand-hover"
             >
               Clear filters
             </button>
@@ -409,7 +409,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                 key={project.id}
                 id={`project-card-${project.id}`}
                 onClick={() => onSelectProject(project.id)}
-                className="p-5 rounded-2xl bg-white border border-[#EAE3D5] hover:border-[#D0C4B2] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
+                className="p-5 rounded-xl bg-surface border border-line shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-line-strong hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
               >
                 {/* Card Top: Logo, Title & Status */}
                 <div className="space-y-2">
@@ -423,7 +423,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                         roundedClass="rounded-xl"
                         textClass="text-sm"
                       />
-                      <h3 className="font-serif text-base sm:text-lg font-semibold text-[#231E1B] group-hover:text-[#C85A32] transition-colors line-clamp-2 leading-snug">
+                      <h3 className="font-display text-base sm:text-lg font-semibold text-ink group-hover:text-accent transition-colors line-clamp-2 leading-snug">
                         {project.name}
                       </h3>
                     </div>
@@ -434,28 +434,28 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                     />
                   </div>
 
-                  <p className="text-xs text-[#70675D] line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-muted line-clamp-2 leading-relaxed">
                     {project.goal}
                   </p>
                 </div>
 
                 {/* Progress & Plan Bar */}
-                <div className="mt-4 pt-3 border-t border-[#F2ECE1] space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#231E1B] flex items-center gap-1">
-                      <TrendingUp className="w-3.5 h-3.5 text-[#C85A32]" />
-                      Progress: <strong className="text-[#C85A32]">{progressPct}%</strong>
+                <div className="mt-4 pt-3 border-t border-line space-y-2">
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    <span className="font-medium text-ink flex items-center gap-1">
+                      <TrendingUp className="w-3.5 h-3.5 text-accent" />
+                      Progress: <strong className="text-accent tabular-nums">{progressPct}%</strong>
                     </span>
-                    <span className="text-[#70675D]">
-                      Plan: <strong className="text-[#4E463E]">{planPct}%</strong>
+                    <span className="text-muted">
+                      Plan: <strong className="text-ink-secondary tabular-nums">{planPct}%</strong>
                     </span>
                   </div>
 
                   {/* Dual progress bar */}
-                  <div className="relative w-full h-2 rounded-full bg-[#EAE4D8] overflow-hidden">
+                  <div className="relative w-full h-2 rounded-full bg-surface-hover overflow-hidden">
                     {/* Planned progress backdrop indicator */}
                     <div
-                      className="absolute top-0 bottom-0 left-0 bg-[#D4C8B5]"
+                      className="absolute top-0 bottom-0 left-0 bg-line-strong"
                       style={{ width: `${Math.min(100, Math.max(0, planPct))}%` }}
                     />
                     {/* Actual completed progress */}
@@ -473,7 +473,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                 </div>
 
                 {/* Card Bottom Meta */}
-                <div className="mt-4 pt-3 border-t border-[#F2ECE1] flex items-center justify-between text-xs text-[#70675D]">
+                <div className="mt-4 pt-3 border-t border-line flex items-center justify-between text-xs text-muted">
                   <div className="flex items-center gap-1.5 truncate">
                     <img
                       src={project.owner?.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${project.owner?.name || 'Owner'}`}
@@ -481,7 +481,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                       className="w-5 h-5 rounded-full border border-white"
                       referrerPolicy="no-referrer"
                     />
-                    <span className="font-medium text-[#4B443B] truncate max-w-[110px]">
+                    <span className="font-medium text-ink-secondary truncate max-w-[110px]">
                       {project.owner?.name}
                     </span>
                   </div>
@@ -495,11 +495,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                     )}
                     {metrics.nextMilestone && (
                       <span className="inline-flex items-center gap-1 text-[#665D52] text-[11px] truncate max-w-[120px]">
-                        <MilestoneIcon className="w-3.5 h-3.5 text-[#C85A32]" />
+                        <MilestoneIcon className="w-3.5 h-3.5 text-accent" />
                         {metrics.nextMilestone.title}
                       </span>
                     )}
-                    <ArrowRight className="w-4 h-4 text-[#A89D8E] group-hover:text-[#C85A32] group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-4 h-4 text-[#A89D8E] group-hover:text-accent group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </div>
               </div>
@@ -510,21 +510,21 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
 
       {/* Pagination Bar */}
       {!loading && pagination.total > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#EAE3D5] text-xs text-[#70675D]">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-line text-xs text-muted">
           <div className="flex items-center gap-2">
             <span>
               Showing{' '}
-              <strong className="text-[#231E1B]">
+              <strong className="text-ink">
                 {Math.min((page - 1) * pageSize + 1, pagination.total)}
               </strong>{' '}
               to{' '}
-              <strong className="text-[#231E1B]">
+              <strong className="text-ink">
                 {Math.min(page * pageSize, pagination.total)}
               </strong>{' '}
-              of <strong className="text-[#231E1B]">{pagination.total}</strong> initiatives
+              of <strong className="text-ink">{pagination.total}</strong> initiatives
             </span>
             {isFetching && !loading && (
-              <span className="text-[10px] text-[#C85A32] font-semibold animate-pulse">
+              <span className="text-[10px] text-accent font-semibold animate-pulse">
                 Updating...
               </span>
             )}
@@ -536,7 +536,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
               <select
                 value={pageSize}
                 onChange={(e) => setPageSize(Number(e.target.value))}
-                className="px-2.5 py-1 rounded-lg border border-[#DDD6C8] bg-white text-xs font-medium cursor-pointer"
+                className="px-2.5 py-1 rounded-lg border border-line-strong bg-white text-xs font-medium cursor-pointer"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -548,20 +548,20 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="p-1.5 rounded-lg border border-[#DDD6C8] bg-white hover:bg-[#F5F1E8] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="p-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 title="Previous page"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <span className="px-2 font-medium text-[#231E1B]">
+              <span className="px-2 font-medium text-ink">
                 Page {page} of {pagination.totalPages}
               </span>
 
               <button
                 onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
                 disabled={page >= pagination.totalPages}
-                className="p-1.5 rounded-lg border border-[#DDD6C8] bg-white hover:bg-[#F5F1E8] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="p-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 title="Next page"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -580,18 +580,18 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
           onClick={() => setShowCreateModal(false)}
         >
           <div
-            className="w-full max-w-2xl max-h-[92vh] sm:max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-[#EAE3D5] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 flex flex-col"
+            className="w-full max-w-2xl max-h-[92vh] sm:max-h-[90vh] overflow-y-auto bg-surface rounded-t-3xl sm:rounded-2xl shadow-2xl border-t sm:border border-line animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile Sheet Drag Indicator */}
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto mt-3 sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto mt-3 sm:hidden" />
 
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[#EAE3D5]">
-              <h2 className="font-display text-lg sm:text-xl font-bold text-[#231E1B]">Create New Project</h2>
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-line">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-ink">Create New Project</h2>
               <button
                 onClick={closeCreateModal}
-                className="p-2 rounded-xl text-[#70675D] hover:text-[#231E1B] hover:bg-[#F5F1E8] transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+                className="p-2 rounded-xl text-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -609,8 +609,8 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
 
               {/* Project Logo (Optional) */}
               <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                  Project Logo <span className="text-[#8F867A] font-normal">(Optional)</span>
+                <label className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
+                  Project Logo <span className="text-muted font-normal">(Optional)</span>
                 </label>
                 <input
                   ref={logoInputRef}
@@ -633,10 +633,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                       type="button"
                       disabled={logoUploading}
                       onClick={() => logoInputRef.current?.click()}
-                      className="w-16 h-16 rounded-2xl border border-dashed border-[#D0C4B2] bg-[#FAF8F4] hover:border-[#C85A32] hover:bg-[#FBF0EC] text-[#70675D] hover:text-[#C85A32] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                      className="w-16 h-16 rounded-2xl border border-dashed border-line-strong bg-surface-subtle hover:border-accent hover:bg-accent-soft text-muted hover:text-accent flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                     >
                       {logoUploading ? (
-                        <Loader2 className="w-5 h-5 animate-spin text-[#C85A32]" />
+                        <Loader2 className="w-5 h-5 animate-spin text-accent" />
                       ) : (
                         <Upload className="w-5 h-5" />
                       )}
@@ -648,7 +648,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                         type="button"
                         disabled={logoUploading}
                         onClick={() => logoInputRef.current?.click()}
-                        className="px-3 py-1.5 rounded-xl border border-[#DDD6C8] bg-white hover:border-[#C85A32] text-xs font-semibold text-[#231E1B] hover:text-[#C85A32] transition-colors cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-xl border border-line-strong bg-white hover:border-accent text-xs font-semibold text-ink hover:text-accent transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {logoUploading ? 'Uploading...' : logoUrl ? 'Change Logo' : 'Upload Logo'}
                       </button>
@@ -663,7 +663,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                         </button>
                       )}
                     </div>
-                    <p className="text-[11px] text-[#8F867A]">
+                    <p className="text-[11px] text-muted">
                       PNG, JPEG, or WebP up to 2 MB (resized to 256×256).
                     </p>
                     {logoError && (
@@ -675,8 +675,8 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
 
               {/* Project Name */}
               <div>
-                <label htmlFor="project-name" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                  Project Name <span className="text-[#C85A32]">*</span>
+                <label htmlFor="project-name" className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
+                  Project Name <span className="text-accent">*</span>
                 </label>
                 <input
                   id="project-name"
@@ -686,14 +686,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                   placeholder="e.g., Website Redesign 2026"
                   required
                   maxLength={150}
-                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink placeholder-muted focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px]"
                 />
               </div>
 
               {/* Goal */}
               <div>
-                <label htmlFor="project-goal" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                  Strategic Goal <span className="text-[#C85A32]">*</span>
+                <label htmlFor="project-goal" className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
+                  Strategic Goal <span className="text-accent">*</span>
                 </label>
                 <textarea
                   id="project-goal"
@@ -702,14 +702,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                   placeholder="Describe the strategic objective and desired outcomes..."
                   required
                   rows={3}
-                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px] resize-y"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink placeholder-muted focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px] resize-y"
                 />
               </div>
 
               {/* Client */}
               <div>
-                <label htmlFor="project-sponsor" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                  Client <span className="text-[#C85A32]">*</span>
+                <label htmlFor="project-sponsor" className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
+                  Client <span className="text-accent">*</span>
                 </label>
                 <input
                   id="project-sponsor"
@@ -719,15 +719,15 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                   placeholder="e.g., Acme Corp or Eleanor Foley"
                   required
                   maxLength={150}
-                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink placeholder-muted focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px]"
                 />
               </div>
 
               {/* Dates Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
-                  <label htmlFor="project-start" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                    Start Date <span className="text-[#C85A32]">*</span>
+                  <label htmlFor="project-start" className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
+                    Start Date <span className="text-accent">*</span>
                   </label>
                   <input
                     id="project-start"
@@ -736,12 +736,12 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                     onChange={(e) => handleInputChange('startDate', e.target.value)}
                     required
                     min={today}
-                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
+                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label htmlFor="project-end" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                    End Date <span className="text-[#C85A32]">*</span>
+                  <label htmlFor="project-end" className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
+                    End Date <span className="text-accent">*</span>
                   </label>
                   <input
                     id="project-end"
@@ -750,7 +750,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                     onChange={(e) => handleInputChange('endDate', e.target.value)}
                     required
                     min={formData.startDate || today}
-                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
+                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px]"
                   />
                 </div>
               </div>
@@ -758,14 +758,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
               {/* Owner Selection (CEO only) */}
               {isCEO && (
                 <div>
-                  <label htmlFor="project-owner" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
-                    Project Owner <span className="text-[#70675D] font-normal">(optional)</span>
+                  <label htmlFor="project-owner" className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
+                    Project Owner <span className="text-muted font-normal">(optional)</span>
                   </label>
                   <select
                     id="project-owner"
                     value={formData.ownerId}
                     onChange={(e) => handleInputChange('ownerId', e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px] appearance-none bg-no-repeat bg-right-3"
+                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px] appearance-none bg-no-repeat bg-right-3"
                     style={{
                       backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238F867A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
                       backgroundPosition: 'right 1rem center',
@@ -781,7 +781,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                         </option>
                       ))}
                   </select>
-                  <p className="mt-1 text-xs text-[#70675D]">
+                  <p className="mt-1 text-xs text-muted">
                     Leave blank to assign yourself as owner.
                   </p>
                 </div>
@@ -789,14 +789,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
 
               {/* Budget Section (restricted to CEO, HR, CTO, view_budget) */}
               {canAccessBudget && (
-                <div className="pt-3 border-t border-[#F2ECE1]">
-                  <h3 className="font-semibold text-xs sm:text-sm text-[#231E1B] mb-3 flex items-center gap-1.5">
-                    <Briefcase className="w-4 h-4 text-[#C85A32]" />
+                <div className="pt-3 border-t border-line">
+                  <h3 className="font-semibold text-xs sm:text-sm text-ink mb-3 flex items-center gap-1.5">
+                    <Briefcase className="w-4 h-4 text-accent" />
                     Budget (Optional)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <label htmlFor="project-budget" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
+                      <label htmlFor="project-budget" className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
                         Planned Budget ({CURRENCY_SYMBOL})
                       </label>
                       <input
@@ -807,11 +807,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                         min={0}
                         max={100000000}
                         step={1000}
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px]"
                       />
                     </div>
                     <div>
-                      <label htmlFor="project-contingency" className="block text-xs sm:text-sm font-semibold text-[#231E1B] mb-1.5">
+                      <label htmlFor="project-contingency" className="block text-xs sm:text-sm font-semibold text-ink mb-1.5">
                         Contingency ({CURRENCY_SYMBOL})
                       </label>
                       <input
@@ -822,7 +822,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                         min={0}
                         max={100000000}
                         step={1000}
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] shadow-2xs min-h-[44px]"
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -830,13 +830,13 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
               )}
 
               {/* Sub-Projects / Modules (Optional) */}
-              <div className="space-y-2.5 pt-2 border-t border-[#F2ECE1]">
+              <div className="space-y-2.5 pt-2 border-t border-line">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <label className="block text-xs sm:text-sm font-semibold text-[#231E1B]">
-                      Sub-Projects / Modules <span className="text-[#8F867A] font-normal">(Optional)</span>
+                    <label className="block text-xs sm:text-sm font-semibold text-ink">
+                      Sub-Projects / Modules <span className="text-muted font-normal">(Optional)</span>
                     </label>
-                    <p className="text-[11px] text-[#70675D]">
+                    <p className="text-[11px] text-muted">
                       Add apps, dashboards, or services to categorize project issues.
                     </p>
                   </div>
@@ -846,7 +846,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                     onClick={() =>
                       setCreateSubProjects((prev) => [...prev, { name: '', type: 'APP' }])
                     }
-                    className="px-3 py-1.5 rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] hover:border-[#C85A32] hover:text-[#C85A32] text-xs font-semibold text-[#231E1B] flex items-center gap-1 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-xl border border-line-strong bg-surface-subtle hover:border-accent hover:text-accent text-xs font-semibold text-ink flex items-center gap-1 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Sub-Project
@@ -868,7 +868,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                             );
                           }}
                           placeholder="e.g., Customer App or Admin Dashboard"
-                          className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#DDD6C8] text-xs sm:text-sm text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32]"
+                          className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-line-strong text-xs sm:text-sm text-ink placeholder-muted focus:outline-hidden focus:border-accent"
                         />
                         <select
                           value={sp.type}
@@ -878,7 +878,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                               prev.map((item, i) => (i === idx ? { ...item, type: val } : item))
                             );
                           }}
-                          className="px-2.5 py-2 rounded-xl bg-white border border-[#DDD6C8] text-xs sm:text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] cursor-pointer"
+                          className="px-2.5 py-2 rounded-xl bg-white border border-line-strong text-xs sm:text-sm text-ink focus:outline-hidden focus:border-accent cursor-pointer"
                         >
                           <option value="APP">App</option>
                           <option value="DASHBOARD">Dashboard</option>
@@ -891,7 +891,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                           onClick={() =>
                             setCreateSubProjects((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="p-2 rounded-xl text-[#70675D] hover:text-[#991B1B] hover:bg-[#FEE2E2] transition-colors cursor-pointer shrink-0"
+                          className="p-2 rounded-xl text-muted hover:text-[#991B1B] hover:bg-[#FEE2E2] transition-colors cursor-pointer shrink-0"
                           title="Remove sub-project"
                         >
                           <X className="w-4 h-4" />
@@ -903,19 +903,19 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
               </div>
 
               {/* Form Actions */}
-              <div className="flex justify-end gap-2.5 pt-4 border-t border-[#F2ECE1] pb-2">
+              <div className="flex justify-end gap-2.5 pt-4 px-1 border-t border-line bg-surface-subtle -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 p-4 sm:px-6 sm:py-4 rounded-b-2xl">
                 <button
                   type="button"
                   onClick={closeCreateModal}
                   disabled={createLoading}
-                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#554F47] bg-[#F3EFE6] hover:bg-[#EAE4D6] border border-[#DDD6C8] transition-colors min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                  className="px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium text-ink bg-surface hover:bg-surface-hover border border-line transition-colors min-h-[44px] cursor-pointer flex-1 sm:flex-none"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createLoading || logoUploading}
-                  className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] active:scale-95 shadow-xs flex items-center justify-center gap-1.5 transition-all min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex-1 sm:flex-none"
+                  className="px-5 py-2.5 rounded-lg text-xs sm:text-sm font-medium text-white bg-brand hover:bg-brand-hover active:scale-95 shadow-xs flex items-center justify-center gap-1.5 transition-all min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex-1 sm:flex-none"
                 >
                   {createLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {createLoading ? 'Creating...' : logoUploading ? 'Uploading Logo...' : 'Create Project'}

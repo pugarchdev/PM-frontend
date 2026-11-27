@@ -130,35 +130,35 @@ export const GlobalReminderPopup: React.FC = () => {
       aria-label="Personal Reminder Alert"
       className="fixed top-4 right-4 left-4 sm:left-auto sm:top-6 sm:right-6 z-[100] sm:w-full sm:max-w-sm animate-in slide-in-from-top-3 fade-in duration-200"
     >
-      <div className="bg-[#FBF9F4] border-2 border-[#C85A32]/40 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="px-4 py-3 bg-[#FFF8F3] border-b border-[#EAE3D5] flex items-center justify-between gap-2">
+      <div className="bg-canvas border-2 border-accent/40 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="px-4 py-3 bg-[#FFF8F3] border-b border-line flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-xl bg-[#C85A32] text-white flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-xl bg-brand hover:bg-brand-hover text-white flex items-center justify-center shrink-0">
               <Bell className="w-4 h-4" />
             </span>
-            <span className="font-serif font-bold text-sm text-[#231E1B]">Reminder</span>
+            <span className="font-display font-bold text-sm text-ink">Reminder</span>
           </div>
           {activeQueue.length > 1 && (
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F6EADB] text-[#993F1C]">
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-brand-hover">
               1 of {activeQueue.length}
             </span>
           )}
         </div>
 
         <div className="p-4 space-y-2.5 bg-white">
-          <h4 className="font-serif font-bold text-base text-[#231E1B] leading-snug">
+          <h4 className="font-display font-bold text-base text-ink leading-snug">
             {currentReminder.title}
           </h4>
 
           {currentReminder.description && (
-            <p className="text-xs text-[#5A524A] leading-relaxed whitespace-pre-wrap">
+            <p className="text-xs text-muted leading-relaxed whitespace-pre-wrap">
               {currentReminder.description}
             </p>
           )}
 
           {formattedTime && (
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#70675D] pt-0.5">
-              <Clock className="w-3.5 h-3.5 text-[#C85A32]" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted pt-0.5">
+              <Clock className="w-3.5 h-3.5 text-accent" />
               <span>{formattedTime}</span>
             </div>
           )}
@@ -168,7 +168,7 @@ export const GlobalReminderPopup: React.FC = () => {
               type="button"
               onClick={handleDismiss}
               disabled={dismissingId === currentReminder.id}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold shadow-xs cursor-pointer min-h-[42px] flex items-center justify-center gap-1.5 disabled:opacity-60"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white text-xs font-semibold shadow-xs cursor-pointer min-h-[42px] flex items-center justify-center gap-1.5 disabled:opacity-60"
             >
               {dismissingId === currentReminder.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>Dismiss</span>

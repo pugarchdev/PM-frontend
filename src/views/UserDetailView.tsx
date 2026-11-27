@@ -219,7 +219,7 @@ export const UserDetailView: React.FC = () => {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <Link
           to="/users"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#70675D] hover:text-[#C85A32] transition-colors py-1 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-accent transition-colors py-1 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Users</span>
@@ -229,7 +229,7 @@ export const UserDetailView: React.FC = () => {
       {/* Loading State: Inline Skeleton */}
       {isLoading && (
         <div className="space-y-4 animate-pulse">
-          <div className="p-6 rounded-2xl bg-[#FAF8F4] border border-[#EDE7DC] space-y-4">
+          <div className="p-6 rounded-2xl bg-surface-subtle border border-line space-y-4">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-full bg-[#E5DDCF]" />
               <div className="space-y-2 flex-1">
@@ -237,7 +237,7 @@ export const UserDetailView: React.FC = () => {
                 <div className="h-4 bg-[#E5DDCF] rounded-md w-1/4" />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-[#EDE7DC]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-line">
               <div className="h-10 bg-[#E5DDCF] rounded-xl" />
               <div className="h-10 bg-[#E5DDCF] rounded-xl" />
               <div className="h-10 bg-[#E5DDCF] rounded-xl" />
@@ -245,7 +245,7 @@ export const UserDetailView: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl bg-[#FAF8F4] border border-[#EDE7DC] space-y-3">
+          <div className="p-6 rounded-2xl bg-surface-subtle border border-line space-y-3">
             <div className="h-5 bg-[#E5DDCF] rounded-md w-1/4" />
             <div className="h-16 bg-[#E5DDCF] rounded-xl" />
             <div className="h-16 bg-[#E5DDCF] rounded-xl" />
@@ -259,14 +259,14 @@ export const UserDetailView: React.FC = () => {
           <div className="w-12 h-12 rounded-full bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center mx-auto">
             <AlertCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-base font-bold text-[#231E1B]">Unable to Load User Profile</h2>
-          <p className="text-xs text-[#70675D] max-w-md mx-auto">
+          <h2 className="text-base font-bold text-ink">Unable to Load User Profile</h2>
+          <p className="text-xs text-muted max-w-md mx-auto">
             {(error as Error).message || 'You may not have sufficient hierarchy permissions to view this user profile.'}
           </p>
           <div className="pt-2">
             <button
               onClick={() => navigate('/users')}
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#993F1C] transition-all cursor-pointer shadow-2xs"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-brand text-white hover:bg-brand-hover transition-all cursor-pointer shadow-2xs"
             >
               Return to User Management
             </button>
@@ -278,10 +278,10 @@ export const UserDetailView: React.FC = () => {
       {user && !isLoading && (
         <div className="space-y-4 sm:space-y-6">
           {/* Section 1: User Profile Summary Card */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-[#FAF8F4] border border-[#EDE7DC] shadow-2xs space-y-4">
+          <div className="p-5 sm:p-6 rounded-2xl bg-surface-subtle border border-line shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#E5DDCF] border-2 border-[#DDD6C8] flex items-center justify-center text-lg sm:text-xl font-bold font-serif text-[#554E45] shrink-0 overflow-hidden shadow-2xs">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#E5DDCF] border-2 border-line-strong flex items-center justify-center text-lg sm:text-xl font-bold font-display text-[#554E45] shrink-0 overflow-hidden shadow-2xs">
                   {user.name
                     .split(' ')
                     .map((n) => n[0])
@@ -291,28 +291,28 @@ export const UserDetailView: React.FC = () => {
                 </div>
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-lg sm:text-xl font-bold font-serif text-[#231E1B] truncate">{user.name}</h1>
+                    <h1 className="text-lg sm:text-xl font-bold font-display text-ink truncate">{user.name}</h1>
                     <span
                       className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                         user.isUnrestricted || user.roleRank === 1
-                          ? 'bg-[#FBE8E2] text-[#A63C1E] border border-[#F3CEC1]'
+                          ? 'bg-accent-soft text-brand-hover border border-accent-border'
                           : user.roleRank <= 2
                           ? 'bg-[#EBF2EB] text-[#2D5A34] border border-[#C6DEC7]'
-                          : 'bg-[#EFECE4] text-[#554E45] border border-[#DDD6C8]'
+                          : 'bg-surface-hover text-[#554E45] border border-line-strong'
                       }`}
                     >
                       {user.role} (Rank {user.roleRank})
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#70675D]">
+                  <p className="text-xs text-muted">
                     {user.department || 'Operations'} &bull;{' '}
                     {user.manager ? (
                       <span>
-                        Reports to <span className="font-semibold text-[#231E1B]">{user.manager.name}</span> ({user.manager.role})
+                        Reports to <span className="font-semibold text-ink">{user.manager.name}</span> ({user.manager.role})
                       </span>
                     ) : (
-                      <span className="italic text-[#8F867A]">Top-Level / Executive</span>
+                      <span className="italic text-muted">Top-Level / Executive</span>
                     )}
                   </p>
                 </div>
@@ -335,41 +335,41 @@ export const UserDetailView: React.FC = () => {
             </div>
 
             {/* Profile Detail Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-4 border-t border-[#EDE7DC]">
-              <div className="p-3 rounded-xl bg-white border border-[#EDE7DC] space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8F867A]">
-                  <Mail className="w-3.5 h-3.5 text-[#C85A32]" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-4 border-t border-line">
+              <div className="p-3 rounded-xl bg-white border border-line space-y-0.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <Mail className="w-3.5 h-3.5 text-accent" />
                   <span>Work Email</span>
                 </div>
-                <div className="text-xs font-semibold text-[#231E1B] truncate">{user.email}</div>
+                <div className="text-xs font-semibold text-ink truncate">{user.email}</div>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-[#EDE7DC] space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8F867A]">
-                  <Phone className="w-3.5 h-3.5 text-[#C85A32]" />
+              <div className="p-3 rounded-xl bg-white border border-line space-y-0.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <Phone className="w-3.5 h-3.5 text-accent" />
                   <span>Mobile Phone</span>
                 </div>
-                <div className="text-xs font-semibold text-[#231E1B] truncate">
+                <div className="text-xs font-semibold text-ink truncate">
                   {user.phone ? `+91 ${user.phone}` : 'Not registered'}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-[#EDE7DC] space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8F867A]">
-                  <Building2 className="w-3.5 h-3.5 text-[#C85A32]" />
+              <div className="p-3 rounded-xl bg-white border border-line space-y-0.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <Building2 className="w-3.5 h-3.5 text-accent" />
                   <span>Department</span>
                 </div>
-                <div className="text-xs font-semibold text-[#231E1B] truncate">
+                <div className="text-xs font-semibold text-ink truncate">
                   {user.department || 'Unassigned'}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-[#EDE7DC] space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8F867A]">
-                  <Calendar className="w-3.5 h-3.5 text-[#C85A32]" />
+              <div className="p-3 rounded-xl bg-white border border-line space-y-0.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <Calendar className="w-3.5 h-3.5 text-accent" />
                   <span>Account Created</span>
                 </div>
-                <div className="text-xs font-semibold text-[#231E1B] truncate">
+                <div className="text-xs font-semibold text-ink truncate">
                   {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A'}
                 </div>
               </div>
@@ -377,14 +377,14 @@ export const UserDetailView: React.FC = () => {
           </div>
 
           {/* Section 2: Dynamic Module Permissions Card */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#EDE7DC] shadow-2xs space-y-4">
+          <div className="p-5 sm:p-6 rounded-2xl bg-white border border-line shadow-2xs space-y-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-[#C85A32]" />
-                  <h2 className="text-sm sm:text-base font-bold text-[#231E1B]">Module Permissions</h2>
+                  <Shield className="w-4 h-4 text-accent" />
+                  <h2 className="text-sm sm:text-base font-bold text-ink">Module Permissions</h2>
                 </div>
-                <p className="text-xs text-[#70675D]">
+                <p className="text-xs text-muted">
                   Operational privileges and action access for this member.
                 </p>
               </div>
@@ -397,9 +397,9 @@ export const UserDetailView: React.FC = () => {
                     setConfigError(null);
                     setConfigSuccess(null);
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-[#DDD6C8] bg-white hover:bg-[#FAF8F4] text-[#231E1B] text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
+                  className="px-3 py-1.5 rounded-xl border border-line-strong bg-white hover:bg-surface-subtle text-ink text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#C85A32]" />
+                  <Plus className="w-3.5 h-3.5 text-accent" />
                   <span>Add Module</span>
                 </button>
               )}
@@ -417,17 +417,17 @@ export const UserDetailView: React.FC = () => {
             {isUnrestricted && showAddModule && (
               <form
                 onSubmit={handleAddModuleSubmit}
-                className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E0D9CB] space-y-3 animate-in fade-in duration-150"
+                className="p-4 rounded-xl bg-surface-subtle border border-line space-y-3 animate-in fade-in duration-150"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#231E1B] flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-[#C85A32]" />
+                  <span className="text-xs font-bold text-ink flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 text-accent" />
                     Register New Permission Module
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAddModule(false)}
-                    className="text-[#8F867A] hover:text-[#231E1B] p-1 rounded-lg transition-colors cursor-pointer"
+                    className="text-muted hover:text-ink p-1 rounded-lg transition-colors cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -436,7 +436,7 @@ export const UserDetailView: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-[#554E45] mb-1">
-                      Module Display Name <span className="text-[#C85A32]">*</span>
+                      Module Display Name <span className="text-accent">*</span>
                     </label>
                     <input
                       type="text"
@@ -445,13 +445,13 @@ export const UserDetailView: React.FC = () => {
                       maxLength={100}
                       value={moduleName}
                       onChange={(e) => handleModuleNameChange(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32]"
+                      className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent"
                     />
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-semibold text-[#554E45] mb-1">
-                      Module Key <span className="text-[#C85A32]">*</span>
+                      Module Key <span className="text-accent">*</span>
                     </label>
                     <input
                       type="text"
@@ -462,7 +462,7 @@ export const UserDetailView: React.FC = () => {
                         setKeyManuallyEdited(true);
                         setModuleKey(e.target.value.toLowerCase());
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs font-mono text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32]"
+                      className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs font-mono text-ink placeholder-muted focus:outline-hidden focus:border-accent"
                     />
                   </div>
                 </div>
@@ -485,14 +485,14 @@ export const UserDetailView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowAddModule(false)}
-                    className="px-3 py-1.5 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#F3EFE6] transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-line-strong text-xs font-semibold text-muted hover:bg-surface-subtle transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={addModuleMutation.isPending}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-brand hover:bg-brand-hover transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     {addModuleMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>Save Module</span>
@@ -510,24 +510,24 @@ export const UserDetailView: React.FC = () => {
                 </span>
               </div>
             ) : isSelf ? (
-              <div className="p-3.5 rounded-xl bg-[#FAF7F0] border border-[#EDE7DC] text-xs text-[#70685F] flex items-center gap-2">
-                <Info className="w-4 h-4 shrink-0 text-[#C85A32]" />
+              <div className="p-3.5 rounded-xl bg-surface-subtle border border-line text-xs text-muted flex items-center gap-2">
+                <Info className="w-4 h-4 shrink-0 text-accent" />
                 <span>You cannot modify your own permissions.</span>
               </div>
             ) : null}
 
             {/* Permissions Switch List */}
             {(!user.permissionState?.permissions || user.permissionState.permissions.length === 0) && !user.isUnrestricted ? (
-              <div className="py-8 text-center text-xs text-[#70685F] bg-[#FAF8F4] rounded-xl border border-dashed border-[#DDD6C8]">
+              <div className="py-8 text-center text-xs text-muted bg-surface-subtle rounded-xl border border-dashed border-line-strong">
                 No permission modules configured yet.
                 {isUnrestricted && (
-                  <div className="mt-1 text-[#C85A32] font-semibold">
+                  <div className="mt-1 text-accent font-semibold">
                     Click &ldquo;+ Add Module&rdquo; above to register your first permission key.
                   </div>
                 )}
               </div>
             ) : !user.isUnrestricted ? (
-              <div className="divide-y divide-[#EFECE4] border border-[#EDE7DC] rounded-xl overflow-hidden bg-white">
+              <div className="divide-y divide-line border border-line rounded-xl overflow-hidden bg-white">
                 {user.permissionState.permissions.map((item) => {
                   const isMutatingThis = togglingKey === item.key;
                   const isDisabled = !item.canToggle || isSelf || toggleMutation.isPending;
@@ -535,18 +535,18 @@ export const UserDetailView: React.FC = () => {
                   return (
                     <div
                       key={item.key}
-                      className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-[#FAF8F4] transition-colors"
+                      className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-surface-subtle transition-colors"
                     >
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs sm:text-sm font-bold text-[#231E1B]">{item.name}</span>
-                          <code className="text-[10px] font-mono bg-[#EFECE4] text-[#70685F] px-1.5 py-0.5 rounded border border-[#DDD6C8]">
+                          <span className="text-xs sm:text-sm font-bold text-ink">{item.name}</span>
+                          <code className="text-[10px] font-mono bg-surface-hover text-muted px-1.5 py-0.5 rounded border border-line-strong">
                             {item.key}
                           </code>
                         </div>
-                        <p className="text-[11px] text-[#70685F]">
+                        <p className="text-[11px] text-muted">
                           {item.key === 'add_project_member' && (
-                            <span className="block text-[#554E44] mb-0.5">
+                            <span className="block text-muted mb-0.5">
                               Can add active users to projects they belong to (add-only)
                             </span>
                           )}
@@ -554,7 +554,7 @@ export const UserDetailView: React.FC = () => {
                             ? 'Enabled for this user'
                             : 'Disabled (cannot perform this action)'}
                           {!item.canToggle && !isSelf && (
-                            <span className="text-[#C85A32] ml-1.5 font-medium">
+                            <span className="text-accent ml-1.5 font-medium">
                               (Insufficient privileges to grant/revoke)
                             </span>
                           )}
@@ -564,7 +564,7 @@ export const UserDetailView: React.FC = () => {
                       {/* Accessible Toggle Switch */}
                       <div className="shrink-0 flex items-center gap-2">
                         {isMutatingThis && (
-                          <Loader2 className="w-3.5 h-3.5 text-[#C85A32] animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 text-accent animate-spin" />
                         )}
                         <button
                           type="button"
@@ -586,7 +586,7 @@ export const UserDetailView: React.FC = () => {
                             }
                           }}
                           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                            item.isEnabled ? 'bg-[#C85A32]' : 'bg-[#DDD6C8]'
+                            item.isEnabled ? 'bg-accent' : 'bg-line-strong'
                           } ${isDisabled ? 'opacity-60 cursor-not-allowed' : 'hover:opacity-90 active:scale-95'}`}
                         >
                           <span

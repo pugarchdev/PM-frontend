@@ -48,17 +48,17 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
   return (
     <div className="space-y-3.5 sm:space-y-4 pb-20 sm:pb-24 max-w-full overflow-hidden sm:overflow-visible">
       {/* Header Banner - Compact & Simplified */}
-      <div className="py-2.5 px-3.5 sm:py-3 sm:px-5 rounded-xl sm:rounded-2xl bg-[#231E1B] text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4">
+      <div className="py-2.5 px-3.5 sm:py-3 sm:px-5 rounded-xl sm:rounded-2xl bg-ink text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-serif text-base sm:text-lg font-bold tracking-tight">
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight">
               Portfolio Health &amp; Capital Allocation
             </h2>
             <div className="flex items-center gap-1.5">
               <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-white/80">
                 Executive Command
               </span>
-              <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#C85A32] text-white">
+              <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-accent text-white">
                 CEO Dashboard
               </span>
             </div>
@@ -70,7 +70,7 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
       </div>
 
       {loading ? (
-        <div className="py-20 text-center text-xs text-[#70685F]">Loading CEO portfolio intelligence...</div>
+        <div className="py-20 text-center text-xs text-muted">Loading CEO portfolio intelligence...</div>
       ) : error ? (
         <div className="p-4 sm:p-6 rounded-2xl bg-[#FDF2F2] border border-[#F8D7D7] text-xs text-[#991B1B] text-center">
           {error}
@@ -79,55 +79,55 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
         <>
           {/* High-Level KPI Summary Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs flex flex-col justify-between">
-              <div className="text-[10px] sm:text-[11px] font-bold text-[#70685F] uppercase tracking-wider truncate">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs flex flex-col justify-between">
+              <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider truncate">
                 Active Initiatives
               </div>
-              <div className="text-xl sm:text-2xl font-serif font-bold text-[#231E1B] mt-1">
+              <div className="text-xl sm:text-2xl font-display font-bold text-ink mt-1">
                 {kpis.totalProjects}
               </div>
-              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-[#70685F] mt-1 truncate">
+              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted mt-1 truncate">
                 <span className="text-[#2D5A34] font-semibold">{kpis.onTrackCount} on track</span>
                 <span>&bull;</span>
                 <span className="text-[#991B1B] font-semibold">{kpis.offTrackCount} off track</span>
               </div>
             </div>
 
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs flex flex-col justify-between">
-              <div className="text-[10px] sm:text-[11px] font-bold text-[#70685F] uppercase tracking-wider truncate">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs flex flex-col justify-between">
+              <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider truncate">
                 <span className="lg:hidden">Portfolio Capital</span>
                 <span className="hidden lg:inline">Committed Portfolio Capital</span>
               </div>
-              <div className="text-xl sm:text-2xl font-serif font-bold text-[#231E1B] mt-1">
+              <div className="text-xl sm:text-2xl font-display font-bold text-ink mt-1">
                 {formatCurrency(kpis.totalPortfolioFunds)}
               </div>
-              <div className="text-[10px] sm:text-[11px] text-[#70685F] mt-1 truncate">
+              <div className="text-[10px] sm:text-[11px] text-muted mt-1 truncate">
                 <span className="lg:hidden">({formatCurrency(kpis.totalContingency)} reserved)</span>
                 <span className="hidden lg:inline">({formatCurrency(kpis.totalContingency)} reserved contingency)</span>
               </div>
             </div>
 
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs flex flex-col justify-between">
-              <div className="text-[10px] sm:text-[11px] font-bold text-[#70685F] uppercase tracking-wider truncate">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs flex flex-col justify-between">
+              <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider truncate">
                 Portfolio Spend
               </div>
-              <div className="text-xl sm:text-2xl font-serif font-bold text-[#C85A32] mt-1">
+              <div className="text-xl sm:text-2xl font-display font-bold text-accent mt-1">
                 {formatCurrency(kpis.totalSpend)}
               </div>
-              <div className="text-[10px] sm:text-[11px] text-[#70685F] mt-1 truncate">
+              <div className="text-[10px] sm:text-[11px] text-muted mt-1 truncate">
                 <span className="lg:hidden">{kpis.overallSpendPercent}% &bull; {formatCurrency(kpis.portfolioRemaining)} rem</span>
                 <span className="hidden lg:inline">{kpis.overallSpendPercent}% utilized &bull; {formatCurrency(kpis.portfolioRemaining)} remaining</span>
               </div>
             </div>
 
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs flex flex-col justify-between">
-              <div className="text-[10px] sm:text-[11px] font-bold text-[#70685F] uppercase tracking-wider truncate">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs flex flex-col justify-between">
+              <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider truncate">
                 Risk Escalations
               </div>
-              <div className="text-xl sm:text-2xl font-serif font-bold text-[#991B1B] mt-1">
+              <div className="text-xl sm:text-2xl font-display font-bold text-[#991B1B] mt-1">
                 {kpis.totalCriticalIssues} Critical
               </div>
-              <div className="text-[10px] sm:text-[11px] text-[#70685F] mt-1 truncate">
+              <div className="text-[10px] sm:text-[11px] text-muted mt-1 truncate">
                 <span className="lg:hidden">+{kpis.totalHighRisks} High-risk conditions</span>
                 <span className="hidden lg:inline">+{kpis.totalHighRisks} High-risk conditions open</span>
               </div>
@@ -136,11 +136,11 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
 
           {/* Filter — compact select on mobile, pills on desktop */}
           <div className="flex items-center gap-2 pt-1">
-            <Filter className="w-3.5 h-3.5 text-[#C85A32] sm:text-[#70685F] shrink-0" />
-            <span className="hidden sm:inline text-xs font-semibold text-[#231E1B]">Filter:</span>
+            <Filter className="w-3.5 h-3.5 text-accent sm:text-muted shrink-0" />
+            <span className="hidden sm:inline text-xs font-semibold text-ink">Filter:</span>
             {/* Mobile select */}
             <select
-              className="sm:hidden flex-1 px-3 py-2 rounded-full border border-[#DDD6C8] bg-white text-xs font-semibold text-[#231E1B] focus:outline-none min-h-[36px] cursor-pointer"
+              className="sm:hidden flex-1 px-3 py-2 rounded-full border border-line-strong bg-white text-xs font-semibold text-ink focus:outline-none min-h-[36px] cursor-pointer"
               value={activeFilter}
               onChange={(e) => setActiveFilter(e.target.value)}
             >
@@ -164,8 +164,8 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
                   onClick={() => setActiveFilter(btn.id)}
                   className={`px-3 py-1.5 rounded-xl font-semibold border transition-all cursor-pointer whitespace-nowrap min-h-[36px] sm:min-h-[40px] shrink-0 active:scale-95 flex items-center justify-center ${
                     activeFilter === btn.id
-                      ? 'bg-[#231E1B] text-white border-[#231E1B] shadow-xs'
-                      : 'bg-white text-[#70685F] border-[#DDD6C8] hover:bg-[#F5F1E8]'
+                      ? 'bg-ink text-white border-ink shadow-xs'
+                      : 'bg-white text-muted border-line-strong hover:bg-surface-subtle'
                   }`}
                 >
                   {btn.label}
@@ -180,12 +180,12 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
               <div
                 key={p.id}
                 onClick={() => onSelectProject(p.id)}
-                className="p-5 rounded-2xl bg-white border border-[#E8E2D5] hover:border-[#C85A32]/60 transition-all shadow-2xs hover:shadow-xs cursor-pointer space-y-4"
+                className="p-5 rounded-2xl bg-white border border-line hover:border-accent/60 transition-all shadow-2xs hover:shadow-xs cursor-pointer space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-serif font-bold text-base text-[#231E1B] hover:text-[#C85A32] transition-colors">
+                      <h3 className="font-display font-bold text-base text-ink hover:text-accent transition-colors">
                         {p.name}
                       </h3>
                       <StatusBadge status={p.status} />
@@ -200,36 +200,36 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#70685F] line-clamp-1">{p.goal}</p>
+                    <p className="text-xs text-muted line-clamp-1">{p.goal}</p>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs text-[#70685F]">
+                  <div className="flex items-center gap-3 text-xs text-muted">
                     <div>
-                      Owner: <strong className="text-[#231E1B]">{p.owner.name}</strong>
+                      Owner: <strong className="text-ink">{p.owner.name}</strong>
                     </div>
                     <span>&bull;</span>
                     <div>
-                      Client: <strong className="text-[#231E1B]">{p.sponsor}</strong>
+                      Client: <strong className="text-ink">{p.sponsor}</strong>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#C85A32]" />
+                    <ChevronRight className="w-4 h-4 text-accent" />
                   </div>
                 </div>
 
                 {/* Progress & Financial Track */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#F5F1E8] text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-line text-xs">
                   {/* Schedule Progress */}
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#70685F] mb-1">
+                    <div className="flex justify-between text-[11px] text-muted mb-1">
                       <span>Schedule: {p.progress}% progress</span>
                       <span>Plan Marker: {p.plan}%</span>
                     </div>
-                    <div className="relative w-full h-2.5 bg-[#F2EDE2] rounded-full overflow-hidden">
+                    <div className="relative w-full h-2.5 bg-surface-hover rounded-full overflow-hidden">
                       <div
                         className="h-full bg-[#526E55] rounded-full"
                         style={{ width: `${Math.min(100, p.progress)}%` }}
                       />
                       <div
-                        className="absolute top-0 bottom-0 w-1 bg-[#231E1B]"
+                        className="absolute top-0 bottom-0 w-1 bg-ink"
                         style={{ left: `${Math.min(100, p.plan)}%` }}
                       />
                     </div>
@@ -237,7 +237,7 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
 
                   {/* Financial Overview */}
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#70685F] mb-1">
+                    <div className="flex justify-between text-[11px] text-muted mb-1">
                       <span>
                         Spent: {formatCurrency(p.spendToDate)} / {formatCurrency(p.plannedBudget)}
                       </span>
@@ -245,10 +245,10 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
                         Rem: {formatCurrency(p.remainingBudget)}
                       </span>
                     </div>
-                    <div className="w-full h-2.5 bg-[#F2EDE2] rounded-full overflow-hidden">
+                    <div className="w-full h-2.5 bg-surface-hover rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
-                          p.isWarning90Percent ? 'bg-[#D97706]' : 'bg-[#C85A32]'
+                          p.isWarning90Percent ? 'bg-[#D97706]' : 'bg-accent'
                         }`}
                         style={{
                           width: `${Math.min(100, (p.spendToDate / (p.plannedBudget || 1)) * 100)}%`,
@@ -259,7 +259,7 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
                 </div>
 
                 {/* Issue / Risk Counters */}
-                <div className="flex items-center gap-4 text-[11px] text-[#70685F]">
+                <div className="flex items-center gap-4 text-[11px] text-muted">
                   {p.criticalIssuesCount > 0 ? (
                     <span className="text-[#991B1B] font-bold flex items-center gap-1">
                       <AlertOctagon className="w-3.5 h-3.5" />

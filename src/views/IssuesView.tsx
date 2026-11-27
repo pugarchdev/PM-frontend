@@ -243,10 +243,10 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
       {/* Header — title + action */}
       <div className="flex items-start sm:items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-[#231E1B] tracking-tight">
+          <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-ink tracking-tight">
             Issues
           </h1>
-          <p className="text-xs lg:text-sm text-[#70675D] mt-0.5 break-words">
+          <p className="text-xs lg:text-sm text-muted mt-0.5 break-words">
             Events that have already occurred and require operational response.
           </p>
         </div>
@@ -254,7 +254,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
         <button
           id="raise-issue-main-btn"
           onClick={() => setShowRaiseModal(true)}
-          className="shrink-0 px-3.5 py-2 sm:px-4 lg:py-2 rounded-xl bg-[#C85A32] hover:bg-[#AD4722] active:scale-95 text-white text-xs lg:text-sm font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[36px] sm:min-h-[44px] transition-all"
+          className="shrink-0 px-3.5 py-2 sm:px-4 lg:py-2 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white text-xs lg:text-sm font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[36px] sm:min-h-[44px] transition-all"
         >
           <Plus className="w-4 h-4" />
           <span className="sm:hidden">Raise</span>
@@ -264,33 +264,33 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
       {/* Decoupled Issue Summary KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-2xl bg-white border border-[#EAE3D5] shadow-2xs">
-          <div className="text-[11px] font-bold text-[#70675D] uppercase tracking-wider">Total Issues</div>
-          <div className="text-xl sm:text-2xl font-serif font-bold text-[#231E1B] mt-0.5">
+        <div className="p-3.5 rounded-2xl bg-white border border-line shadow-2xs">
+          <div className="text-[11px] font-bold text-muted uppercase tracking-wider">Total Issues</div>
+          <div className="text-xl sm:text-2xl font-display font-bold text-ink mt-0.5">
             {summaryLoading ? '...' : issueSummary?.total ?? 0}
           </div>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white border border-[#EAE3D5] shadow-2xs">
-          <div className="text-[11px] font-bold text-[#A63C1E] uppercase tracking-wider flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C85A32]" /> Active / Open
+        <div className="p-3.5 rounded-2xl bg-white border border-line shadow-2xs">
+          <div className="text-[11px] font-bold text-brand-hover uppercase tracking-wider flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent" /> Active / Open
           </div>
-          <div className="text-xl sm:text-2xl font-serif font-bold text-[#C85A32] mt-0.5">
+          <div className="text-xl sm:text-2xl font-display font-bold text-accent mt-0.5">
             {summaryLoading ? '...' : issueSummary?.openCount ?? 0}
           </div>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white border border-[#EAE3D5] shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white border border-line shadow-2xs">
           <div className="text-[11px] font-bold text-[#991B1B] uppercase tracking-wider flex items-center gap-1">
             <AlertOctagon className="w-3.5 h-3.5 text-[#B3261E]" /> Critical Severity
           </div>
-          <div className="text-xl sm:text-2xl font-serif font-bold text-[#B3261E] mt-0.5">
+          <div className="text-xl sm:text-2xl font-display font-bold text-[#B3261E] mt-0.5">
             {summaryLoading ? '...' : issueSummary?.criticalCount ?? 0}
           </div>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white border border-[#EAE3D5] shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white border border-line shadow-2xs">
           <div className="text-[11px] font-bold text-[#2D5A34] uppercase tracking-wider flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#2D5A34]" /> Resolved / Closed
           </div>
-          <div className="text-xl sm:text-2xl font-serif font-bold text-[#2D5A34] mt-0.5">
+          <div className="text-xl sm:text-2xl font-display font-bold text-[#2D5A34] mt-0.5">
             {summaryLoading ? '...' : issueSummary?.closedCount ?? 0}
           </div>
         </div>
@@ -301,14 +301,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
         {/* Row 1: Search input + FILTERS button on mobile */}
         <div className="flex flex-row items-center gap-2 sm:gap-3">
           <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-[#8C8275] absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2" />
             <input
               id="issues-search-input"
               type="text"
               placeholder="Search issues, summaries..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-2.5 rounded-full bg-white border border-[#DDD6C8] text-xs sm:text-sm text-[#231E1B] placeholder-[#8F867A] focus:outline-none focus:border-[#C85A32] shadow-2xs min-h-[36px] sm:min-h-[44px]"
+              className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-2.5 rounded-full bg-white border border-line-strong text-xs sm:text-sm text-ink placeholder-muted focus:outline-none focus:border-accent shadow-2xs min-h-[36px] sm:min-h-[44px]"
             />
           </div>
 
@@ -319,14 +319,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
             onClick={() => setShowMobileFilters((prev) => !prev)}
             className={`sm:hidden shrink-0 px-3.5 py-2 rounded-full border text-xs font-bold transition-all min-h-[36px] cursor-pointer flex items-center gap-1.5 shadow-2xs ${
               showMobileFilters || activeMobileFilterCount > 0
-                ? 'bg-[#C85A32] text-white border-[#C85A32]'
-                : 'bg-white text-[#231E1B] border-[#DDD6C8] hover:bg-[#FAF7F2]'
+                ? 'bg-accent text-white border-accent'
+                : 'bg-white text-ink border-line-strong hover:bg-surface-subtle'
             }`}
           >
             <Filter className="w-3.5 h-3.5" />
             <span>FILTERS</span>
             {activeMobileFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-white text-[#C85A32] text-[10px] font-bold flex items-center justify-center -mr-0.5">
+              <span className="w-4 h-4 rounded-full bg-white text-accent text-[10px] font-bold flex items-center justify-center -mr-0.5">
                 {activeMobileFilterCount}
               </span>
             )}
@@ -335,10 +335,10 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
         {/* Compact Mobile Filter Panel */}
         {showMobileFilters && (
-          <div className="sm:hidden p-3.5 rounded-2xl bg-white border border-[#DDD6C8] shadow-xs space-y-3 animate-in fade-in duration-150">
-            <div className="flex items-center justify-between pb-2 border-b border-[#F2ECE1]">
-              <span className="text-xs font-bold text-[#231E1B] uppercase tracking-wider flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-[#C85A32]" />
+          <div className="sm:hidden p-3.5 rounded-2xl bg-white border border-line-strong shadow-xs space-y-3 animate-in fade-in duration-150">
+            <div className="flex items-center justify-between pb-2 border-b border-line">
+              <span className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-accent" />
                 Filter Issues
               </span>
               {activeMobileFilterCount > 0 && (
@@ -349,7 +349,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                     setSeverityFilter('ALL');
                     setSelectedProjectId('ALL');
                   }}
-                  className="text-[11px] font-semibold text-[#C85A32] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-accent hover:underline cursor-pointer"
                 >
                   Reset all
                 </button>
@@ -359,13 +359,13 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
             <div className="space-y-2.5">
               {/* Status Filter */}
               <div>
-                <label className="block text-[10px] font-bold text-[#70675D] uppercase tracking-wider mb-1">
+                <label className="block text-[10px] font-bold text-muted uppercase tracking-wider mb-1">
                   Status
                 </label>
                 <select
                   value={stateFilter}
                   onChange={(e) => setStateFilter(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-[#FBF9F4] text-xs font-semibold text-[#231E1B] focus:outline-none focus:border-[#C85A32] min-h-[38px] cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-canvas text-xs font-semibold text-ink focus:outline-none focus:border-accent min-h-[38px] cursor-pointer"
                 >
                   <option value="OPEN">Active Issues</option>
                   <option value="CLOSED">Closed Issues</option>
@@ -375,13 +375,13 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
               {/* Severity Filter */}
               <div>
-                <label className="block text-[10px] font-bold text-[#70675D] uppercase tracking-wider mb-1">
+                <label className="block text-[10px] font-bold text-muted uppercase tracking-wider mb-1">
                   Severity
                 </label>
                 <select
                   value={severityFilter}
                   onChange={(e) => setSeverityFilter(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-[#FBF9F4] text-xs font-semibold text-[#231E1B] focus:outline-none focus:border-[#C85A32] min-h-[38px] cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-canvas text-xs font-semibold text-ink focus:outline-none focus:border-accent min-h-[38px] cursor-pointer"
                 >
                   <option value="ALL">All Severity Levels</option>
                   <option value="Critical">Critical</option>
@@ -392,7 +392,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
               {/* Project Filter */}
               <div>
-                <label className="block text-[10px] font-bold text-[#70675D] uppercase tracking-wider mb-1">
+                <label className="block text-[10px] font-bold text-muted uppercase tracking-wider mb-1">
                   Project
                 </label>
                 <select
@@ -401,7 +401,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                     setSelectedProjectId(e.target.value);
                     setSelectedSubProjectId('ALL');
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-[#FBF9F4] text-xs font-semibold text-[#231E1B] focus:outline-none focus:border-[#C85A32] min-h-[38px] cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-canvas text-xs font-semibold text-ink focus:outline-none focus:border-accent min-h-[38px] cursor-pointer"
                 >
                   <option value="ALL">All Projects</option>
                   {projects.map((p) => (
@@ -414,13 +414,13 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
               {selectedProjectId !== 'ALL' && projectSubProjects.length > 0 && (
                 <div>
-                  <label className="block text-[10px] font-bold text-[#70675D] uppercase tracking-wider mb-1">
+                  <label className="block text-[10px] font-bold text-muted uppercase tracking-wider mb-1">
                     Sub-Project
                   </label>
                   <select
                     value={selectedSubProjectId}
                     onChange={(e) => setSelectedSubProjectId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-[#FBF9F4] text-xs font-semibold text-[#231E1B] focus:outline-none focus:border-[#C85A32] min-h-[38px] cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl border border-line-strong bg-canvas text-xs font-semibold text-ink focus:outline-none focus:border-accent min-h-[38px] cursor-pointer"
                   >
                     <option value="ALL">All Sub-Projects</option>
                     {projectSubProjects.map((sp) => (
@@ -438,11 +438,11 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
         {/* Desktop: pill chips */}
         <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {/* State */}
-          <div className="flex items-center gap-1 bg-[#FAF6EE] p-1 rounded-full border border-[#EAE3D5] shrink-0">
+          <div className="flex items-center gap-1 bg-surface-subtle p-1 rounded-full border border-line shrink-0">
             <button
               onClick={() => setStateFilter('OPEN')}
               className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center ${
-                stateFilter === 'OPEN' ? 'bg-[#C85A32] text-white shadow-2xs' : 'text-[#70675D]'
+                stateFilter === 'OPEN' ? 'bg-accent text-white shadow-2xs' : 'text-muted'
               }`}
             >
               Active
@@ -450,7 +450,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
             <button
               onClick={() => setStateFilter('CLOSED')}
               className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center ${
-                stateFilter === 'CLOSED' ? 'bg-[#C85A32] text-white shadow-2xs' : 'text-[#70675D]'
+                stateFilter === 'CLOSED' ? 'bg-accent text-white shadow-2xs' : 'text-muted'
               }`}
             >
               Closed
@@ -458,7 +458,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
             <button
               onClick={() => setStateFilter('ALL')}
               className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center ${
-                stateFilter === 'ALL' ? 'bg-[#C85A32] text-white shadow-2xs' : 'text-[#70675D]'
+                stateFilter === 'ALL' ? 'bg-accent text-white shadow-2xs' : 'text-muted'
               }`}
             >
               All
@@ -466,13 +466,13 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
           </div>
 
           {/* Severity */}
-          <div className="flex items-center gap-1 bg-[#FAF6EE] p-1 rounded-full border border-[#EAE3D5] shrink-0">
+          <div className="flex items-center gap-1 bg-surface-subtle p-1 rounded-full border border-line shrink-0">
             {['ALL', 'Critical', 'Major', 'Minor'].map((sev) => (
               <button
                 key={sev}
                 onClick={() => setSeverityFilter(sev)}
                 className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center ${
-                  severityFilter === sev ? 'bg-[#C85A32] text-white shadow-2xs' : 'text-[#70675D]'
+                  severityFilter === sev ? 'bg-accent text-white shadow-2xs' : 'text-muted'
                 }`}
               >
                 {sev}
@@ -487,7 +487,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
               setSelectedProjectId(e.target.value);
               setSelectedSubProjectId('ALL');
             }}
-            className="px-3.5 py-1.5 rounded-full border border-[#DDD6C8] bg-white text-xs font-medium text-[#231E1B] focus:outline-none min-h-[44px] shrink-0 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full border border-line-strong bg-white text-xs font-medium text-ink focus:outline-none min-h-[44px] shrink-0 cursor-pointer"
           >
             <option value="ALL">All Projects</option>
             {projects.map((p) => (
@@ -502,7 +502,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
             <select
               value={selectedSubProjectId}
               onChange={(e) => setSelectedSubProjectId(e.target.value)}
-              className="px-3.5 py-1.5 rounded-full border border-[#DDD6C8] bg-white text-xs font-medium text-[#231E1B] focus:outline-none min-h-[44px] shrink-0 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full border border-line-strong bg-white text-xs font-medium text-ink focus:outline-none min-h-[44px] shrink-0 cursor-pointer"
             >
               <option value="ALL">All Sub-Projects</option>
               {projectSubProjects.map((sp) => (
@@ -520,7 +520,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
               setPageSize(Number(e.target.value));
               setCurrentPage(1);
             }}
-            className="px-3.5 py-1.5 rounded-full border border-[#DDD6C8] bg-white text-xs font-medium text-[#231E1B] focus:outline-none min-h-[44px] shrink-0 cursor-pointer ml-auto"
+            className="px-3.5 py-1.5 rounded-full border border-line-strong bg-white text-xs font-medium text-ink focus:outline-none min-h-[44px] shrink-0 cursor-pointer ml-auto"
           >
             <option value={10}>10 / page</option>
             <option value={20}>20 / page</option>
@@ -535,10 +535,10 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="p-5 rounded-2xl bg-white/70 border border-[#EAE3D5] animate-pulse space-y-2.5"
+              className="p-5 rounded-2xl bg-white/70 border border-line animate-pulse space-y-2.5"
             >
-              <div className="h-4 w-1/3 bg-[#E8E2D5] rounded-md" />
-              <div className="h-3 w-3/4 bg-[#E8E2D5] rounded-md" />
+              <div className="h-4 w-1/3 bg-surface-hover rounded-md" />
+              <div className="h-3 w-3/4 bg-surface-hover rounded-md" />
             </div>
           ))}
         </div>
@@ -556,10 +556,10 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
       {/* Empty State */}
       {!loading && !error && filteredIssues.length === 0 && (
-        <div className="p-10 rounded-2xl bg-white border border-[#EAE3D5] text-center space-y-3">
+        <div className="p-10 rounded-2xl bg-white border border-line text-center space-y-3">
           <CheckCircle2 className="w-12 h-12 text-[#526E55] mx-auto opacity-80" />
-          <h3 className="font-serif text-lg font-bold text-[#231E1B]">No issues found</h3>
-          <p className="text-xs text-[#70675D] max-w-sm mx-auto">
+          <h3 className="font-display text-lg font-bold text-ink">No issues found</h3>
+          <p className="text-xs text-muted max-w-sm mx-auto">
             {searchQuery || severityFilter !== 'ALL' || stateFilter !== 'OPEN'
               ? 'No issues match your current filters.'
               : 'All systems operational. No active issues recorded.'}
@@ -584,31 +584,31 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
               <div
                 key={issue.id}
                 id={`issue-item-${issue.id}`}
-                className="p-5 rounded-2xl bg-white border border-[#EAE3D5] shadow-xs hover:border-[#D5C9B8] transition-all space-y-3"
+                className="p-5 rounded-2xl bg-white border border-line shadow-xs hover:border-line-strong transition-all space-y-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
                         onClick={() => onSelectProject(issue.projectId, 'issues')}
-                        className="text-xs font-semibold text-[#8C6D58] bg-[#F5F0E6] hover:bg-[#EAE2D2] px-2.5 py-0.5 rounded-full cursor-pointer transition-colors"
+                        className="text-xs font-semibold text-muted bg-surface-subtle hover:bg-surface-hover px-2.5 py-0.5 rounded-full cursor-pointer transition-colors"
                       >
                         {issue.project?.name}
                       </span>
                       {issue.subProject && (
-                        <span className="text-[11px] font-semibold text-[#C85A32] bg-[#FBF0EC] border border-[#F0D5C9] px-2.5 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold text-accent bg-accent-soft border border-accent-border px-2.5 py-0.5 rounded-full">
                           {issue.subProject.name}
                         </span>
                       )}
                       <SeverityBadge severity={issue.severity} />
                       <span
                         className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                          isClosed ? 'bg-gray-100 text-gray-600' : 'bg-[#FBECE6] text-[#C85A32]'
+                          isClosed ? 'bg-gray-100 text-gray-600' : 'bg-accent-soft text-accent'
                         }`}
                       >
                         {issue.state}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#554E44] bg-[#FAF8F4] border border-[#E8E2D5] px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted bg-surface-subtle border border-line px-2 py-0.5 rounded-full">
                         {issue.assignee ? (
                           <>
                             <img
@@ -622,16 +622,16 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                             <span>{issue.assignee.name}</span>
                           </>
                         ) : (
-                          <span className="text-[#8F867A]">Unassigned</span>
+                          <span className="text-muted">Unassigned</span>
                         )}
                       </span>
                     </div>
 
-                    <h4 className="font-serif font-bold text-base text-[#231E1B] leading-snug">
+                    <h4 className="font-display font-bold text-base text-ink leading-snug">
                       {issue.title}
                     </h4>
 
-                    <p className="text-xs text-[#554E44] leading-relaxed">{issue.detail}</p>
+                    <p className="text-xs text-muted leading-relaxed">{issue.detail}</p>
                   </div>
 
                   {/* Actions */}
@@ -643,7 +643,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                           setEditingIssue(issue);
                           setShowRaiseModal(true);
                         }}
-                        className="p-2 rounded-full text-[#70675D] hover:text-[#C85A32] hover:bg-[#F5F1E8] active:scale-95 transition-all cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center shrink-0"
+                        className="p-2 rounded-full text-muted hover:text-accent hover:bg-surface-subtle active:scale-95 transition-all cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center shrink-0"
                         title="Edit issue"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -655,14 +655,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                           setReopenIssueId(issue.id);
                           setShowReopenModal(true);
                         }}
-                        className="px-3.5 py-1.5 rounded-full bg-[#F5F1E8] hover:bg-[#EAE4D6] text-xs font-semibold text-[#231E1B] min-h-[40px] cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink min-h-[40px] cursor-pointer"
                       >
                         Reopen Issue
                       </button>
                     ) : !isClosed && canManageIssue ? (
                       <button
                         onClick={() => handleCloseIssue(issue.id)}
-                        className="px-3.5 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-[#DCEBDD] text-xs font-semibold text-[#2D5A34] min-h-[40px] cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-surface-hover text-xs font-semibold text-[#2D5A34] min-h-[40px] cursor-pointer"
                       >
                         Close Issue
                       </button>
@@ -683,9 +683,9 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
                 {/* Steps to Reproduce */}
                 {issue.stepsToReproduce && (
-                  <div className="bg-[#FAF7F0] border border-[#EAE4D6] rounded-xl p-3 text-xs space-y-1.5">
+                  <div className="bg-surface-subtle border border-line rounded-xl p-3 text-xs space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-[#8C6D58] uppercase text-[10px] tracking-wider">
+                      <span className="font-bold text-muted uppercase text-[10px] tracking-wider">
                         Steps to Reproduce
                       </span>
                       {issue.stepsToReproduce.length > 180 && (
@@ -697,7 +697,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                               [issue.id]: !prev[issue.id],
                             }))
                           }
-                          className="text-[11px] font-semibold text-[#C85A32] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-[11px] font-semibold text-accent hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           {expandedSteps[issue.id] ? (
                             <>
@@ -714,7 +714,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                       )}
                     </div>
                     <p
-                      className={`font-mono text-[12px] text-[#443E38] whitespace-pre-wrap leading-relaxed ${
+                      className={`font-mono text-[12px] text-ink-secondary whitespace-pre-wrap leading-relaxed ${
                         !expandedSteps[issue.id] && issue.stepsToReproduce.length > 180
                           ? 'line-clamp-3'
                           : ''
@@ -728,7 +728,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                 {/* Proof / Evidence Attachments */}
                 {issue.attachments && issue.attachments.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <span className="font-bold text-[#8C6D58] uppercase text-[10px] tracking-wider block">
+                    <span className="font-bold text-muted uppercase text-[10px] tracking-wider block">
                       Proof / Evidence ({issue.attachments.length}):
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -739,14 +739,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                             key={att.id}
                             type="button"
                             onClick={() => setSelectedEvidence({ issueId: issue.id, attachment: att })}
-                            className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-[#E8E2D5] bg-[#FAF8F5] hover:bg-[#F2EDE2] hover:border-[#C85A32]/60 cursor-pointer transition-all text-xs"
+                            className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-line bg-surface-subtle hover:bg-surface-hover hover:border-accent/60 cursor-pointer transition-all text-xs"
                             title={`View or download ${att.fileName}`}
                           >
                             {isImg ? (
                               <img
                                 src={apiUrl(`/api/issues/${issue.id}/attachments/${att.id}`)}
                                 alt={att.fileName}
-                                className="w-7 h-7 rounded-md object-cover border border-[#DDD6C8] shrink-0"
+                                className="w-7 h-7 rounded-md object-cover border border-line-strong shrink-0"
                                 onError={(e) => {
                                   (e.target as HTMLElement).style.display = 'none';
                                 }}
@@ -756,13 +756,13 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                             ) : att.fileName.endsWith('.xls') || att.fileName.endsWith('.xlsx') ? (
                               <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
                             ) : (
-                              <Paperclip className="w-4 h-4 text-[#C85A32] shrink-0" />
+                              <Paperclip className="w-4 h-4 text-accent shrink-0" />
                             )}
                             <div className="text-left">
-                              <span className="font-medium text-[#231E1B] truncate max-w-[130px] block group-hover:text-[#C85A32]">
+                              <span className="font-medium text-ink truncate max-w-[130px] block group-hover:text-accent">
                                 {att.fileName}
                               </span>
-                              <span className="text-[10px] text-[#8C8275]">
+                              <span className="text-[10px] text-muted">
                                 {(att.fileSize / 1024).toFixed(0)} KB &bull; Preview
                               </span>
                             </div>
@@ -774,19 +774,19 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                 )}
 
                 {issue.reopenComment && (
-                  <div className="text-xs text-[#8C6D58] bg-[#FAF6EE] p-2.5 rounded-xl border border-[#EFECE4]">
+                  <div className="text-xs text-muted bg-surface-subtle p-2.5 rounded-xl border border-line">
                     <strong>Reopened with reason:</strong> {issue.reopenComment}
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-xs text-[#8C8275] pt-2 border-t border-[#F2ECE1]">
+                <div className="flex items-center justify-between text-xs text-muted pt-2 border-t border-line">
                   <span>
                     Raised by {issue.raiser?.name || 'team'} on{' '}
                     {new Date(issue.raisedAt).toLocaleDateString()}
                   </span>
                   <button
                     onClick={() => onSelectProject(issue.projectId, 'issues')}
-                    className="text-[#C85A32] hover:underline font-semibold flex items-center gap-1"
+                    className="text-accent hover:underline font-semibold flex items-center gap-1"
                   >
                     View in Project <ArrowRight className="w-3.5 h-3.5" />
                   </button>
@@ -798,23 +798,23 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
       )}
 
       {filteredIssues.length > pageSize && (
-        <div className="flex items-center justify-between pt-4 border-t border-[#EAE3D5] text-xs text-[#70675D]">
+        <div className="flex items-center justify-between pt-4 border-t border-line text-xs text-muted">
           <div>
-            Page <span className="font-semibold text-[#231E1B]">{currentPage}</span> of{' '}
-            <span className="font-semibold text-[#231E1B]">{totalPages}</span> ({filteredIssues.length} total)
+            Page <span className="font-semibold text-ink">{currentPage}</span> of{' '}
+            <span className="font-semibold text-ink">{totalPages}</span> ({filteredIssues.length} total)
           </div>
           <div className="flex items-center gap-2">
             <button
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="px-3.5 py-1.5 rounded-lg border border-[#DDD6C8] bg-white hover:bg-[#FAF8F4] disabled:opacity-40 disabled:cursor-not-allowed font-medium text-[#231E1B] cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed font-medium text-ink cursor-pointer transition-colors"
             >
               Previous
             </button>
             <button
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="px-3.5 py-1.5 rounded-lg border border-[#DDD6C8] bg-white hover:bg-[#FAF8F4] disabled:opacity-40 disabled:cursor-not-allowed font-medium text-[#231E1B] cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed font-medium text-ink cursor-pointer transition-colors"
             >
               Next
             </button>
@@ -862,25 +862,25 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
           onClick={() => setShowReopenModal(false)}
         >
           <div 
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-serif text-lg font-bold text-[#231E1B]">Reopen Issue</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Reopen Issue</h4>
               <button 
                 onClick={() => setShowReopenModal(false)} 
-                className="p-2 text-gray-400 hover:text-black rounded-xl hover:bg-[#F5F1E8] min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-gray-400 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-[#70675D]">
+            <p className="text-xs text-muted">
               A non-empty comment explaining the recurrence or reason is strictly required.
             </p>
             <form onSubmit={handleReopenIssue} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Reopen Justification <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -889,7 +889,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                   value={reopenComment}
                   onChange={(e) => setReopenComment(e.target.value)}
                   placeholder="Explain why this issue is being reopened..."
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm"
                 />
               </div>
 
@@ -897,13 +897,13 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                 <button
                   type="button"
                   onClick={() => setShowReopenModal(false)}
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover min-h-[44px] cursor-pointer flex-1 sm:flex-none"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex-1 sm:flex-none"
+                  className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex-1 sm:flex-none"
                 >
                   Confirm Reopen
                 </button>

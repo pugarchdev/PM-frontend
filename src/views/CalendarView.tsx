@@ -426,7 +426,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       if (companyEvent) return 'bg-blue-100/70';
       return 'bg-red-100/70';
     }
-    return isToday ? 'bg-[#FBECE6]' : 'bg-white';
+    return isToday ? 'bg-accent-soft' : 'bg-white';
   };
 
   const getEventTypeColor = (type: string, eventType?: string) => {
@@ -500,8 +500,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           // Empty days before first day of month
           const prevMonthDay = new Date(year, month, 0 - (firstDayOfWeek - weekDay - 1));
           days.push(
-            <div key={`empty-${weekDay}`} className="h-20 sm:h-32 p-1 border border-[#E8E2D5] bg-[#FAF7F2]">
-              <div className="text-[10px] sm:text-xs text-[#A8A195] text-right">
+            <div key={`empty-${weekDay}`} className="h-20 sm:h-32 p-1 border border-line bg-surface-subtle">
+              <div className="text-[10px] sm:text-xs text-muted text-right">
                 {prevMonthDay.getDate()}
               </div>
             </div>
@@ -510,8 +510,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           // Empty days after last day of month
           const nextMonthDay = new Date(year, month + 1, day - daysInMonth);
           days.push(
-            <div key={`empty-end-${weekDay}`} className="h-20 sm:h-32 p-1 border border-[#E8E2D5] bg-[#FAF7F2]">
-              <div className="text-[10px] sm:text-xs text-[#A8A195] text-right">
+            <div key={`empty-end-${weekDay}`} className="h-20 sm:h-32 p-1 border border-line bg-surface-subtle">
+              <div className="text-[10px] sm:text-xs text-muted text-right">
                 {nextMonthDay.getDate()}
               </div>
             </div>
@@ -526,13 +526,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           days.push(
             <div 
               key={day} 
-              className={`h-20 sm:h-32 p-1 sm:p-1.5 border border-[#E8E2D5] transition-colors ${getDayCellBgClass(dayEvents, isToday)}`}
+              className={`h-20 sm:h-32 p-1 sm:p-1.5 border border-line transition-colors ${getDayCellBgClass(dayEvents, isToday)}`}
             >
               <div className="flex justify-between items-center mb-0.5 sm:mb-1">
-                <span className={`text-[9px] sm:text-xs font-semibold ${isToday ? 'text-[#C85A32]' : 'text-[#70675D]'}`}>
+                <span className={`text-[9px] sm:text-xs font-semibold ${isToday ? 'text-accent' : 'text-muted'}`}>
                   {currentDay.toLocaleDateString('en-US', { weekday: 'narrow' })}
                 </span>
-                <span className={`text-xs sm:text-sm font-bold ${isToday ? 'text-[#C85A32]' : 'text-[#231E1B]'}`}>
+                <span className={`text-xs sm:text-sm font-bold ${isToday ? 'text-accent' : 'text-ink'}`}>
                   {day}
                 </span>
               </div>
@@ -554,7 +554,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                   </div>
                 ))}
                 {dayEvents.length > 3 && (
-                  <div className="text-[9px] sm:text-xs font-medium text-[#70675D] px-0.5">
+                  <div className="text-[9px] sm:text-xs font-medium text-muted px-0.5">
                     +{dayEvents.length - 3} more
                   </div>
                 )}
@@ -594,22 +594,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       const isToday = currentDay.toDateString() === new Date().toDateString();
       
       days.push(
-        <div key={i} className={`min-w-[140px] sm:min-w-0 flex-1 border border-[#E8E2D5] transition-colors ${getDayCellBgClass(dayEvents, false)}`}>
-          <div className={`p-2.5 sm:p-3 border-b border-[#E8E2D5] ${isToday ? 'bg-[#FBECE6]' : 'bg-[#FAF7F2]'}`}>
-            <div className="text-[10px] sm:text-xs font-semibold text-[#70675D]">
+        <div key={i} className={`min-w-[140px] sm:min-w-0 flex-1 border border-line transition-colors ${getDayCellBgClass(dayEvents, false)}`}>
+          <div className={`p-2.5 sm:p-3 border-b border-line ${isToday ? 'bg-accent-soft' : 'bg-surface-subtle'}`}>
+            <div className="text-[10px] sm:text-xs font-semibold text-muted">
               {currentDay.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
             </div>
-            <div className={`text-base sm:text-lg font-bold ${isToday ? 'text-[#C85A32]' : 'text-[#231E1B]'}`}>
+            <div className={`text-base sm:text-lg font-bold ${isToday ? 'text-accent' : 'text-ink'}`}>
               {currentDay.getDate()}
             </div>
-            <div className="text-[10px] sm:text-xs text-[#70675D]">
+            <div className="text-[10px] sm:text-xs text-muted">
               {currentDay.toLocaleDateString('en-US', { month: 'short' })}
             </div>
           </div>
           
           <div className="p-2 space-y-2 overflow-y-auto" style={{ height: 'min(calc(100dvh - 320px), 500px)', minHeight: '200px' }}>
             {dayEvents.length === 0 ? (
-              <div className="text-center py-6 text-xs text-[#A8A195]">
+              <div className="text-center py-6 text-xs text-muted">
                 No events
               </div>
             ) : (
@@ -667,7 +667,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
     }
     
     return (
-      <div className="flex border border-[#E8E2D5] rounded-2xl overflow-x-auto no-scrollbar">
+      <div className="flex border border-line rounded-2xl overflow-x-auto no-scrollbar">
         {days}
       </div>
     );
@@ -687,20 +687,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
     const hours = Array.from({ length: 24 }, (_, i) => i);
 
     return (
-      <div className="border border-[#E8E2D5] rounded-2xl overflow-hidden bg-white">
-        <div className={`p-4 border-b border-[#E8E2D5] ${isToday ? 'bg-[#FBECE6]' : 'bg-[#FAF7F2]'}`}>
-          <div className="text-xs font-semibold text-[#70675D]">
+      <div className="border border-line rounded-2xl overflow-hidden bg-white">
+        <div className={`p-4 border-b border-line ${isToday ? 'bg-accent-soft' : 'bg-surface-subtle'}`}>
+          <div className="text-xs font-semibold text-muted">
             {currentDay.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase()}
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-serif text-[#231E1B]">
+          <div className="text-xl sm:text-2xl font-bold font-display text-ink">
             {currentDay.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
           </div>
         </div>
 
         {/* Dedicated All-Day / Organization Events Banner */}
         {orgEvents.length > 0 && (
-          <div className="p-3 sm:p-4 bg-[#FAF7F2]/80 border-b border-[#E8E2D5] space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#70675D]">
+          <div className="p-3 sm:p-4 bg-surface-subtle/80 border-b border-line space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
               All-Day / Organization Events
             </div>
             <div className="flex flex-wrap gap-2">
@@ -723,7 +723,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           </div>
         )}
 
-        <div className="divide-y divide-[#E8E2D5] overflow-y-auto" style={{ maxHeight: 'calc(100dvh - 280px)' }}>
+        <div className="divide-y divide-line overflow-y-auto" style={{ maxHeight: 'calc(100dvh - 280px)' }}>
           {hours.map(hour => {
             const hourEvents = timedEvents.filter(event => {
               if (event.extendedProps.type === 'task') {
@@ -737,7 +737,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
 
             return (
               <div key={hour} className="flex min-h-14 sm:min-h-16">
-                <div className="w-14 sm:w-16 p-2 sm:p-3 border-r border-[#E8E2D5] bg-[#FAF7F2] text-xs sm:text-sm font-medium text-[#70675D] shrink-0 text-center sm:text-left">
+                <div className="w-14 sm:w-16 p-2 sm:p-3 border-r border-line bg-surface-subtle text-xs sm:text-sm font-medium text-muted shrink-0 text-center sm:text-left">
                   {hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}
                 </div>
                 <div className="flex-1 p-2 sm:p-3 space-y-1.5">
@@ -812,11 +812,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="p-4 rounded-2xl bg-white/70 border border-[#EAE3D5] animate-pulse space-y-2.5"
+            className="p-4 rounded-2xl bg-white/70 border border-line animate-pulse space-y-2.5"
           >
-            <div className="h-4 w-1/3 bg-[#E8E2D5] rounded-md" />
-            <div className="h-3 w-3/4 bg-[#E8E2D5] rounded-md" />
-            <div className="h-3 w-1/2 bg-[#E8E2D5] rounded-md" />
+            <div className="h-4 w-1/3 bg-surface-hover rounded-md" />
+            <div className="h-3 w-3/4 bg-surface-hover rounded-md" />
+            <div className="h-3 w-1/2 bg-surface-hover rounded-md" />
           </div>
         ))}
       </div>
@@ -836,16 +836,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                 window.history.back();
               }
             }}
-            className="p-2 rounded-xl border border-[#E8E2D5] hover:bg-[#FAF7F2] active:scale-95 text-[#70675D] hover:text-[#231E1B] transition-colors cursor-pointer min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center shrink-0"
+            className="p-2 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-muted hover:text-ink transition-colors cursor-pointer min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center shrink-0"
             title="Back"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div className="min-w-0">
-            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-[#231E1B]">
+            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-ink">
               Calendar
             </h1>
-            <p className="text-xs lg:text-sm text-[#70675D]">
+            <p className="text-xs lg:text-sm text-muted">
               Project schedules, deadlines, and reminders
             </p>
           </div>
@@ -855,7 +855,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           {canManageOrgCalendar && (
             <button
               onClick={openCreateOrgEventModal}
-              className="shrink-0 px-3 py-2 sm:px-4 lg:py-2 rounded-xl border border-[#C85A32] bg-white hover:bg-[#FAF7F2] active:scale-95 text-[#C85A32] text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
+              className="shrink-0 px-3 py-2 sm:px-4 lg:py-2 rounded-xl border border-accent bg-white hover:bg-surface-subtle active:scale-95 text-accent text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add Holiday / Event</span>
@@ -864,7 +864,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           )}
           <button
             onClick={() => setShowReminderModal(true)}
-            className="shrink-0 px-3.5 py-2 sm:px-4 lg:py-2 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
+            className="shrink-0 px-3.5 py-2 sm:px-4 lg:py-2 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
           >
             <Plus className="w-4 h-4" />
             <span>Add Reminder</span>
@@ -873,46 +873,46 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       </div>
 
       {/* Calendar Controls */}
-      <div className="bg-white border border-[#E8E2D5] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+      <div className="bg-white border border-line rounded-2xl p-3.5 sm:p-4 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
             <div className="flex items-center gap-1">
               <button
                 onClick={() => navigateDate('prev')}
-                className="px-3 py-2.5 rounded-xl border border-[#E8E2D5] hover:bg-[#FAF7F2] active:scale-95 text-xs font-semibold text-[#231E1B] cursor-pointer min-h-[44px] flex items-center justify-center"
+                className="px-3 py-2.5 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-xs font-semibold text-ink cursor-pointer min-h-[44px] flex items-center justify-center"
               >
                 ← Prev
               </button>
               
               <button
                 onClick={() => navigateDate('today')}
-                className="px-3 py-2.5 rounded-xl border border-[#E8E2D5] hover:bg-[#FAF7F2] active:scale-95 text-xs font-semibold text-[#231E1B] cursor-pointer min-h-[44px] flex items-center justify-center"
+                className="px-3 py-2.5 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-xs font-semibold text-ink cursor-pointer min-h-[44px] flex items-center justify-center"
               >
                 Today
               </button>
               
               <button
                 onClick={() => navigateDate('next')}
-                className="px-3 py-2.5 rounded-xl border border-[#E8E2D5] hover:bg-[#FAF7F2] active:scale-95 text-xs font-semibold text-[#231E1B] cursor-pointer min-h-[44px] flex items-center justify-center"
+                className="px-3 py-2.5 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-xs font-semibold text-ink cursor-pointer min-h-[44px] flex items-center justify-center"
               >
                 Next →
               </button>
             </div>
             
-            <div className="text-sm sm:text-base font-bold font-serif text-[#231E1B] sm:ml-3 truncate">
+            <div className="text-sm sm:text-base font-bold font-display text-ink sm:ml-3 truncate">
               {getDateRangeText()}
             </div>
           </div>
           
-          <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#E8E2D5]">
+          <div className="flex items-center gap-1 bg-surface-subtle p-1 rounded-xl border border-line">
             {(['month', 'week', 'day'] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => setView(v)}
                 className={`flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-semibold capitalize cursor-pointer transition-all active:scale-95 text-center min-h-[44px] flex items-center justify-center ${
                   view === v
-                    ? 'bg-[#C85A32] text-white shadow-2xs'
-                    : 'text-[#70675D] hover:text-[#231E1B]'
+                    ? 'bg-accent text-white shadow-2xs'
+                    : 'text-muted hover:text-ink'
                 }`}
               >
                 {v}
@@ -943,29 +943,29 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
             { label: 'Company Events', dotClass: 'bg-blue-200' },
             { label: 'Non-Working Days', dotClass: 'bg-amber-200' },
           ].map((item) => (
-            <div key={item.label} className="flex items-center gap-1.5 shrink-0 bg-[#FAF7F2] px-2 py-1 rounded-lg border border-[#EDE7DC]">
+            <div key={item.label} className="flex items-center gap-1.5 shrink-0 bg-surface-subtle px-2 py-1 rounded-lg border border-line">
               <div className={`w-2.5 h-2.5 rounded-full ${item.dotClass}`} />
-              <span className="text-[11px] font-medium text-[#70675D]">{item.label}</span>
+              <span className="text-[11px] font-medium text-muted">{item.label}</span>
             </div>
           ))}
         </div>
       </div>
 
       {/* Calendar View */}
-      <div className="bg-white border border-[#E8E2D5] rounded-2xl overflow-hidden shadow-2xs">
+      <div className="bg-white border border-line rounded-2xl overflow-hidden shadow-2xs">
         {view === 'month' && (
           <>
             {/* Weekday headers */}
-            <div className="grid grid-cols-7 gap-0 border-b border-[#E8E2D5]">
+            <div className="grid grid-cols-7 gap-0 border-b border-line">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                <div key={day} className="py-2 text-center text-[10px] sm:text-xs font-bold text-[#70675D] bg-[#FAF7F2]">
+                <div key={day} className="py-2 text-center text-[10px] sm:text-xs font-bold text-muted bg-surface-subtle">
                   {day}
                 </div>
               ))}
             </div>
             
             {/* Month grid */}
-            <div className="divide-y divide-[#E8E2D5]">
+            <div className="divide-y divide-line">
               {renderMonthView()}
             </div>
           </>
@@ -976,8 +976,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       </div>
 
       {/* Event Type Summary */}
-      <div className="bg-white border border-[#E8E2D5] rounded-2xl p-4">
-        <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B] mb-3">Event Summary</h3>
+      <div className="bg-white border border-line rounded-2xl p-4">
+        <h3 className="font-display text-base sm:text-lg font-bold text-ink mb-3">Event Summary</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {[
             {
@@ -998,12 +998,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
               dotClass: 'bg-red-200',
             },
           ].map((item) => (
-            <div key={item.label} className="p-3 rounded-xl border border-[#E8E2D5] bg-[#FAF7F2]/60">
+            <div key={item.label} className="p-3 rounded-xl border border-line bg-surface-subtle/60">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-semibold text-[#70675D]">{item.label}</span>
+                <span className="text-xs font-semibold text-muted">{item.label}</span>
                 <div className={`w-2.5 h-2.5 rounded-full ${item.dotClass}`} />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-serif text-[#231E1B]">{item.count}</div>
+              <div className="text-xl sm:text-2xl font-bold font-display text-ink">{item.count}</div>
             </div>
           ))}
         </div>
@@ -1012,14 +1012,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       {/* Reminder Modal / Bottom Sheet */}
       {showReminderModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             
             <div className="flex items-center justify-between">
-              <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B]">Add Personal Reminder</h3>
+              <h3 className="font-display text-base sm:text-lg font-bold text-ink">Add Personal Reminder</h3>
               <button
                 onClick={() => setShowReminderModal(false)}
-                className="p-1.5 rounded-xl hover:bg-[#FAF7F2] active:scale-95 text-[#70675D] cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-surface-subtle active:scale-95 text-muted cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1027,26 +1027,26 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
             
             <div className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                <label className="block text-xs font-semibold text-muted mb-1">
                   Title *
                 </label>
                 <input
                   type="text"
                   value={reminderForm.title}
                   onChange={(e) => setReminderForm({ ...reminderForm, title: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
                   placeholder="e.g., Follow up with team"
                 />
               </div>
               
               <div>
-                <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                <label className="block text-xs font-semibold text-muted mb-1">
                   Description
                 </label>
                 <textarea
                   value={reminderForm.description}
                   onChange={(e) => setReminderForm({ ...reminderForm, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
                   placeholder="Optional details..."
                   rows={3}
                 />
@@ -1054,7 +1054,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                  <label className="block text-xs font-semibold text-muted mb-1">
                     Reminder Date *
                   </label>
                   <input
@@ -1066,11 +1066,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                       setReminderForm({ ...reminderForm, reminderDate: e.target.value });
                       setReminderFormError(null);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                  <label className="block text-xs font-semibold text-muted mb-1">
                     Reminder Time *
                   </label>
                   <input
@@ -1081,7 +1081,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                       setReminderForm({ ...reminderForm, reminderTime: e.target.value });
                       setReminderFormError(null);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
                   />
                 </div>
               </div>
@@ -1097,7 +1097,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
               <button
                 type="button"
                 onClick={() => setShowReminderModal(false)}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#E8E2D5] hover:bg-[#FAF7F2] active:scale-95 text-xs font-semibold text-[#70675D] cursor-pointer min-h-[44px]"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-xs font-semibold text-muted cursor-pointer min-h-[44px]"
               >
                 Cancel
               </button>
@@ -1105,7 +1105,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                 type="button"
                 onClick={handleCreateReminder}
                 disabled={!reminderForm.title.trim() || !reminderForm.reminderDate || !reminderForm.reminderTime || submittingReminder}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px] shadow-xs"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px] shadow-xs"
               >
                 {submittingReminder ? 'Adding...' : 'Add Reminder'}
               </button>
@@ -1117,17 +1117,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       {/* CEO & HR Organization Holiday / Event Modal */}
       {showOrgEventModal && canManageOrgCalendar && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div className="flex items-center justify-between">
-              <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B]">
+              <h3 className="font-display text-base sm:text-lg font-bold text-ink">
                 {orgEventForm.id ? 'Edit Holiday / Org Event' : 'Add Holiday / Org Event'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowOrgEventModal(false)}
-                className="p-1.5 rounded-xl hover:bg-[#FAF7F2] active:scale-95 text-[#70675D] cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-surface-subtle active:scale-95 text-muted cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1141,7 +1141,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
 
             <form onSubmit={handleSaveOrgEvent} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                <label className="block text-xs font-semibold text-muted mb-1">
                   Title <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1151,12 +1151,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                   value={orgEventForm.title}
                   onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })}
                   placeholder="e.g., Diwali Holiday or Annual All-Hands"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                <label className="block text-xs font-semibold text-muted mb-1">
                   Type <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -1164,7 +1164,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                   onChange={(e) =>
                     setOrgEventForm({ ...orgEventForm, eventType: e.target.value as OrgEventFormData['eventType'] })
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
                 >
                   <option value="HOLIDAY">Holiday</option>
                   <option value="COMPANY_EVENT">Company Event</option>
@@ -1174,7 +1174,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                  <label className="block text-xs font-semibold text-muted mb-1">
                     Start Date <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -1190,11 +1190,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                       }));
                       setOrgEventError(null);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#70675D] mb-1">
+                  <label className="block text-xs font-semibold text-muted mb-1">
                     End Date <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -1206,20 +1206,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                       setOrgEventForm({ ...orgEventForm, endDate: e.target.value });
                       setOrgEventError(null);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#70675D] mb-1">Description</label>
+                <label className="block text-xs font-semibold text-muted mb-1">Description</label>
                 <textarea
                   maxLength={500}
                   rows={3}
                   value={orgEventForm.description}
                   onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })}
                   placeholder="Optional details or notes for the organization..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E2D5] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
                 />
               </div>
 
@@ -1242,14 +1242,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                   <button
                     type="button"
                     onClick={() => setShowOrgEventModal(false)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#E8E2D5] hover:bg-[#FAF7F2] active:scale-95 text-xs font-semibold text-[#70675D] cursor-pointer min-h-[44px]"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-xs font-semibold text-muted cursor-pointer min-h-[44px]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submittingOrgEvent || deletingOrgEvent}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px] shadow-xs flex items-center justify-center gap-1.5"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px] shadow-xs flex items-center justify-center gap-1.5"
                   >
                     {submittingOrgEvent && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>{orgEventForm.id ? 'Save Changes' : 'Save Event'}</span>
@@ -1268,10 +1268,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           onClick={() => setReadOnlyOrgEvent(null)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-1.5">
@@ -1282,19 +1282,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                 >
                   {getEventTypeLabel(readOnlyOrgEvent.extendedProps.type, readOnlyOrgEvent.extendedProps.eventType)}
                 </span>
-                <h3 className="font-serif text-lg font-bold text-[#231E1B]">{readOnlyOrgEvent.title}</h3>
+                <h3 className="font-display text-lg font-bold text-ink">{readOnlyOrgEvent.title}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setReadOnlyOrgEvent(null)}
-                className="p-1.5 rounded-xl hover:bg-[#FAF7F2] text-[#70675D] cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-surface-subtle text-muted cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E8E2D5] text-xs text-[#5A524A] space-y-1">
-              <div className="font-semibold text-[#231E1B]">Schedule</div>
+            <div className="p-3 rounded-xl bg-surface-subtle border border-line text-xs text-muted space-y-1">
+              <div className="font-semibold text-ink">Schedule</div>
               <div>
                 {toUtcDateKey(readOnlyOrgEvent.start)}
                 {readOnlyOrgEvent.end && toUtcDateKey(readOnlyOrgEvent.end) !== toUtcDateKey(readOnlyOrgEvent.start)
@@ -1304,7 +1304,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
             </div>
 
             {readOnlyOrgEvent.extendedProps.description && (
-              <p className="text-xs text-[#5A524A] leading-relaxed whitespace-pre-wrap">
+              <p className="text-xs text-muted leading-relaxed whitespace-pre-wrap">
                 {readOnlyOrgEvent.extendedProps.description}
               </p>
             )}
@@ -1313,7 +1313,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
               <button
                 type="button"
                 onClick={() => setReadOnlyOrgEvent(null)}
-                className="px-4 py-2 rounded-xl bg-[#F5F1E8] hover:bg-[#EAE4D6] text-xs font-semibold text-[#231E1B] cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink cursor-pointer"
               >
                 Close
               </button>

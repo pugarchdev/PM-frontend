@@ -69,27 +69,27 @@ export const MultiAssigneeSelect: React.FC<MultiAssigneeSelectProps> = ({
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="w-full px-3 py-2.5 rounded-xl border border-[#DDD6C8] bg-white text-sm text-left flex items-center justify-between gap-2 min-h-[44px] cursor-pointer hover:border-[#C85A32] focus:outline-hidden focus:border-[#C85A32] disabled:opacity-60 disabled:cursor-not-allowed"
+        className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-white text-sm text-left flex items-center justify-between gap-2 min-h-[44px] cursor-pointer hover:border-accent focus:outline-hidden focus:border-accent disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        <span className={`truncate ${selectedIds.length === 0 ? 'text-[#70675D]' : 'text-[#231E1B] font-medium'}`}>
+        <span className={`truncate ${selectedIds.length === 0 ? 'text-muted' : 'text-ink font-medium'}`}>
           {triggerLabel}
         </span>
-        <ChevronDown className={`w-4 h-4 text-[#70675D] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-muted shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div
           role="listbox"
           aria-multiselectable="true"
-          className="absolute z-50 mt-1.5 w-full bg-white border border-[#EAE3D5] rounded-2xl shadow-lg overflow-hidden animate-in fade-in duration-150"
+          className="absolute z-50 mt-1.5 w-full bg-white border border-line rounded-2xl shadow-lg overflow-hidden animate-in fade-in duration-150"
         >
           {selectedIds.length > 0 && (
-            <div className="px-3 py-2 bg-[#FAF8F4] border-b border-[#EFECE4] flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#70675D]">{selectedIds.length} selected</span>
+            <div className="px-3 py-2 bg-surface-subtle border-b border-line flex items-center justify-between text-xs">
+              <span className="font-semibold text-muted">{selectedIds.length} selected</span>
               <button
                 type="button"
                 onClick={() => onChange([])}
-                className="text-[#C85A32] hover:text-[#993F1C] font-semibold flex items-center gap-1 cursor-pointer"
+                className="text-accent hover:text-brand-hover font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <X className="w-3 h-3" />
                 Clear all
@@ -97,9 +97,9 @@ export const MultiAssigneeSelect: React.FC<MultiAssigneeSelectProps> = ({
             </div>
           )}
 
-          <div className="max-h-56 overflow-y-auto divide-y divide-[#F5F1E8]">
+          <div className="max-h-56 overflow-y-auto divide-y divide-line">
             {users.length === 0 ? (
-              <div className="px-3 py-4 text-xs text-[#8C8275] text-center italic">No assignable users available.</div>
+              <div className="px-3 py-4 text-xs text-muted text-center italic">No assignable users available.</div>
             ) : (
               users.map((u) => {
                 const isSelected = selectedIds.includes(u.id);
@@ -110,8 +110,8 @@ export const MultiAssigneeSelect: React.FC<MultiAssigneeSelectProps> = ({
                     key={u.id}
                     className={`flex items-center justify-between gap-2 px-3 py-2.5 text-xs transition-colors ${
                       onLeave
-                        ? 'opacity-50 cursor-not-allowed bg-[#FAF8F4]'
-                        : 'hover:bg-[#FAF8F4] cursor-pointer'
+                        ? 'opacity-50 cursor-not-allowed bg-surface-subtle'
+                        : 'hover:bg-surface-subtle cursor-pointer'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -125,13 +125,13 @@ export const MultiAssigneeSelect: React.FC<MultiAssigneeSelectProps> = ({
                       <span
                         className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? 'bg-[#C85A32] border-[#C85A32] text-white'
+                            ? 'bg-accent border-accent text-white'
                             : 'bg-white border-[#D5CCBC]'
                         }`}
                       >
                         {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                       </span>
-                      <span className="font-medium text-[#231E1B] truncate">{u.name}</span>
+                      <span className="font-medium text-ink truncate">{u.name}</span>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -140,7 +140,7 @@ export const MultiAssigneeSelect: React.FC<MultiAssigneeSelectProps> = ({
                           On Leave
                         </span>
                       )}
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5F1E8] text-[#554E44]">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface-subtle text-muted">
                         {roleLabel}
                       </span>
                     </div>

@@ -78,8 +78,8 @@ export const ProjectLogoBadge: React.FC<ProjectLogoBadgeProps> = ({
       <div
         className={`${imageContainerClass} ${roundedClass} shrink-0 inline-flex items-center justify-center overflow-hidden border shadow-2xs transition-colors ${
           isLightLogo
-            ? 'bg-[#231E1B] border-[#3A332E]'
-            : 'bg-[#FAF8F4] border-[#E8E2D5]'
+            ? 'bg-ink border-line'
+            : 'bg-surface-subtle border-line'
         }`}
       >
         <img
@@ -94,7 +94,7 @@ export const ProjectLogoBadge: React.FC<ProjectLogoBadgeProps> = ({
 
   return (
     <div
-      className={`${sizeClass} ${roundedClass} shrink-0 flex items-center justify-center bg-[#FBF0EC] text-[#C85A32] border border-[#F0D5C9] font-serif font-bold ${textClass} select-none shadow-2xs`}
+      className={`${sizeClass} ${roundedClass} shrink-0 flex items-center justify-center bg-accent-soft text-accent border border-accent-border font-display font-bold ${textClass} select-none shadow-2xs`}
       aria-label={`${name} initials`}
     >
       {getProjectInitials(name)}

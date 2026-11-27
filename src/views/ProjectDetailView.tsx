@@ -1529,21 +1529,21 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   if (loading) {
     return (
       <div className="space-y-4 pb-24">
-        <div className="h-6 w-32 bg-[#E8E2D5] rounded-md animate-pulse" />
-        <div className="h-40 w-full bg-white rounded-2xl border border-[#EAE3D5] animate-pulse" />
+        <div className="h-6 w-32 bg-surface-hover rounded-md animate-pulse" />
+        <div className="h-40 w-full bg-white rounded-2xl border border-line animate-pulse" />
       </div>
     );
   }
 
   if (error || !project) {
     return (
-      <div className="p-8 rounded-2xl bg-white border border-[#EAE3D5] text-center space-y-3">
+      <div className="p-8 rounded-2xl bg-white border border-line text-center space-y-3">
         <AlertCircle className="w-10 h-10 text-[#B3261E] mx-auto" />
-        <h3 className="font-serif text-lg font-bold text-[#231E1B]">Unable to load project</h3>
-        <p className="text-xs text-[#70675D] max-w-sm mx-auto">{error || 'Project not found'}</p>
+        <h3 className="font-display text-lg font-bold text-ink">Unable to load project</h3>
+        <p className="text-xs text-muted max-w-sm mx-auto">{error || 'Project not found'}</p>
         <button
           onClick={onBack}
-          className="mt-2 px-4 py-2 rounded-full bg-[#C85A32] text-white text-xs font-semibold"
+          className="mt-2 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold"
         >
           Back to Projects
         </button>
@@ -1607,14 +1607,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {/* Back link */}
       <button
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#70685F] hover:text-[#C85A32] transition-colors cursor-pointer min-h-[44px]"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-accent transition-colors cursor-pointer min-h-[44px]"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to All Projects
       </button>
 
       {/* Project Master Header Card */}
-      <div className="p-3.5 sm:p-6 rounded-2xl lg:rounded-3xl bg-white border border-[#E8E2D5] shadow-xs lg:shadow-sm space-y-3 sm:space-y-4">
+      <div className="p-3.5 sm:p-6 rounded-2xl lg:rounded-3xl bg-white border border-line shadow-xs lg:shadow-sm space-y-3 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
             <div className="shrink-0 flex flex-col items-center gap-1.5 pt-0.5">
@@ -1639,7 +1639,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     type="button"
                     disabled={logoSaving}
                     onClick={() => detailLogoInputRef.current?.click()}
-                    className="text-[11px] font-medium text-[#70675D] hover:text-[#C85A32] px-1.5 py-0.5 rounded-md hover:bg-[#F5F1E8] transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                    className="text-[11px] font-medium text-muted hover:text-accent px-1.5 py-0.5 rounded-md hover:bg-surface-subtle transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
                     title="Change project logo"
                   >
                     {logoSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Change Logo'}
@@ -1660,7 +1660,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
             <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] sm:text-xs font-semibold text-[#8C6D58] uppercase tracking-wider bg-[#F5F1E8] sm:bg-transparent px-2 py-0.5 sm:px-0 sm:py-0 rounded-full">
+                <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider bg-surface-subtle sm:bg-transparent px-2 py-0.5 sm:px-0 sm:py-0 rounded-full">
                   {project.sponsor} • Client
                 </span>
                 <StatusBadge
@@ -1669,10 +1669,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   size="md"
                 />
               </div>
-              <h1 className="font-serif text-xl sm:text-2xl lg:text-[26px] font-semibold text-[#231E1B] tracking-tight leading-snug break-words">
+              <h1 className="font-display text-xl sm:text-2xl lg:text-[26px] font-semibold text-ink tracking-tight leading-snug break-words">
                 {project.name}
               </h1>
-              <p className="text-xs sm:text-sm text-[#70675D] max-w-3xl leading-relaxed break-words">
+              <p className="text-xs sm:text-sm text-muted max-w-3xl leading-relaxed break-words">
                 {project.goal}
               </p>
               {logoActionError && (
@@ -1686,32 +1686,32 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <button
               id="status-override-button"
               onClick={() => setShowOverrideModal(true)}
-              className="self-start px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#ECE5D6] active:scale-95 border border-[#DDD6C8] text-[#554E44] flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[36px] sm:min-h-[44px] shrink-0"
+              className="self-start px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-[#ECE5D6] active:scale-95 border border-line-strong text-muted flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[36px] sm:min-h-[44px] shrink-0"
               title="Override automatic status with recorded reason"
             >
-              <Edit2 className="w-3.5 h-3.5 text-[#C85A32]" />
+              <Edit2 className="w-3.5 h-3.5 text-accent" />
               Override Status
             </button>
           )}
         </div>
 
         {/* Progress vs Plan Dual Visual Bar */}
-        <div className="pt-2 sm:pt-3 border-t border-[#F2ECE1] space-y-1.5 sm:space-y-2">
+        <div className="pt-2 sm:pt-3 border-t border-line space-y-1.5 sm:space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#231E1B]">
+            <span className="font-semibold text-ink">
               <span className="sm:hidden">Actual: </span>
               <span className="hidden sm:inline">Actual Progress: </span>
-              <strong className="text-[#C85A32] text-xs sm:text-sm">{metrics.progress}%</strong>
+              <strong className="text-accent text-xs sm:text-sm">{metrics.progress}%</strong>
             </span>
-            <span className="text-[#70675D]">
-              Scheduled Plan: <strong className="text-[#4E463E]">{metrics.plan}%</strong>
+            <span className="text-muted">
+              Scheduled Plan: <strong className="text-ink-secondary">{metrics.plan}%</strong>
             </span>
           </div>
 
-          <div className="relative w-full h-2.5 sm:h-3 rounded-full bg-[#EAE4D8] overflow-hidden">
+          <div className="relative w-full h-2.5 sm:h-3 rounded-full bg-surface-hover overflow-hidden">
             {/* Planned baseline watermark */}
             <div
-              className="absolute top-0 bottom-0 left-0 bg-[#D4C8B5]"
+              className="absolute top-0 bottom-0 left-0 bg-line-strong"
               style={{ width: `${Math.min(100, Math.max(0, metrics.plan))}%` }}
             />
             {/* Actual progress bar */}
@@ -1726,7 +1726,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             />
           </div>
 
-          <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-[#7A7165]">
+          <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-muted">
             <span>
               Start: {new Date(project.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </span>
@@ -1739,32 +1739,32 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         </div>
 
         {/* Executive Meta Strip */}
-        <div className="pt-2 sm:pt-3 border-t border-[#F2ECE1] grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-xs">
+        <div className="pt-2 sm:pt-3 border-t border-line grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-xs">
           <div className="min-w-0">
-            <span className="text-[10px] sm:text-xs text-[#8C8275] block">Project Owner</span>
-            <span className="font-semibold text-[#231E1B] truncate block">{project.owner?.name}</span>
+            <span className="text-[10px] sm:text-xs text-muted block">Project Owner</span>
+            <span className="font-semibold text-ink truncate block">{project.owner?.name}</span>
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] sm:text-xs text-[#8C8275] block">Client</span>
-            <span className="font-semibold text-[#231E1B] truncate block">{project.sponsor}</span>
+            <span className="text-[10px] sm:text-xs text-muted block">Client</span>
+            <span className="font-semibold text-ink truncate block">{project.sponsor}</span>
           </div>
           {canAccessBudget ? (
             <>
               <div className="min-w-0">
-                <span className="text-[10px] sm:text-xs text-[#8C8275] block">Planned Budget</span>
-                <span className="font-semibold text-[#231E1B] truncate block">
+                <span className="text-[10px] sm:text-xs text-muted block">Planned Budget</span>
+                <span className="font-semibold text-ink truncate block">
                   {formatCurrency(project.plannedBudget)}
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] sm:text-xs text-[#8C8275] block">Spend to Date</span>
-                <span className="font-semibold text-[#C85A32] truncate block">
+                <span className="text-[10px] sm:text-xs text-muted block">Spend to Date</span>
+                <span className="font-semibold text-accent truncate block">
                   {formatCurrency(project.spendToDate)}
                 </span>
               </div>
             </>
           ) : (
-            <div className="col-span-2 flex items-center gap-1.5 text-[#8C8275] italic text-[10px] sm:text-[11px]">
+            <div className="col-span-2 flex items-center gap-1.5 text-muted italic text-[10px] sm:text-[11px]">
               <span>Financial figures confidential to CEO, HR &amp; CTO</span>
             </div>
           )}
@@ -1772,7 +1772,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       </div>
 
       {/* Tabs Bar - Smooth Edge-to-Edge Touch Scroll */}
-      <div className="flex items-center gap-1 border-b border-[#E8E2D5] overflow-x-auto no-scrollbar pb-px max-w-full">
+      <div className="flex items-center gap-1 border-b border-line overflow-x-auto no-scrollbar pb-px max-w-full">
         {[
           { key: 'phases', label: 'Phases & Tasks', count: project.phases.length },
           { key: 'overview', label: 'Overview & Charter' },
@@ -1791,16 +1791,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             id={`tab-btn-${tab.key}`}
             onClick={() => setActiveTab(tab.key as any)}
             className={`px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold whitespace-nowrap transition-all border-b-2 min-h-[38px] sm:min-h-[44px] cursor-pointer flex items-center gap-1.5 shrink-0 ${activeTab === tab.key
-                ? 'border-[#C85A32] text-[#C85A32]'
-                : 'border-transparent text-[#70685F] hover:text-[#231E1B]'
+                ? 'border-accent text-accent'
+                : 'border-transparent text-muted hover:text-ink'
               }`}
           >
             <span>{tab.label}</span>
             {tab.count !== undefined && (
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeTab === tab.key
-                    ? 'bg-[#C85A32] text-white'
-                    : 'bg-[#EAE4D8] text-[#60564C]'
+                    ? 'bg-accent text-white'
+                    : 'bg-surface-hover text-ink-secondary'
                   }`}
               >
                 {tab.count}
@@ -1814,14 +1814,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {activeTab === 'phases' && (
         <div className="space-y-4 sm:space-y-6">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-serif text-base sm:text-lg font-bold text-[#231E1B]">
+            <h3 className="font-display text-base sm:text-lg font-bold text-ink">
               Execution Phases ({project.phases.length})
             </h3>
             {canManage && (
               <button
                 id="add-phase-button"
                 onClick={() => setShowNewPhaseModal(true)}
-                className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-[#C85A32] hover:bg-[#AD4722] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[36px] sm:min-h-[44px] shrink-0"
+                className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[36px] sm:min-h-[44px] shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Phase
@@ -1830,8 +1830,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           </div>
 
           {project.phases.length === 0 && (
-            <div className="p-8 rounded-2xl bg-white border border-[#EAE3D5] text-center space-y-2">
-              <p className="text-xs text-[#70675D]">No phases have been created for this project yet.</p>
+            <div className="p-8 rounded-2xl bg-white border border-line text-center space-y-2">
+              <p className="text-xs text-muted">No phases have been created for this project yet.</p>
             </div>
           )}
 
@@ -1845,16 +1845,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <div
                   key={phase.id}
                   id={`phase-card-${phase.id}`}
-                  className="rounded-2xl bg-white border border-[#EAE3D5] overflow-hidden shadow-xs"
+                  className="rounded-2xl bg-white border border-line overflow-hidden shadow-xs"
                 >
                   {/* Phase Header */}
-                  <div className="p-3 sm:p-4 bg-[#FAF7F0] border-b border-[#EAE3D5] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="p-3 sm:p-4 bg-surface-subtle border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] sm:text-xs font-bold text-[#C85A32] bg-[#FBECE6] px-2 py-0.5 rounded-md shrink-0">
+                        <span className="text-[10px] sm:text-xs font-bold text-accent bg-accent-soft px-2 py-0.5 rounded-md shrink-0">
                           Phase {phase.order}
                         </span>
-                        <h4 className="font-serif font-bold text-sm sm:text-base text-[#231E1B] truncate">
+                        <h4 className="font-display font-bold text-sm sm:text-base text-ink truncate">
                           {phase.name}
                         </h4>
                         {phase.isArchived && (
@@ -1863,7 +1863,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] sm:text-xs text-[#70675D] flex items-center gap-1 flex-wrap">
+                      <div className="text-[11px] sm:text-xs text-muted flex items-center gap-1 flex-wrap">
                         <span>
                           {new Date(phase.plannedStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} –{' '}
                           {new Date(phase.plannedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
@@ -1891,9 +1891,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                             setShowNewTaskModal(true);
                             setAssignableUsers(usersList as any);
                           }}
-                          className="px-2.5 py-1.5 rounded-full bg-white border border-[#D5CCBC] hover:border-[#C85A32] text-xs font-semibold text-[#231E1B] flex items-center gap-1 min-h-[34px] sm:min-h-[38px] cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-full bg-white border border-[#D5CCBC] hover:border-accent text-xs font-semibold text-ink flex items-center gap-1 min-h-[34px] sm:min-h-[38px] cursor-pointer"
                         >
-                          <Plus className="w-3.5 h-3.5 text-[#C85A32]" />
+                          <Plus className="w-3.5 h-3.5 text-accent" />
                           Add Task
                         </button>
                       )}
@@ -1902,7 +1902,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           <button
                             onClick={() => handleArchivePhase(phase.id)}
                             title="Archive Phase"
-                            className="p-1.5 sm:p-2 rounded-full hover:bg-[#EFECE4] text-[#7A7165] min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer"
+                            className="p-1.5 sm:p-2 rounded-full hover:bg-surface-hover text-muted min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer"
                           >
                             <Archive className="w-4 h-4" />
                           </button>
@@ -1924,9 +1924,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   </div>
 
                   {/* Tasks List */}
-                  <div className="divide-y divide-[#F2ECE1]">
+                  <div className="divide-y divide-line">
                     {phase.tasks.length === 0 ? (
-                      <div className="p-4 text-xs text-[#8C8275] italic text-center">
+                      <div className="p-4 text-xs text-muted italic text-center">
                         No tasks in this phase yet.
                       </div>
                     ) : (
@@ -1977,15 +1977,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                 </div>
 
                                 {/* Title */}
-                                <div className="font-semibold text-sm sm:text-base text-[#231E1B] leading-snug break-words">
+                                <div className="font-semibold text-sm sm:text-base text-ink leading-snug break-words">
                                   {task.title}
                                 </div>
 
                                 {/* Meta: Assignee, Hours, Due date */}
-                                <div className="text-xs text-[#70675D] flex items-center gap-2 sm:gap-3 flex-wrap pt-0.5">
+                                <div className="text-xs text-muted flex items-center gap-2 sm:gap-3 flex-wrap pt-0.5">
                                   <span className="inline-flex items-center gap-1.5 flex-wrap">
                                     <span>Assigned:</span>
-                                    <strong className="text-[#231E1B]">{task.assignee?.name || 'Unassigned'}</strong>
+                                    <strong className="text-ink">{task.assignee?.name || 'Unassigned'}</strong>
                                     {task.assignee && (
                                       <span
                                         className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${(task.assignee.roleDefinition?.rank === 4 || task.assignee.role === 'Intern')
@@ -2017,7 +2017,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                               </div>
 
                               {/* Task Action Controls Row */}
-                              <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F5F1E8]">
+                              <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-line">
                                 {canEditTask && (
                                   <>
                                     {task.frequency === 'DAILY' ? (
@@ -2025,12 +2025,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                         className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${
                                           (task.completedDates || []).includes(getTodayDateString())
                                             ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                                            : 'bg-white border-[#DDD6C8] text-[#231E1B] hover:border-[#C85A32]'
+                                            : 'bg-white border-line-strong text-ink hover:border-accent'
                                         }`}
                                         title="Mark task complete for today"
                                       >
                                         {togglingDailyTaskId === task.id ? (
-                                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C85A32]" />
+                                          <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
                                         ) : (
                                           <input
                                             type="checkbox"
@@ -2047,7 +2047,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                           className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${
                                             task.state === 'Completed'
                                               ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                                              : 'bg-white border-[#DDD6C8] text-[#231E1B] hover:border-[#C85A32]'
+                                              : 'bg-white border-line-strong text-ink hover:border-accent'
                                           }`}
                                           title="Mark 1-day task complete"
                                         >
@@ -2070,7 +2070,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                       id={`task-state-select-${task.id}`}
                                       value={task.state}
                                       onChange={(e) => handleTaskStateChange(task.id, e.target.value)}
-                                      className="flex-1 sm:flex-none px-2.5 py-1.5 rounded-xl border border-[#DDD6C8] bg-white text-xs font-semibold text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] cursor-pointer min-h-[36px] sm:min-h-[44px]"
+                                      className="flex-1 sm:flex-none px-2.5 py-1.5 rounded-xl border border-line-strong bg-white text-xs font-semibold text-ink focus:outline-hidden focus:border-accent cursor-pointer min-h-[36px] sm:min-h-[44px]"
                                     >
                                       <option value="Not started">Not started</option>
                                       <option value="In progress">In progress</option>
@@ -2082,7 +2082,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                       onClick={() => handleToggleRiskFlag(task)}
                                       className={`p-2 rounded-xl border min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center cursor-pointer shrink-0 ${task.hasRiskFlag
                                           ? 'bg-[#FEE2E2] border-[#FECACA] text-[#B3261E]'
-                                          : 'bg-white border-[#E0D9CC] text-[#7A7165] hover:text-[#B3261E]'
+                                          : 'bg-white border-[#E0D9CC] text-muted hover:text-[#B3261E]'
                                         }`}
                                       title="Flag / unflag execution risk"
                                     >
@@ -2113,7 +2113,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                       [task.id]: !prev[task.id],
                                     }))
                                   }
-                                  className="p-2 rounded-xl bg-white border border-[#E0D9CC] text-[#7A7165] hover:bg-[#F5F1E8] min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
+                                  className="p-2 rounded-xl bg-white border border-[#E0D9CC] text-muted hover:bg-surface-subtle min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
                                   title="Expand quality checks and details"
                                 >
                                   {isExpanded ? (
@@ -2127,7 +2127,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
                             {/* Task Expanded Details: Quality Checks & Dependencies */}
                             {isExpanded && (
-                              <div className="mt-3 pt-3 border-t border-[#F2ECE1] space-y-3 bg-[#FAF8F2] p-3.5 rounded-xl">
+                              <div className="mt-3 pt-3 border-t border-line space-y-3 bg-[#FAF8F2] p-3.5 rounded-xl">
                                 {task.riskFlagReason && (
                                   <div className="text-xs text-[#B3261E] bg-[#FEE2E2] p-2 rounded-lg font-medium">
                                     Risk note: {task.riskFlagReason}
@@ -2136,7 +2136,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
                                 <div className="space-y-2">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-[#231E1B] flex items-center gap-1.5">
+                                    <span className="text-xs font-bold text-ink flex items-center gap-1.5">
                                       <ShieldCheck className="w-4 h-4 text-[#526E55]" />
                                       Quality Checks (Mandatory checks block completion)
                                     </span>
@@ -2155,11 +2155,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                               type="checkbox"
                                               checked={isChecked}
                                               onChange={() => handleToggleQualityCheck(qc.id)}
-                                              className="w-4 h-4 rounded text-[#C85A32] accent-[#C85A32] cursor-pointer"
+                                              className="w-4 h-4 rounded text-accent accent-accent cursor-pointer"
                                             />
                                             <span
                                               className={
-                                                isChecked ? 'line-through text-[#8C8275]' : 'text-[#231E1B]'
+                                                isChecked ? 'line-through text-muted' : 'text-ink'
                                               }
                                             >
                                               {qc.label}
@@ -2194,7 +2194,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                             handleAddQualityCheck(task.id, label.trim(), mandatory);
                                           }
                                         }}
-                                        className="text-xs font-semibold text-[#C85A32] hover:text-[#993F1C] flex items-center gap-1"
+                                        className="text-xs font-semibold text-accent hover:text-brand-hover flex items-center gap-1"
                                       >
                                         <Plus className="w-3.5 h-3.5" /> Add Quality Check
                                       </button>
@@ -2218,27 +2218,27 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {/* TAB 2: OVERVIEW & CHARTER */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-white border border-[#E8E2D5] space-y-4">
-            <h3 className="font-serif text-xl font-bold text-[#231E1B] flex items-center gap-2">
-              <FileText className="w-5 h-5 text-[#C85A32]" />
+          <div className="p-6 rounded-3xl bg-white border border-line space-y-4">
+            <h3 className="font-display text-xl font-bold text-ink flex items-center gap-2">
+              <FileText className="w-5 h-5 text-accent" />
               Project Charter &amp; Governance
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="p-3 rounded-xl bg-[#FAF7F0] space-y-1">
-                <span className="text-[#8C8275] uppercase font-bold text-[10px]">Project Goal</span>
-                <p className="text-sm font-medium text-[#231E1B]">{project.goal}</p>
+              <div className="p-3 rounded-xl bg-surface-subtle space-y-1">
+                <span className="text-muted uppercase font-bold text-[10px]">Project Goal</span>
+                <p className="text-sm font-medium text-ink">{project.goal}</p>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#FAF7F0] space-y-1">
-                <span className="text-[#8C8275] uppercase font-bold text-[10px]">Client</span>
-                <p className="text-sm font-medium text-[#231E1B]">{project.sponsor}</p>
+              <div className="p-3 rounded-xl bg-surface-subtle space-y-1">
+                <span className="text-muted uppercase font-bold text-[10px]">Client</span>
+                <p className="text-sm font-medium text-ink">{project.sponsor}</p>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#FAF7F0] flex items-center justify-between gap-3 flex-wrap">
+              <div className="p-3 rounded-xl bg-surface-subtle flex items-center justify-between gap-3 flex-wrap">
                 <div className="space-y-1 min-w-0">
-                  <span className="text-[#8C8275] uppercase font-bold text-[10px]">Project Owner</span>
-                  <p className="text-sm font-medium text-[#231E1B] truncate">
+                  <span className="text-muted uppercase font-bold text-[10px]">Project Owner</span>
+                  <p className="text-sm font-medium text-ink truncate">
                     {project.owner?.name} ({project.owner?.email})
                   </p>
                 </div>
@@ -2250,7 +2250,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       setTransferNewOwnerId('');
                       setShowTransferOwnershipModal(true);
                     }}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#FBF0EC] hover:bg-[#C85A32] text-[#C85A32] hover:text-white border border-[#F0D5C9] hover:border-[#C85A32] transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0 active:scale-95"
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover-soft hover:bg-brand text-accent hover:text-white border border-accent-border hover:border-accent transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0 active:scale-95"
                   >
                     <UserCheck className="w-3.5 h-3.5" />
                     <span>Transfer Ownership</span>
@@ -2258,9 +2258,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 )}
               </div>
 
-              <div className="p-3 rounded-xl bg-[#FAF7F0] space-y-1">
-                <span className="text-[#8C8275] uppercase font-bold text-[10px]">Team Size</span>
-                <p className="text-sm font-medium text-[#231E1B]">
+              <div className="p-3 rounded-xl bg-surface-subtle space-y-1">
+                <span className="text-muted uppercase font-bold text-[10px]">Team Size</span>
+                <p className="text-sm font-medium text-ink">
                   {projectMembers.length} contributors ({projectMembers.filter((m) => m.isIntern).length} interns)
                 </p>
               </div>
@@ -2268,14 +2268,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           </div>
 
           {/* Project Team & Intern Assignments */}
-          <div className="p-6 rounded-3xl bg-white border border-[#E8E2D5] space-y-4">
+          <div className="p-6 rounded-3xl bg-white border border-line space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h3 className="font-serif text-lg font-bold text-[#231E1B] flex items-center gap-2">
-                  <Users className="w-5 h-5 text-[#C85A32]" />
+                <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+                  <Users className="w-5 h-5 text-accent" />
                   Project Team &amp; Intern Assignments ({projectMembers.length})
                 </h3>
-                <p className="text-xs text-[#70675D] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   Authorized project contributors, designation badges, and active work assignments.
                 </p>
               </div>
@@ -2293,7 +2293,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       setNewMemberUserId('');
                       setShowAddMemberModal(true);
                     }}
-                    className="px-3 py-1 rounded-full text-xs font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-2xs"
+                    className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-brand hover:bg-brand-hover flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Member
                   </button>
@@ -2302,13 +2302,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </div>
 
             {projectMembers.length === 0 ? (
-              <p className="text-xs text-[#70675D] italic">No members or assignees recorded for this project.</p>
+              <p className="text-xs text-muted italic">No members or assignees recorded for this project.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {projectMembers.map((member) => (
                   <div
                     key={member.id}
-                    className="p-3.5 rounded-2xl bg-[#FAF8F3] border border-[#EBE4D5] flex items-start justify-between gap-2.5 shadow-2xs"
+                    className="p-3.5 rounded-2xl bg-surface-subtle border border-line flex items-start justify-between gap-2.5 shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <img
@@ -2317,7 +2317,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         className="w-8 h-8 rounded-full border border-white shadow-2xs shrink-0"
                       />
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#231E1B] truncate">{member.name}</div>
+                        <div className="text-xs font-bold text-ink truncate">{member.name}</div>
                         <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                           <span
                             className={`text-[9px] font-semibold px-2 py-0.5 rounded-full border ${member.isIntern
@@ -2344,7 +2344,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                   }
                                 }}
                                 onBlur={() => setEditingMemberRoleId(null)}
-                                className="text-[10px] font-semibold text-[#231E1B] bg-white border border-[#C85A32] rounded-md px-1.5 py-0.5 focus:outline-hidden cursor-pointer disabled:opacity-50"
+                                className="text-[10px] font-semibold text-ink bg-white border border-accent rounded-md px-1.5 py-0.5 focus:outline-hidden cursor-pointer disabled:opacity-50"
                               >
                                 <option value="Member">Member</option>
                                 <option value="Lead">Lead</option>
@@ -2356,22 +2356,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                 type="button"
                                 onClick={() => setEditingMemberRoleId(member.id)}
                                 title={`Edit ${member.name}'s project role`}
-                                className="inline-flex items-center gap-1 text-[10px] text-[#70675D] hover:text-[#C85A32] hover:bg-[#F5EFE6] px-1.5 py-0.5 rounded-md transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[10px] text-muted hover:text-accent hover:bg-[#F5EFE6] px-1.5 py-0.5 rounded-md transition-colors cursor-pointer"
                               >
                                 <span>{member.membershipType}</span>
                                 <Edit2 className="w-2.5 h-2.5 opacity-70" />
                               </button>
                             )
                           ) : (
-                            <span className="text-[10px] text-[#70675D]">{member.membershipType}</span>
+                            <span className="text-[10px] text-muted">{member.membershipType}</span>
                           )}
                         </div>
                       </div>
                     </div>
                     <div className="text-right shrink-0 flex items-center gap-2">
                       <div>
-                        <div className="text-xs font-semibold text-[#231E1B]">{member.taskCount} tasks</div>
-                        <div className="text-[10px] text-[#70675D]">
+                        <div className="text-xs font-semibold text-ink">{member.taskCount} tasks</div>
+                        <div className="text-[10px] text-muted">
                           {member.activeTaskCount} active
                         </div>
                       </div>
@@ -2396,7 +2396,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         return (
                           <button
                             onClick={() => handleRemoveMember(member.id, member.name)}
-                            className="p-1 rounded-md text-[#9C9488] hover:text-[#B3261E] hover:bg-[#FDE8E8] transition-colors cursor-pointer"
+                            className="p-1 rounded-md text-muted hover:text-[#B3261E] hover:bg-[#FDE8E8] transition-colors cursor-pointer"
                             title={`Remove ${member.name} from project`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2411,14 +2411,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           </div>
 
           {/* Sub-Projects / Modules */}
-          <div className="p-6 rounded-3xl bg-white border border-[#E8E2D5] space-y-4">
+          <div className="p-6 rounded-3xl bg-white border border-line space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h3 className="font-serif text-lg font-bold text-[#231E1B] flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#C85A32]" />
+                <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-accent" />
                   Sub-Projects / Modules ({subProjectsList.length})
                 </h3>
-                <p className="text-xs text-[#70675D] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   Apps, dashboards, or services within this project for structured issue tracking.
                 </p>
               </div>
@@ -2426,7 +2426,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={openAddSubProject}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-2xs"
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-brand hover:bg-brand-hover flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-2xs"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Sub-Project
                 </button>
@@ -2436,10 +2436,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             {showSubProjectForm && canManage && (
               <form
                 onSubmit={handleSaveSubProject}
-                className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E8E2D5] space-y-3"
+                className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-[#231E1B]">
+                  <h4 className="text-xs font-bold text-ink">
                     {editingSubProject ? 'Edit Sub-Project' : 'New Sub-Project'}
                   </h4>
                   <button
@@ -2449,7 +2449,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       setEditingSubProject(null);
                       setSpError(null);
                     }}
-                    className="text-xs text-[#70675D] hover:text-[#231E1B] cursor-pointer"
+                    className="text-xs text-muted hover:text-ink cursor-pointer"
                   >
                     ✕
                   </button>
@@ -2470,12 +2470,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     value={spName}
                     onChange={(e) => setSpName(e.target.value)}
                     placeholder="Sub-project name (e.g., Mobile App)"
-                    className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32]"
+                    className="sm:col-span-2 px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent"
                   />
                   <select
                     value={spType}
                     onChange={(e) => setSpType(e.target.value as SubProjectType)}
-                    className="px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent cursor-pointer"
                   >
                     <option value="APP">App</option>
                     <option value="DASHBOARD">Dashboard</option>
@@ -2491,7 +2491,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={spDescription}
                   onChange={(e) => setSpDescription(e.target.value)}
                   placeholder="Optional short description..."
-                  className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32]"
+                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent"
                 />
 
                 <div className="flex items-center justify-end gap-2">
@@ -2503,14 +2503,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       setEditingSubProject(null);
                       setSpError(null);
                     }}
-                    className="px-3 py-1.5 rounded-xl border border-[#DDD6C8] bg-white text-xs font-semibold text-[#70675D] hover:bg-[#F5F1E8] cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-line-strong bg-white text-xs font-semibold text-muted hover:bg-surface-subtle cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={spSubmitting}
-                    className="px-4 py-1.5 rounded-xl bg-[#C85A32] hover:bg-[#993F1C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                    className="px-4 py-1.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                   >
                     {spSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     {spSubmitting ? 'Saving...' : editingSubProject ? 'Save Changes' : 'Create Sub-Project'}
@@ -2520,7 +2520,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             )}
 
             {subProjectsList.length === 0 ? (
-              <p className="text-xs text-[#70675D] italic bg-[#FAF8F3] p-4 rounded-2xl border border-dashed border-[#DDD6C8] text-center">
+              <p className="text-xs text-muted italic bg-surface-subtle p-4 rounded-2xl border border-dashed border-line-strong text-center">
                 No sub-projects added yet — add apps or dashboards to tag issues precisely
               </p>
             ) : (
@@ -2540,22 +2540,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   return (
                     <div
                       key={sp.id}
-                      className="p-3.5 rounded-2xl bg-[#FAF8F3] border border-[#EBE4D5] flex flex-col justify-between gap-2.5 shadow-2xs"
+                      className="p-3.5 rounded-2xl bg-surface-subtle border border-line flex flex-col justify-between gap-2.5 shadow-2xs"
                     >
                       <div className="space-y-1">
                         <div className="flex items-start justify-between gap-2">
-                          <span className="text-xs font-bold text-[#231E1B] truncate">{sp.name}</span>
-                          <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FBF0EC] text-[#C85A32] border border-[#F0D5C9]">
+                          <span className="text-xs font-bold text-ink truncate">{sp.name}</span>
+                          <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent border border-accent-border">
                             {typeLabel}
                           </span>
                         </div>
                         {sp.description && (
-                          <p className="text-[11px] text-[#70675D] line-clamp-2">{sp.description}</p>
+                          <p className="text-[11px] text-muted line-clamp-2">{sp.description}</p>
                         )}
                       </div>
 
-                      <div className="pt-2 border-t border-[#EDE7DC] flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-[#70675D]">
+                      <div className="pt-2 border-t border-line flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-muted">
                           {issueCount} {issueCount === 1 ? 'issue' : 'issues'}
                         </span>
                         {canManage && (
@@ -2563,7 +2563,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                             <button
                               type="button"
                               onClick={() => openEditSubProject(sp)}
-                              className="p-1.5 rounded-lg text-[#70675D] hover:text-[#C85A32] hover:bg-white transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg text-muted hover:text-accent hover:bg-white transition-colors cursor-pointer"
                               title={`Edit ${sp.name}`}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
@@ -2591,19 +2591,19 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
           {/* Status Override History */}
           {project.statusLogs && project.statusLogs.length > 0 && (
-            <div className="p-6 rounded-3xl bg-white border border-[#E8E2D5] space-y-3">
-              <h4 className="font-serif text-base font-bold text-[#231E1B] flex items-center gap-2">
-                <History className="w-4 h-4 text-[#C85A32]" />
+            <div className="p-6 rounded-3xl bg-white border border-line space-y-3">
+              <h4 className="font-display text-base font-bold text-ink flex items-center gap-2">
+                <History className="w-4 h-4 text-accent" />
                 Status Override Audit Trail
               </h4>
-              <div className="divide-y divide-[#F2ECE1]">
+              <div className="divide-y divide-line">
                 {project.statusLogs.map((log) => (
                   <div key={log.id} className="py-2.5 text-xs space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#231E1B]">
+                      <span className="font-semibold text-ink">
                         Changed to {log.toStatus} (from {log.fromStatus})
                       </span>
-                      <span className="text-[#8C8275]">
+                      <span className="text-muted">
                         {new Date(log.createdAt).toLocaleDateString('en-US', {
                           month: 'short',
                           day: 'numeric',
@@ -2612,8 +2612,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         })}
                       </span>
                     </div>
-                    <p className="text-[#554E44]">Reason: "{log.reason}"</p>
-                    <span className="text-[10px] text-[#70675D]">Overridden by {log.user.name}</span>
+                    <p className="text-muted">Reason: "{log.reason}"</p>
+                    <span className="text-[10px] text-muted">Overridden by {log.user.name}</span>
                   </div>
                 ))}
               </div>
@@ -2622,16 +2622,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
           {/* Change Log Entries */}
           {project.changeLogs && project.changeLogs.length > 0 && (
-            <div className="p-6 rounded-3xl bg-white border border-[#E8E2D5] space-y-3">
-              <h4 className="font-serif text-base font-bold text-[#231E1B]">Project Change Log</h4>
+            <div className="p-6 rounded-3xl bg-white border border-line space-y-3">
+              <h4 className="font-display text-base font-bold text-ink">Project Change Log</h4>
               <div className="space-y-2 text-xs">
                 {project.changeLogs.map((entry) => (
-                  <div key={entry.id} className="p-2.5 rounded-xl bg-[#FAF8F2] border border-[#EBE4D5]">
-                    <div className="flex items-center justify-between font-semibold text-[#231E1B]">
+                  <div key={entry.id} className="p-2.5 rounded-xl bg-[#FAF8F2] border border-line">
+                    <div className="flex items-center justify-between font-semibold text-ink">
                       <span>{entry.action}</span>
-                      <span className="text-[10px] text-[#8C8275]">{entry.changedBy}</span>
+                      <span className="text-[10px] text-muted">{entry.changedBy}</span>
                     </div>
-                    <p className="text-[#554E44] mt-0.5">{entry.details}</p>
+                    <p className="text-muted mt-0.5">{entry.details}</p>
                   </div>
                 ))}
               </div>
@@ -2644,7 +2644,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {activeTab === 'issues' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <h3 className="font-serif text-lg font-bold text-[#231E1B]">
+            <h3 className="font-display text-lg font-bold text-ink">
               Issues Log ({project.issues.length})
             </h3>
             <div className="flex items-center gap-2">
@@ -2652,7 +2652,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <select
                   value={issueSubProjectFilter}
                   onChange={(e) => setIssueSubProjectFilter(e.target.value)}
-                  className="px-3 py-2 rounded-full border border-[#DDD6C8] bg-white text-xs font-medium text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] min-h-[40px] cursor-pointer"
+                  className="px-3 py-2 rounded-full border border-line-strong bg-white text-xs font-medium text-ink focus:outline-hidden focus:border-accent min-h-[40px] cursor-pointer"
                 >
                   <option value="ALL">All Sub-Projects</option>
                   {subProjectsList.map((sp) => (
@@ -2668,7 +2668,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   setEditingIssueItem(null);
                   setShowNewIssueModal(true);
                 }}
-                className="px-3.5 py-2 rounded-full bg-[#C85A32] hover:bg-[#AD4722] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
+                className="px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Raise Issue
@@ -2676,7 +2676,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </div>
           </div>
 
-          <div className="text-xs text-[#70675D]">
+          <div className="text-xs text-muted">
             An issue is something that has already occurred. Critical issues trigger leadership alerts
             and force project status to Off Track.
           </div>
@@ -2692,24 +2692,24 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <div
                   key={issue.id}
                   id={`issue-card-${issue.id}`}
-                  className="p-4 rounded-2xl bg-white border border-[#EAE3D5] space-y-2 shadow-xs"
+                  className="p-4 rounded-2xl bg-white border border-line space-y-2 shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <SeverityBadge severity={issue.severity} />
                         <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${isClosed ? 'bg-gray-100 text-gray-600' : 'bg-[#FBECE6] text-[#C85A32]'
+                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${isClosed ? 'bg-gray-100 text-gray-600' : 'bg-accent-soft text-accent'
                             }`}
                         >
                           {issue.state}
                         </span>
                         {issue.subProject && (
-                          <span className="text-[11px] font-semibold text-[#C85A32] bg-[#FBF0EC] border border-[#F0D5C9] px-2.5 py-0.5 rounded-full">
+                          <span className="text-[11px] font-semibold text-accent bg-accent-soft border border-accent-border px-2.5 py-0.5 rounded-full">
                             {issue.subProject.name}
                           </span>
                         )}
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#554E44] bg-[#FAF8F4] border border-[#E8E2D5] px-2 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted bg-surface-subtle border border-line px-2 py-0.5 rounded-full">
                           {issue.assignee ? (
                             <>
                               <img
@@ -2723,12 +2723,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                               <span>{issue.assignee.name}</span>
                             </>
                           ) : (
-                            <span className="text-[#8F867A]">Unassigned</span>
+                            <span className="text-muted">Unassigned</span>
                           )}
                         </span>
                       </div>
-                      <h4 className="font-bold text-sm text-[#231E1B]">{issue.title}</h4>
-                      <p className="text-xs text-[#554E44]">{issue.detail}</p>
+                      <h4 className="font-bold text-sm text-ink">{issue.title}</h4>
+                      <p className="text-xs text-muted">{issue.detail}</p>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -2739,7 +2739,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                             setEditingIssueItem(issue);
                             setShowNewIssueModal(true);
                           }}
-                          className="p-2 rounded-full text-[#70675D] hover:text-[#C85A32] hover:bg-[#F5F1E8] active:scale-95 transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
+                          className="p-2 rounded-full text-muted hover:text-accent hover:bg-surface-subtle active:scale-95 transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
                           title="Edit issue"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -2754,7 +2754,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                 setReopenIssueId(issue.id);
                                 setShowReopenModal(true);
                               }}
-                              className="px-3 py-1.5 rounded-full bg-[#F5F1E8] hover:bg-[#EAE4D6] text-xs font-semibold text-[#231E1B] min-h-[38px] cursor-pointer"
+                              className="px-3 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink min-h-[38px] cursor-pointer"
                             >
                               Reopen
                             </button>
@@ -2764,7 +2764,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           return (
                             <button
                               onClick={() => handleCloseIssue(issue.id)}
-                              className="px-3 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-[#DCEBDD] text-xs font-semibold text-[#2D5A34] min-h-[38px] cursor-pointer"
+                              className="px-3 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-surface-hover text-xs font-semibold text-[#2D5A34] min-h-[38px] cursor-pointer"
                             >
                               Close Issue
                             </button>
@@ -2786,9 +2786,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
                   {/* Steps to Reproduce */}
                   {issue.stepsToReproduce && (
-                    <div className="bg-[#FAF7F0] border border-[#EAE4D6] rounded-xl p-3 text-xs space-y-1">
+                    <div className="bg-surface-subtle border border-line rounded-xl p-3 text-xs space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-[#8C6D58] uppercase text-[10px] tracking-wider">
+                        <span className="font-bold text-muted uppercase text-[10px] tracking-wider">
                           Steps to Reproduce
                         </span>
                         {issue.stepsToReproduce.length > 180 && (
@@ -2800,7 +2800,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                 [issue.id]: !prev[issue.id],
                               }))
                             }
-                            className="text-[11px] font-semibold text-[#C85A32] hover:underline flex items-center gap-1 cursor-pointer"
+                            className="text-[11px] font-semibold text-accent hover:underline flex items-center gap-1 cursor-pointer"
                           >
                             {expandedSteps[issue.id] ? (
                               <>
@@ -2817,7 +2817,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         )}
                       </div>
                       <p
-                        className={`font-mono text-[12px] text-[#443E38] whitespace-pre-wrap leading-relaxed ${!expandedSteps[issue.id] && issue.stepsToReproduce.length > 180
+                        className={`font-mono text-[12px] text-ink-secondary whitespace-pre-wrap leading-relaxed ${!expandedSteps[issue.id] && issue.stepsToReproduce.length > 180
                             ? 'line-clamp-3'
                             : ''
                           }`}
@@ -2830,7 +2830,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   {/* Proof / Evidence Attachments */}
                   {issue.attachments && issue.attachments.length > 0 && (
                     <div className="space-y-1.5 pt-1">
-                      <span className="font-bold text-[#8C6D58] uppercase text-[10px] tracking-wider block">
+                      <span className="font-bold text-muted uppercase text-[10px] tracking-wider block">
                         Proof / Evidence ({issue.attachments.length}):
                       </span>
                       <div className="flex flex-wrap gap-2">
@@ -2841,14 +2841,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                               key={att.id}
                               type="button"
                               onClick={() => setSelectedEvidence({ issueId: issue.id, attachment: att })}
-                              className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-[#E8E2D5] bg-[#FAF8F5] hover:bg-[#F2EDE2] hover:border-[#C85A32]/60 cursor-pointer transition-all text-xs"
+                              className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-line bg-surface-subtle hover:bg-surface-hover hover:border-accent/60 cursor-pointer transition-all text-xs"
                               title={`View or download ${att.fileName}`}
                             >
                               {isImg ? (
                                 <img
                                   src={apiUrl(`/api/issues/${issue.id}/attachments/${att.id}`)}
                                   alt={att.fileName}
-                                  className="w-7 h-7 rounded-md object-cover border border-[#DDD6C8] shrink-0"
+                                  className="w-7 h-7 rounded-md object-cover border border-line-strong shrink-0"
                                   onError={(e) => {
                                     (e.target as HTMLElement).style.display = 'none';
                                   }}
@@ -2858,13 +2858,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                               ) : att.fileName.endsWith('.xls') || att.fileName.endsWith('.xlsx') ? (
                                 <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
                               ) : (
-                                <Paperclip className="w-4 h-4 text-[#C85A32] shrink-0" />
+                                <Paperclip className="w-4 h-4 text-accent shrink-0" />
                               )}
                               <div className="text-left">
-                                <span className="font-medium text-[#231E1B] truncate max-w-[130px] block group-hover:text-[#C85A32]">
+                                <span className="font-medium text-ink truncate max-w-[130px] block group-hover:text-accent">
                                   {att.fileName}
                                 </span>
-                                <span className="text-[10px] text-[#8C8275]">
+                                <span className="text-[10px] text-muted">
                                   {(att.fileSize / 1024).toFixed(0)} KB &bull; Preview
                                 </span>
                               </div>
@@ -2876,12 +2876,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   )}
 
                   {issue.reopenComment && (
-                    <div className="text-xs text-[#8C6D58] bg-[#FAF6EE] p-2 rounded-lg">
+                    <div className="text-xs text-muted bg-surface-subtle p-2 rounded-lg">
                       <strong>Reopen Reason:</strong> {issue.reopenComment}
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between text-[11px] text-[#8C8275] pt-1 border-t border-[#F2ECE1]">
+                  <div className="flex items-center justify-between text-[11px] text-muted pt-1 border-t border-line">
                     <span>Raised by: {issue.raiser?.name || 'Team member'}</span>
                     <span>{new Date(issue.raisedAt).toLocaleDateString()}</span>
                   </div>
@@ -2896,20 +2896,20 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {activeTab === 'risks' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif text-lg font-bold text-[#231E1B]">
+            <h3 className="font-display text-lg font-bold text-ink">
               Risk Register ({project.risks.length})
             </h3>
             <button
               id="register-risk-btn"
               onClick={() => setShowNewRiskModal(true)}
-              className="px-3.5 py-2 rounded-full bg-[#C85A32] hover:bg-[#AD4722] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
+              className="px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
             >
               <Plus className="w-3.5 h-3.5" />
               Register Risk
             </button>
           </div>
 
-          <div className="text-xs text-[#70675D]">
+          <div className="text-xs text-muted">
             A risk is something that might happen. High risks trigger executive attention. Risks
             without review in over 30 days are flagged stale.
           </div>
@@ -2921,7 +2921,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <div
                   key={risk.id}
                   id={`risk-card-${risk.id}`}
-                  className="p-4 rounded-2xl bg-white border border-[#EAE3D5] space-y-2 shadow-xs"
+                  className="p-4 rounded-2xl bg-white border border-line space-y-2 shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
@@ -2938,8 +2938,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <h4 className="font-bold text-sm text-[#231E1B]">{risk.description}</h4>
-                      <p className="text-xs text-[#554E44]">
+                      <h4 className="font-bold text-sm text-ink">{risk.description}</h4>
+                      <p className="text-xs text-muted">
                         <strong>Mitigation:</strong> {risk.mitigation || 'No mitigation recorded yet.'}
                       </p>
                     </div>
@@ -2947,14 +2947,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     {!isClosed && (canManage || risk.ownerId === currentUser?.id) && (
                       <button
                         onClick={() => handleCloseRisk(risk.id)}
-                        className="px-3 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-[#DCEBDD] text-xs font-semibold text-[#2D5A34] min-h-[38px] cursor-pointer"
+                        className="px-3 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-surface-hover text-xs font-semibold text-[#2D5A34] min-h-[38px] cursor-pointer"
                       >
                         Close Risk
                       </button>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-[#8C8275] pt-1 border-t border-[#F2ECE1]">
+                  <div className="flex items-center justify-between text-[11px] text-muted pt-1 border-t border-line">
                     <span>Owner: {risk.owner?.name || project.owner?.name}</span>
                     <span>
                       Last reviewed: {new Date(risk.lastReviewedAt).toLocaleDateString()}
@@ -2971,14 +2971,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {activeTab === 'milestones' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif text-lg font-bold text-[#231E1B]">
+            <h3 className="font-display text-lg font-bold text-ink">
               Milestones ({project.milestones.length})
             </h3>
             {canManageMilestones && (
               <button
                 id="add-milestone-btn"
                 onClick={() => setShowNewMilestoneModal(true)}
-                className="px-3.5 py-2 rounded-full bg-[#C85A32] hover:bg-[#AD4722] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
+                className="px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Milestone
@@ -2992,23 +2992,23 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               return (
                 <div
                   key={m.id}
-                  className="p-4 rounded-2xl bg-white border border-[#EAE3D5] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                  className="p-4 rounded-2xl bg-white border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <MilestoneIcon className="w-4 h-4 text-[#C85A32]" />
-                      <h4 className="font-bold text-sm text-[#231E1B]">{m.title}</h4>
+                      <MilestoneIcon className="w-4 h-4 text-accent" />
+                      <h4 className="font-bold text-sm text-ink">{m.title}</h4>
                       {isAchieved ? (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF2EB] text-[#2D5A34]">
                           Achieved
                         </span>
                       ) : (
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#FAF6EE] text-[#70675D]">
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface-subtle text-muted">
                           Pending
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-[#70675D]">
+                    <div className="text-xs text-muted">
                       Baseline: {new Date(m.baselineDate).toLocaleDateString()} · Forecast:{' '}
                       {new Date(m.forecastDate).toLocaleDateString()}
                       {m.actualDate && (
@@ -3024,7 +3024,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           id={`revert-milestone-${m.id}`}
                           onClick={() => handleToggleMilestoneAchieved(m.id, false)}
                           disabled={updatingMilestoneId === m.id}
-                          className="px-3 py-1.5 rounded-xl border border-[#EAE3D5] hover:bg-[#FAF6EE] text-[#70675D] hover:text-[#231E1B] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 min-h-[36px]"
+                          className="px-3 py-1.5 rounded-xl border border-line hover:bg-surface-subtle text-muted hover:text-ink text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 min-h-[36px]"
                           title="Revert milestone status to pending"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
@@ -3098,34 +3098,34 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClick={() => setShowOverrideModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-serif text-lg font-bold text-[#231E1B]">Override Project Status</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Override Project Status</h4>
               <button
                 onClick={() => setShowOverrideModal(false)}
-                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-[#F5F1E8] min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-[#70675D]">
+            <p className="text-xs text-muted">
               Project Owner or CEO may override the calculated status. A formal justification reason is
               strictly required and recorded in the audit log.
             </p>
 
             <form onSubmit={handleStatusOverride} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Target Status
                 </label>
                 <select
                   value={overrideStatus}
                   onChange={(e) => setOverrideStatus(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                 >
                   <option value="ON_TRACK">On Track</option>
                   <option value="AT_RISK">At Risk</option>
@@ -3134,7 +3134,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Reason / Justification <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -3143,7 +3143,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="Explain why this status is being manually overridden..."
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm"
                 />
               </div>
 
@@ -3164,13 +3164,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowOverrideModal(false)}
-                    className="px-4 py-2 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer"
+                    className="px-4 py-2 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover min-h-[44px] cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95"
+                    className="px-5 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95"
                   >
                     Save Override
                   </button>
@@ -3188,15 +3188,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClick={() => setShowNewPhaseModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-serif text-lg font-bold text-[#231E1B]">Add New Phase</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Add New Phase</h4>
               <button
                 onClick={() => setShowNewPhaseModal(false)}
-                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-[#F5F1E8] min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3204,7 +3204,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
             <form onSubmit={handleCreatePhase} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Phase Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -3213,28 +3213,28 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={newPhaseName}
                   onChange={(e) => setNewPhaseName(e.target.value)}
                   placeholder="e.g. Phase 3: Final Acceptance"
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">Start Date</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">Start Date</label>
                   <input
                     required
                     type="date"
                     value={newPhaseStart}
                     onChange={(e) => setNewPhaseStart(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">End Date</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">End Date</label>
                   <input
                     required
                     type="date"
                     value={newPhaseEnd}
                     onChange={(e) => setNewPhaseEnd(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   />
                 </div>
               </div>
@@ -3243,14 +3243,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowNewPhaseModal(false)}
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover min-h-[44px] cursor-pointer flex-1 sm:flex-none"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{submitting ? 'Creating...' : 'Create Phase'}</span>
@@ -3268,15 +3268,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClick={() => setShowNewTaskModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-serif text-lg font-bold text-[#231E1B]">Add New Task</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Add New Task</h4>
               <button
                 onClick={() => setShowNewTaskModal(false)}
-                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-[#F5F1E8] min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3284,7 +3284,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
             <form onSubmit={handleCreateTask} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Title (1-120 chars) <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -3294,13 +3294,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={newTaskTitle}
                   onChange={(e) => setNewTaskTitle(e.target.value)}
                   placeholder="e.g. Calibrate safety sensors"
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     {canAssignOthers ? 'Assignees' : 'Assignee'}
                   </label>
                   {canAssignOthers ? (
@@ -3311,18 +3311,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       disabled={submitting}
                     />
                   ) : (
-                    <div className="w-full px-3 py-2.5 rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] text-sm text-[#231E1B] min-h-[44px] flex items-center justify-between gap-2">
+                    <div className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-surface-subtle text-sm text-ink min-h-[44px] flex items-center justify-between gap-2">
                       <span className="font-medium truncate">{currentUser?.name || 'Current User'}</span>
-                      <span className="text-[11px] font-semibold text-[#70675D] shrink-0">(Self-task)</span>
+                      <span className="text-[11px] font-semibold text-muted shrink-0">(Self-task)</span>
                     </div>
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">Priority</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">Priority</label>
                   <select
                     value={newTaskPriority}
                     onChange={(e) => setNewTaskPriority(e.target.value as any)}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   >
                     <option value="Normal">Normal</option>
                     <option value="High">High</option>
@@ -3333,7 +3333,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">Start Date</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">Start Date</label>
                   <input
                     required
                     type="date"
@@ -3353,11 +3353,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         }
                       }
                     }}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">End Date</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">End Date</label>
                   <input
                     required
                     type="date"
@@ -3378,7 +3378,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         }
                       }
                     }}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   />
                 </div>
               </div>
@@ -3391,7 +3391,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">Task Frequency</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">Task Frequency</label>
                   <select
                     value={newTaskFrequency}
                     onChange={(e) => {
@@ -3406,7 +3406,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         setNewTaskDailyHours('');
                       }
                     }}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   >
                     <option value="ONE_TIME">One-time</option>
                     <option value="DAILY">Daily (Per Day)</option>
@@ -3416,7 +3416,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
                 {newTaskFrequency === 'DAILY' ? (
                   <div>
-                    <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       Hours / Day <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -3435,12 +3435,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           setNewTaskPlannedHours(Math.min(999, Math.round(days * d)));
                         }
                       }}
-                      className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                      className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                     />
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       Planned Hours (0-999)
                     </label>
                     <input
@@ -3450,7 +3450,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       max={999}
                       value={newTaskPlannedHours}
                       onChange={(e) => setNewTaskPlannedHours(Number(e.target.value))}
-                      className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                      className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                     />
                   </div>
                 )}
@@ -3459,20 +3459,20 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               {newTaskFrequency === 'DAILY' && (
                 <div className="space-y-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       Total Planned Hours (Auto-calculated)
                     </label>
                     <input
                       type="number"
                       readOnly
                       value={newTaskPlannedHours}
-                      className="w-full p-2.5 rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] text-sm text-[#70675D] min-h-[44px] cursor-not-allowed"
+                      className="w-full p-2.5 rounded-xl border border-line-strong bg-surface-subtle text-sm text-muted min-h-[44px] cursor-not-allowed"
                     />
                   </div>
-                  <div className="px-3 py-2 rounded-xl bg-[#FAF8F4] border border-[#EBE4D5] text-xs text-[#554E44]">
+                  <div className="px-3 py-2 rounded-xl bg-surface-subtle border border-line text-xs text-muted">
                     {computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd)} day(s) &times;{' '}
                     {parseFloat(newTaskDailyHours || '0') || 0} hrs/day ={' '}
-                    <strong className="text-[#231E1B]">{newTaskPlannedHours} hrs total</strong>
+                    <strong className="text-ink">{newTaskPlannedHours} hrs total</strong>
                   </div>
                 </div>
               )}
@@ -3481,14 +3481,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowNewTaskModal(false)}
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover min-h-[44px] cursor-pointer flex-1 sm:flex-none"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{submitting ? 'Creating...' : 'Create Task'}</span>
@@ -3540,26 +3540,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClick={() => setShowReopenModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-serif text-lg font-bold text-[#231E1B]">Reopen Issue</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Reopen Issue</h4>
               <button
                 onClick={() => setShowReopenModal(false)}
-                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-[#F5F1E8] min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-[#70675D]">
+            <p className="text-xs text-muted">
               A non-empty comment explaining why this issue is being reopened is strictly required by
               the governance system.
             </p>
             <form onSubmit={handleReopenIssueSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Reopen Justification <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -3568,21 +3568,21 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={reopenComment}
                   onChange={(e) => setReopenComment(e.target.value)}
                   placeholder="State the reason the issue is recurring or unresolved..."
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm"
                 />
               </div>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowReopenModal(false)}
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover min-h-[44px] cursor-pointer flex-1 sm:flex-none"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{submitting ? 'Reopening...' : 'Reopen Issue'}</span>
@@ -3600,15 +3600,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClick={() => setShowNewRiskModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-serif text-lg font-bold text-[#231E1B]">Record Risk in Register</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Record Risk in Register</h4>
               <button
                 onClick={() => setShowNewRiskModal(false)}
-                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-[#F5F1E8] min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3616,7 +3616,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
             <form onSubmit={handleCreateRisk} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Risk Description <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -3625,15 +3625,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={newRiskDesc}
                   onChange={(e) => setNewRiskDesc(e.target.value)}
                   placeholder="e.g. Lead time for replacement motors may exceed 4 weeks"
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Severity</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Severity</label>
                 <select
                   value={newRiskSeverity}
                   onChange={(e) => setNewRiskSeverity(e.target.value as any)}
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                 >
                   <option value="Low">Low</option>
                   <option value="Medium">Medium</option>
@@ -3641,7 +3641,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Mitigation Plan
                 </label>
                 <textarea
@@ -3649,7 +3649,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={newRiskMitigation}
                   onChange={(e) => setNewRiskMitigation(e.target.value)}
                   placeholder="Defaults to: No mitigation recorded yet."
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm"
                 />
               </div>
 
@@ -3657,14 +3657,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowNewRiskModal(false)}
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover min-h-[44px] cursor-pointer flex-1 sm:flex-none"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{submitting ? 'Saving...' : 'Save Risk'}</span>
@@ -3682,27 +3682,27 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClick={() => setShowNewMilestoneModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-serif text-lg font-bold text-[#231E1B]">Add Project Milestone</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Add Project Milestone</h4>
               <button
                 onClick={() => setShowNewMilestoneModal(false)}
-                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-[#F5F1E8] min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-[#70675D]">
+            <p className="text-xs text-muted">
               Milestone date must fall within the project start (
               {new Date(project.startDate).toLocaleDateString()}) and end (
               {new Date(project.endDate).toLocaleDateString()}) dates.
             </p>
             <form onSubmit={handleCreateMilestone} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Milestone Title <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -3711,28 +3711,28 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={newMilestoneTitle}
                   onChange={(e) => setNewMilestoneTitle(e.target.value)}
                   placeholder="e.g. Factory Acceptance Test (FAT)"
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">Baseline Date</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">Baseline Date</label>
                   <input
                     required
                     type="date"
                     value={newMilestoneBaseline}
                     onChange={(e) => setNewMilestoneBaseline(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">Forecast Date</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">Forecast Date</label>
                   <input
                     required
                     type="date"
                     value={newMilestoneForecast}
                     onChange={(e) => setNewMilestoneForecast(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   />
                 </div>
               </div>
@@ -3742,14 +3742,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   type="button"
                   onClick={() => setShowNewMilestoneModal(false)}
                   disabled={submitting}
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] min-h-[44px] cursor-pointer flex-1 sm:flex-none disabled:opacity-50"
+                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover min-h-[44px] cursor-pointer flex-1 sm:flex-none disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#AD4722] min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{submitting ? 'Adding...' : 'Save Milestone'}</span>
@@ -3767,14 +3767,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClick={() => setShowAddMemberModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#EAE3D5] space-y-4 animate-in zoom-in-95 duration-150"
+            className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-line space-y-4 animate-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-2 border-b border-[#EAE3D5]">
-              <h3 className="font-serif text-lg font-bold text-[#231E1B]">Add Member to Project</h3>
+            <div className="flex items-center justify-between pb-2 border-b border-line">
+              <h3 className="font-display text-lg font-bold text-ink">Add Member to Project</h3>
               <button
                 onClick={() => setShowAddMemberModal(false)}
-                className="p-1 text-[#8C8275] hover:text-[#231E1B] rounded-lg cursor-pointer"
+                className="p-1 text-muted hover:text-ink rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3789,16 +3789,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Select Team Member <span className="text-red-500">*</span>
                 </label>
                 {candidatesLoading ? (
-                  <div className="p-2.5 rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] text-xs text-[#70675D] flex items-center gap-2">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C85A32]" />
+                  <div className="p-2.5 rounded-xl border border-line-strong bg-surface-subtle text-xs text-muted flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
                     <span>Loading eligible users...</span>
                   </div>
                 ) : memberCandidates.length === 0 ? (
-                  <div className="p-3 rounded-xl border border-dashed border-[#DDD6C8] bg-[#FAF8F4] text-xs text-[#70675D]">
+                  <div className="p-3 rounded-xl border border-dashed border-line-strong bg-surface-subtle text-xs text-muted">
                     All active organization users are already in this project
                   </div>
                 ) : (
@@ -3806,7 +3806,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     required
                     value={newMemberUserId}
                     onChange={(e) => setNewMemberUserId(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-xs sm:text-sm bg-white"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-xs sm:text-sm bg-white"
                   >
                     <option value="">-- Choose User --</option>
                     {memberCandidates.map((u) => (
@@ -3819,13 +3819,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Project Role
                 </label>
                 <select
                   value={newMemberRole}
                   onChange={(e) => setNewMemberRole(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-xs sm:text-sm bg-white"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-xs sm:text-sm bg-white"
                 >
                   <option value="Member">Member</option>
                   <option value="Lead">Lead</option>
@@ -3838,14 +3838,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddMemberModal(false)}
-                  className="px-4 py-2 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] cursor-pointer"
+                  className="px-4 py-2 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={memberSubmitting || !newMemberUserId || memberCandidates.length === 0}
-                  className="px-5 py-2 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#993F1C] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
+                  className="px-5 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
                 >
                   {memberSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{memberSubmitting ? 'Adding...' : 'Add Member'}</span>
@@ -3863,19 +3863,19 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClick={() => !transferSubmitting && setShowTransferOwnershipModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#EAE3D5] space-y-4 animate-in zoom-in-95 duration-150"
+            className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-line space-y-4 animate-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-2 border-b border-[#EAE3D5]">
+            <div className="flex items-center justify-between pb-2 border-b border-line">
               <div>
-                <h3 className="font-serif text-lg font-bold text-[#231E1B]">Transfer Project Ownership</h3>
-                <p className="text-xs text-[#70675D] mt-0.5">{project.name}</p>
+                <h3 className="font-display text-lg font-bold text-ink">Transfer Project Ownership</h3>
+                <p className="text-xs text-muted mt-0.5">{project.name}</p>
               </div>
               <button
                 type="button"
                 disabled={transferSubmitting}
                 onClick={() => setShowTransferOwnershipModal(false)}
-                className="p-1 text-[#8C8275] hover:text-[#231E1B] rounded-lg cursor-pointer disabled:opacity-50"
+                className="p-1 text-muted hover:text-ink rounded-lg cursor-pointer disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3890,11 +3890,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   New Project Owner <span className="text-red-500">*</span>
                 </label>
                 {eligibleTransferMembers.length === 0 ? (
-                  <div className="p-3 rounded-xl border border-dashed border-[#DDD6C8] bg-[#FAF8F4] text-xs text-[#70675D]">
+                  <div className="p-3 rounded-xl border border-dashed border-line-strong bg-surface-subtle text-xs text-muted">
                     Add at least one active project member before transferring ownership
                   </div>
                 ) : (
@@ -3902,7 +3902,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     required
                     value={transferNewOwnerId}
                     onChange={(e) => setTransferNewOwnerId(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-xs sm:text-sm bg-white"
+                    className="w-full p-2.5 rounded-xl border border-line-strong text-xs sm:text-sm bg-white"
                   >
                     <option value="">-- Choose Project Member --</option>
                     {eligibleTransferMembers.map((m: any) => {
@@ -3919,7 +3919,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 )}
               </div>
 
-              <p className="text-xs text-[#70675D] bg-[#FAF7F0] p-3 rounded-xl border border-[#EAE3D5] leading-relaxed">
+              <p className="text-xs text-muted bg-surface-subtle p-3 rounded-xl border border-line leading-relaxed">
                 Ownership will transfer immediately to the selected member. The current owner will remain a project member.
               </p>
 
@@ -3928,14 +3928,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   type="button"
                   disabled={transferSubmitting}
                   onClick={() => setShowTransferOwnershipModal(false)}
-                  className="px-4 py-2 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={transferSubmitting || !transferNewOwnerId || eligibleTransferMembers.length === 0}
-                  className="px-5 py-2 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#993F1C] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
+                  className="px-5 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
                 >
                   {transferSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{transferSubmitting ? 'Transferring...' : 'Transfer Ownership'}</span>
@@ -3949,15 +3949,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {/* Delete Sub-Project Confirmation Modal */}
       {deleteSubProjectTarget && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-[#DDD6C8] shadow-xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#EDE7DC]">
+          <div className="bg-white rounded-3xl border border-line-strong shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full bg-[#FEE2E2] text-[#991B1B] flex items-center justify-center">
                   <Trash2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#231E1B]">Delete Sub-Project</h3>
-                  <p className="text-xs text-[#70675D] mt-0.5">{deleteSubProjectTarget.name}</p>
+                  <h3 className="text-sm font-bold text-ink">Delete Sub-Project</h3>
+                  <p className="text-xs text-muted mt-0.5">{deleteSubProjectTarget.name}</p>
                 </div>
               </div>
               <button
@@ -3967,13 +3967,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   setDeleteSubProjectTarget(null);
                   setDeleteSubProjectError(null);
                 }}
-                className="text-[#70675D] hover:text-[#231E1B] text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="text-muted hover:text-ink text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-[#70675D] leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed">
               Deleting this sub-project will not delete its issues. Existing issues will be preserved without a sub-project tag.
             </p>
 
@@ -3984,7 +3984,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EDE7DC]">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
               <button
                 type="button"
                 disabled={deleteSubProjectSubmitting}
@@ -3992,7 +3992,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   setDeleteSubProjectTarget(null);
                   setDeleteSubProjectError(null);
                 }}
-                className="px-3 py-2 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70675F] hover:bg-[#FAF8F4] cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 rounded-xl border border-line-strong text-xs font-semibold text-[#70675F] hover:bg-surface-subtle cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>

@@ -6,9 +6,9 @@ export const StatusBadge: React.FC<{
   isOverridden?: boolean;
   size?: 'sm' | 'md';
 }> = ({ status, isOverridden, size = 'md' }) => {
-  let bg = 'bg-[#F3F0E6] text-[#554F47] border-[#DDD6C8]';
+  let bg = 'bg-[#F3F0E6] text-muted border-line-strong';
   let label = status;
-  let dotColor = 'bg-[#8C8275]';
+  let dotColor = 'bg-muted';
 
   if (status === 'ON_TRACK') {
     bg = 'bg-[#EBF2EB] text-[#2D5A34] border-[#C4D9C5]';
@@ -75,11 +75,11 @@ export const SeverityBadge: React.FC<{ severity: IssueSeverity | RiskSeverity | 
 };
 
 export const TaskStateBadge: React.FC<{ state: string }> = ({ state }) => {
-  let style = 'bg-[#EFECE4] text-[#60584F]';
+  let style = 'bg-surface-hover text-[#60584F]';
   if (state === 'Completed') {
     style = 'bg-[#EBF2EB] text-[#2D5A34]';
   } else if (state === 'In progress') {
-    style = 'bg-[#F6EADB] text-[#A64E24] font-medium';
+    style = 'bg-accent-soft text-[#A64E24] font-medium';
   } else if (state === 'Blocked') {
     style = 'bg-[#FEE2E2] text-[#991B1B] font-medium';
   }

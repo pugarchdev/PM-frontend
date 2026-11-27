@@ -205,17 +205,17 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
       case 'Sent back':
         return 'bg-[#FFF8E6] text-[#B45309] border-[#FDE68A]';
       default:
-        return 'bg-[#F2EDE2] text-[#70685F] border-[#DDD6C8]';
+        return 'bg-surface-hover text-muted border-line-strong';
     }
   };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#E8E2D5]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-line">
         <div>
-          <h3 className="font-serif font-bold text-sm sm:text-base text-[#231E1B]">Governance &amp; Approval Requests</h3>
-          <p className="text-xs text-[#70685F]">
+          <h3 className="font-display font-bold text-sm sm:text-base text-ink">Governance &amp; Approval Requests</h3>
+          <p className="text-xs text-muted">
             Formal change control for Budget adjustments, Milestones, and Project Scope
           </p>
         </div>
@@ -223,7 +223,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
         <button
           id="btn-submit-approval"
           onClick={handleOpenNewModal}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#C85A32] hover:bg-[#A63C1E] active:scale-95 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-transform cursor-pointer min-h-[44px]"
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-transform cursor-pointer min-h-[44px]"
         >
           <Plus className="w-4 h-4" />
           Submit Request
@@ -232,12 +232,12 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
 
       {/* Approvals List */}
       {loading ? (
-        <div className="py-20 text-center text-xs text-[#70685F]">Loading approval requests...</div>
+        <div className="py-20 text-center text-xs text-muted">Loading approval requests...</div>
       ) : approvals.length === 0 ? (
-        <div className="py-16 text-center space-y-2 bg-white rounded-2xl border border-[#E8E2D5] p-6">
-          <FileCheck className="w-10 h-10 text-[#DDD6C8] mx-auto" />
-          <p className="font-serif text-sm font-bold text-[#231E1B]">No approval requests logged</p>
-          <p className="text-xs text-[#70685F] max-w-sm mx-auto">
+        <div className="py-16 text-center space-y-2 bg-white rounded-2xl border border-line p-6">
+          <FileCheck className="w-10 h-10 text-line-strong mx-auto" />
+          <p className="font-display text-sm font-bold text-ink">No approval requests logged</p>
+          <p className="text-xs text-muted max-w-sm mx-auto">
             Submit a request when requiring additional budget contingency, shifting a baselined milestone, or expanding scope.
           </p>
         </div>
@@ -256,11 +256,11 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
             return (
               <div
                 key={req.id}
-                className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E8E2D5] shadow-2xs space-y-3"
+                className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EAE3D5] text-[#5A524A]">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-surface-hover text-muted">
                       {req.type}
                     </span>
                     <span
@@ -271,30 +271,30 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                       {req.state}
                     </span>
                     {req.version > 1 && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F5F1E8] text-[#70685F]">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-subtle text-muted">
                         Revision v{req.version}
                       </span>
                     )}
                   </div>
 
-                  <span className="text-[10px] sm:text-[11px] text-[#9B9287]">
+                  <span className="text-[10px] sm:text-[11px] text-muted">
                     Submitted {new Date(req.requestedAt).toLocaleDateString()} by {req.requester?.name}
                   </span>
                 </div>
 
                 <div>
-                  <h4 className="font-serif font-bold text-xs sm:text-sm text-[#231E1B]">{req.summary}</h4>
-                  <p className="text-xs text-[#554E44] mt-1 leading-relaxed">{req.detail}</p>
+                  <h4 className="font-display font-bold text-xs sm:text-sm text-ink">{req.summary}</h4>
+                  <p className="text-xs text-muted mt-1 leading-relaxed">{req.detail}</p>
                 </div>
 
                 {req.impact && (
-                  <div className="text-[11px] text-[#70685F] bg-[#FBF9F4] p-2.5 rounded-xl border border-[#EDE7DC]">
+                  <div className="text-[11px] text-muted bg-canvas p-2.5 rounded-xl border border-line">
                     <strong>Routing / Business Impact:</strong> {req.impact}
                   </div>
                 )}
 
                 {req.decisionNote && (
-                  <div className="text-[11px] bg-[#F5F1E8] p-2.5 rounded-xl border border-[#E0D9CB] text-[#3A342E]">
+                  <div className="text-[11px] bg-surface-subtle p-2.5 rounded-xl border border-line text-[#3A342E]">
                     <strong>Reviewer Note:</strong> {req.decisionNote}
                     {req.decidedAt && (
                       <span className="text-[#8C8377] ml-2">
@@ -304,10 +304,10 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-[#F0EBE0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <div className="text-[11px] text-[#70685F] flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5 text-[#C85A32]" />
-                    Designated Approver: <strong className="text-[#231E1B]">{req.approver?.name || 'Executive'}</strong>
+                <div className="pt-2 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="text-[11px] text-muted flex items-center gap-1.5">
+                    <UserCheck className="w-3.5 h-3.5 text-accent" />
+                    Designated Approver: <strong className="text-ink">{req.approver?.name || 'Executive'}</strong>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -336,7 +336,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                             setDecisionAction('SEND_BACK');
                             setDecisionNote('');
                           }}
-                          className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-[#DDD6C8] hover:bg-[#EDE7DC] active:scale-95 text-[#70685F] text-xs font-semibold transition-all cursor-pointer min-h-[40px] text-center"
+                          className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-line-strong hover:bg-surface-hover active:scale-95 text-muted text-xs font-semibold transition-all cursor-pointer min-h-[40px] text-center"
                         >
                           Send Back
                         </button>
@@ -363,19 +363,19 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
       {/* New Request Modal / Bottom Sheet */}
       {showNewModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#EAE3D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#231E1B]">Submit Approval Request</h3>
-              <p className="text-xs text-[#70685F]">
+              <h3 className="font-display font-bold text-base sm:text-lg text-ink">Submit Approval Request</h3>
+              <p className="text-xs text-muted">
                 Requests are routed according to governance thresholds and self-approval prevention rules.
               </p>
             </div>
 
             <form onSubmit={handleSubmitNew} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Request Type *</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Request Type *</label>
                 <div className={`grid gap-2 ${availableRequestTypes.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
                   {availableRequestTypes.map((t) => (
                     <button
@@ -384,8 +384,8 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                       onClick={() => setRequestType(t)}
                       className={`py-2.5 rounded-xl text-xs font-semibold border transition-all active:scale-95 cursor-pointer min-h-[44px] ${
                         requestType === t
-                          ? 'bg-[#C85A32] text-white border-[#C85A32] shadow-xs'
-                          : 'bg-[#FAF7F2] text-[#554E44] border-[#DDD6C8] hover:bg-[#F5F1E8]'
+                          ? 'bg-accent text-white border-accent shadow-xs'
+                          : 'bg-surface-subtle text-muted border-line-strong hover:bg-surface-subtle'
                       }`}
                     >
                       {t}
@@ -396,7 +396,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
 
               {!isEmployee && requestType === 'Budget' && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Requested Amount ({CURRENCY_SYMBOL}) *
                   </label>
                   <input
@@ -406,26 +406,26 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                     value={requestedAmount}
                     onChange={(e) => setRequestedAmount(e.target.value)}
                     placeholder="e.g. 5000"
-                    className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                    className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                   />
-                  <p className="text-[10px] sm:text-[11px] text-[#70685F] mt-1">
+                  <p className="text-[10px] sm:text-[11px] text-muted mt-1">
                     Budget increases exceeding contingency or over {formatCurrency(50000, { maximumFractionDigits: 0, minimumFractionDigits: 0 })} route strictly to the CEO.
                   </p>
                 </div>
               )}
 
               {requestType === 'Timeline' && (
-                <div className="p-3 bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl flex items-start gap-2.5">
+                <div className="p-3 bg-surface-subtle border border-line-strong rounded-xl flex items-start gap-2.5">
                   <input
                     type="checkbox"
                     id="chk-baselined"
                     checked={movesBaselinedMilestone}
                     onChange={(e) => setMovesBaselinedMilestone(e.target.checked)}
-                    className="mt-0.5 rounded-sm text-[#C85A32] w-4 h-4"
+                    className="mt-0.5 rounded-sm text-accent w-4 h-4"
                   />
-                  <label htmlFor="chk-baselined" className="text-xs text-[#231E1B] leading-snug cursor-pointer">
+                  <label htmlFor="chk-baselined" className="text-xs text-ink leading-snug cursor-pointer">
                     <strong>Moves a baselined milestone</strong>
-                    <div className="text-[10px] sm:text-[11px] text-[#70685F]">
+                    <div className="text-[10px] sm:text-[11px] text-muted">
                       Timeline changes affecting baselined milestones escalate to Client and CEO.
                     </div>
                   </label>
@@ -433,37 +433,37 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Summary *</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Summary *</label>
                 <input
                   type="text"
                   required
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
                   placeholder="e.g. Additional soil testing contingency draw"
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Detailed Justification *</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Detailed Justification *</label>
                 <textarea
                   required
                   rows={3}
                   value={detail}
                   onChange={(e) => setDetail(e.target.value)}
                   placeholder="Explain why this change is necessary and what alternatives were evaluated..."
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Impact Description</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Impact Description</label>
                 <input
                   type="text"
                   value={impact}
                   onChange={(e) => setImpact(e.target.value)}
                   placeholder="e.g. Shifts Phase 2 handover by 1 week"
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                 />
               </div>
 
@@ -471,14 +471,14 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line-strong text-xs font-semibold text-muted hover:bg-surface-hover active:scale-95 transition-all cursor-pointer min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C85A32] text-white text-xs font-semibold hover:bg-[#A63C1E] active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand-hover active:scale-95 transition-all shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {submitting ? 'Submitting...' : 'Submit Request'}
@@ -492,14 +492,14 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
       {/* Decision Modal / Bottom Sheet */}
       {decidingRequest && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#E8E2D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#231E1B]">
+              <h3 className="font-display font-bold text-base sm:text-lg text-ink">
                 {decisionAction === 'APPROVE' ? 'Approve Request' : 'Send Back for Revision'}
               </h3>
-              <p className="text-xs text-[#70685F]">
+              <p className="text-xs text-muted">
                 {decisionAction === 'APPROVE'
                   ? 'Approving will commit changes to project budget or schedule.'
                   : 'Sending back allows the requester to revise and resubmit.'}
@@ -508,7 +508,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
 
             <form onSubmit={handleDecide} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Decision Note / Instructions
                 </label>
                 <textarea
@@ -520,7 +520,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                       ? 'Approved'
                       : 'Specify revisions or questions for the requester...'
                   }
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent"
                 />
               </div>
 
@@ -528,7 +528,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                 <button
                   type="button"
                   onClick={() => setDecidingRequest(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line-strong text-xs font-semibold text-muted hover:bg-surface-hover active:scale-95 transition-all cursor-pointer min-h-[44px]"
                 >
                   Cancel
                 </button>
@@ -556,46 +556,46 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
       {/* Revision Modal / Bottom Sheet */}
       {revisingRequest && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-[#E8E2D5] space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-            <div className="w-12 h-1.5 bg-[#DDD6C8] rounded-full mx-auto sm:hidden" />
+          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#231E1B]">Revise &amp; Resubmit Request</h3>
-              <p className="text-xs text-[#70685F]">
+              <h3 className="font-display font-bold text-base sm:text-lg text-ink">Revise &amp; Resubmit Request</h3>
+              <p className="text-xs text-muted">
                 Submit revision v{revisingRequest.version + 1} addressing reviewer feedback: &ldquo;{revisingRequest.decisionNote}&rdquo;
               </p>
             </div>
 
             <form onSubmit={handleResubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Summary *</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Summary *</label>
                 <input
                   type="text"
                   required
                   value={revisedSummary}
                   onChange={(e) => setRevisedSummary(e.target.value)}
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Revised Details *</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Revised Details *</label>
                 <textarea
                   required
                   rows={3}
                   value={revisedDetail}
                   onChange={(e) => setRevisedDetail(e.target.value)}
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#231E1B] mb-1">Impact</label>
+                <label className="block text-xs font-semibold text-ink mb-1">Impact</label>
                 <input
                   type="text"
                   value={revisedImpact}
                   onChange={(e) => setRevisedImpact(e.target.value)}
-                  className="w-full bg-[#FAF7F2] border border-[#DDD6C8] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#231E1B] focus:ring-1 focus:ring-[#C85A32] min-h-[44px]"
+                  className="w-full bg-surface-subtle border border-line-strong rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:ring-1 focus:ring-accent min-h-[44px]"
                 />
               </div>
 
@@ -603,7 +603,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
                 <button
                   type="button"
                   onClick={() => setRevisingRequest(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70685F] hover:bg-[#EDE7DC] active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line-strong text-xs font-semibold text-muted hover:bg-surface-hover active:scale-95 transition-all cursor-pointer min-h-[44px]"
                 >
                   Cancel
                 </button>

@@ -62,11 +62,11 @@ export const ProfileView: React.FC = () => {
   const getRoleBadgeStyle = (role?: string) => {
     switch (role) {
       case 'CEO':
-        return 'bg-[#FBE8E2] text-[#A63C1E] border border-[#F3CEC1] font-semibold';
+        return 'bg-accent-soft text-brand-hover border border-accent-border font-semibold';
       case 'CTO':
         return 'bg-[#EBF2EB] text-[#2D5A34] border border-[#C6DEC7] font-semibold';
       default:
-        return 'bg-[#EFECE4] text-[#554E45] border border-[#DDD6C8]';
+        return 'bg-surface-hover text-[#554E45] border border-line-strong';
     }
   };
 
@@ -221,18 +221,18 @@ export const ProfileView: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       {/* Header & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E8E2D5]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="p-2 rounded-xl bg-white border border-[#DDD6C8] text-[#70685F] hover:text-[#231E1B] transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-white border border-line-strong text-muted hover:text-ink transition-colors cursor-pointer"
             title="Back to Dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="font-serif text-2xl font-bold text-[#231E1B]">Account Profile</h1>
-            <p className="text-xs text-[#70685F]">View and manage your identity credentials and workspace access</p>
+            <h1 className="font-display text-2xl font-bold text-ink">Account Profile</h1>
+            <p className="text-xs text-muted">View and manage your identity credentials and workspace access</p>
           </div>
         </div>
 
@@ -243,7 +243,7 @@ export const ProfileView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleStartEditing}
-                className="px-4 py-2 rounded-xl bg-[#C85A32] hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 Edit Profile
@@ -254,7 +254,7 @@ export const ProfileView: React.FC = () => {
                   await logout();
                   navigate('/login');
                 }}
-                className="px-4 py-2 rounded-xl bg-[#FBE8E2] hover:bg-[#F7D6CC] text-[#8C3A27] text-xs font-semibold flex items-center gap-1.5 border border-[#F3CEC1] transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-accent-soft hover:bg-[#F7D6CC] text-[#8C3A27] text-xs font-semibold flex items-center gap-1.5 border border-accent-border transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign Out
@@ -266,7 +266,7 @@ export const ProfileView: React.FC = () => {
                 type="button"
                 onClick={handleCancel}
                 disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-white hover:bg-[#FAF7F0] text-[#70685F] text-xs font-semibold flex items-center gap-1.5 border border-[#DDD6C8] transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-white hover:bg-surface-subtle text-muted text-xs font-semibold flex items-center gap-1.5 border border-line-strong transition-colors cursor-pointer disabled:opacity-50"
               >
                 <X className="w-3.5 h-3.5" />
                 Cancel
@@ -275,7 +275,7 @@ export const ProfileView: React.FC = () => {
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-[#C85A32] hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? (
                   <>
@@ -300,14 +300,14 @@ export const ProfileView: React.FC = () => {
           className={`p-4 rounded-2xl flex items-center justify-between text-xs font-medium transition-all ${
             feedback.type === 'success'
               ? 'bg-[#EAF5EA] border border-[#C2E4C3] text-[#1D5E25]'
-              : 'bg-[#FDF0ED] border border-[#F6C6BA] text-[#A63C1E]'
+              : 'bg-[#FDF0ED] border border-[#F6C6BA] text-brand-hover'
           }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === 'success' ? (
               <CheckCircle2 className="w-4 h-4 shrink-0 text-[#2D5A34]" />
             ) : (
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#C85A32]" />
+              <AlertCircle className="w-4 h-4 shrink-0 text-accent" />
             )}
             <span>{feedback.message}</span>
           </div>
@@ -322,10 +322,10 @@ export const ProfileView: React.FC = () => {
       )}
 
       {/* Main Identity Banner Card */}
-      <div className="bg-white rounded-3xl border border-[#E8E2D5] shadow-xs p-6 sm:p-8 space-y-6">
+      <div className="bg-white rounded-3xl border border-line shadow-xs p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5">
           {/* Visual Initials Avatar (Read-only, no upload) */}
-          <div className="w-20 h-20 rounded-2xl bg-[#F5EFEB] border-2 border-[#E8E2D5] flex items-center justify-center text-2xl font-serif font-bold text-[#8C3A27] shrink-0 shadow-xs">
+          <div className="w-20 h-20 rounded-2xl bg-[#F5EFEB] border-2 border-line flex items-center justify-center text-2xl font-display font-bold text-[#8C3A27] shrink-0 shadow-xs">
             {currentUser?.name
               ? currentUser.name
                   .split(' ')
@@ -339,7 +339,7 @@ export const ProfileView: React.FC = () => {
 
           <div className="space-y-1.5 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-[#231E1B]">{currentUser?.name}</h2>
+              <h2 className="text-xl font-bold text-ink">{currentUser?.name}</h2>
               <span
                 className={`text-xs px-2.5 py-0.5 rounded-full ${getRoleBadgeStyle(currentUser?.role)}`}
               >
@@ -350,7 +350,7 @@ export const ProfileView: React.FC = () => {
                 Active Account
               </span>
             </div>
-            <p className="text-xs text-[#70685F]">
+            <p className="text-xs text-muted">
               {currentUser?.department || 'Operations Team'} &bull; PugArch Cloud Enterprise
             </p>
           </div>
@@ -359,32 +359,32 @@ export const ProfileView: React.FC = () => {
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* SECTION A: PERSONAL INFORMATION */}
-        <div className="bg-white rounded-3xl border border-[#E8E2D5] shadow-xs p-6 sm:p-8 space-y-5">
-          <div className="pb-3 border-b border-[#EDE7DC]">
-            <h2 className="text-base font-bold text-[#231E1B] flex items-center gap-2">
-              <UserIcon className="w-4 h-4 text-[#C85A32]" />
+        <div className="bg-white rounded-3xl border border-line shadow-xs p-6 sm:p-8 space-y-5">
+          <div className="pb-3 border-b border-line">
+            <h2 className="text-base font-bold text-ink flex items-center gap-2">
+              <UserIcon className="w-4 h-4 text-accent" />
               Personal Information
             </h2>
-            <p className="text-xs text-[#70685F] mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Your personal identity and contact details within the organization
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Full Name (Editable) */}
-            <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#EDE7DC] space-y-2">
+            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-semibold text-[#8F867A] uppercase tracking-wider flex items-center gap-1.5">
-                  <UserIcon className="w-3.5 h-3.5 text-[#C85A32]" />
-                  Full Name {isEditing && <span className="text-[#C85A32]">*</span>}
+                <label className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <UserIcon className="w-3.5 h-3.5 text-accent" />
+                  Full Name {isEditing && <span className="text-accent">*</span>}
                 </label>
-                <span className="text-[10px] font-medium text-[#70685F] bg-white px-2 py-0.5 rounded-md border border-[#E0D9CB]">
+                <span className="text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
                   {isEditing ? 'Editing' : 'Editable'}
                 </span>
               </div>
 
               {!isEditing ? (
-                <div className="text-sm font-bold text-[#231E1B] pt-0.5">{currentUser?.name}</div>
+                <div className="text-sm font-bold text-ink pt-0.5">{currentUser?.name}</div>
               ) : (
                 <div className="space-y-1">
                   <input
@@ -395,10 +395,10 @@ export const ProfileView: React.FC = () => {
                       if (nameError) validateName(e.target.value);
                     }}
                     placeholder="Enter your full name"
-                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-[#231E1B] placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
+                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-ink placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
                       nameError
                         ? 'border-red-400 focus:ring-red-400'
-                        : 'border-[#DDD6C8] focus:border-[#C85A32] focus:ring-[#C85A32]'
+                        : 'border-line-strong focus:border-accent focus:ring-accent'
                     }`}
                     autoFocus
                   />
@@ -413,21 +413,21 @@ export const ProfileView: React.FC = () => {
             </div>
 
             {/* Email Address (Editable) */}
-            <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#EDE7DC] space-y-2">
+            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-semibold text-[#8F867A] uppercase tracking-wider flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#C85A32]" />
-                  Email Address {isEditing && <span className="text-[#C85A32]">*</span>}
+                <label className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-accent" />
+                  Email Address {isEditing && <span className="text-accent">*</span>}
                 </label>
-                <span className="text-[10px] font-medium text-[#70685F] bg-white px-2 py-0.5 rounded-md border border-[#E0D9CB]">
+                <span className="text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
                   {isEditing ? 'Editing' : 'Editable'}
                 </span>
               </div>
 
               {!isEditing ? (
                 <>
-                  <div className="text-sm font-bold text-[#231E1B] pt-0.5">{currentUser?.email}</div>
-                  <p className="text-[11px] text-[#70685F] pt-0.5">
+                  <div className="text-sm font-bold text-ink pt-0.5">{currentUser?.email}</div>
+                  <p className="text-[11px] text-muted pt-0.5">
                     Primary login credential and project notification address.
                   </p>
                 </>
@@ -441,10 +441,10 @@ export const ProfileView: React.FC = () => {
                       if (emailError) validateEmail(e.target.value);
                     }}
                     placeholder="Enter email address"
-                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-[#231E1B] placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
+                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-ink placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
                       emailError
                         ? 'border-red-400 focus:ring-red-400'
-                        : 'border-[#DDD6C8] focus:border-[#C85A32] focus:ring-[#C85A32]'
+                        : 'border-line-strong focus:border-accent focus:ring-accent'
                     }`}
                   />
                   {emailError && (
@@ -458,23 +458,23 @@ export const ProfileView: React.FC = () => {
             </div>
 
             {/* Mobile Phone (Editable) */}
-            <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#EDE7DC] space-y-2">
+            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-semibold text-[#8F867A] uppercase tracking-wider flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#C85A32]" />
+                <label className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-accent" />
                   Mobile Phone
                 </label>
-                <span className="text-[10px] font-medium text-[#70685F] bg-white px-2 py-0.5 rounded-md border border-[#E0D9CB]">
+                <span className="text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
                   {isEditing ? 'Editing' : 'Editable'}
                 </span>
               </div>
 
               {!isEditing ? (
                 <>
-                  <div className="text-sm font-bold text-[#231E1B] pt-0.5">
+                  <div className="text-sm font-bold text-ink pt-0.5">
                     {currentUser?.phone || 'Not registered'}
                   </div>
-                  <p className="text-[11px] text-[#70685F] pt-0.5">
+                  <p className="text-[11px] text-muted pt-0.5">
                     Used for SMS alerts, two-factor verification, and recovery.
                   </p>
                 </>
@@ -488,10 +488,10 @@ export const ProfileView: React.FC = () => {
                       if (phoneError) validatePhone(e.target.value);
                     }}
                     placeholder="e.g. +442079460991"
-                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-[#231E1B] placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
+                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-ink placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
                       phoneError
                         ? 'border-red-400 focus:ring-red-400'
-                        : 'border-[#DDD6C8] focus:border-[#C85A32] focus:ring-[#C85A32]'
+                        : 'border-line-strong focus:border-accent focus:ring-accent'
                     }`}
                   />
                   {phoneError && (
@@ -505,18 +505,18 @@ export const ProfileView: React.FC = () => {
             </div>
 
             {/* Department (Editable for CEO, Read-only for others) */}
-            <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#EDE7DC] space-y-2">
+            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[#8F867A] uppercase tracking-wider flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-[#C85A32]" />
+                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-accent" />
                   Department
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#70685F] bg-white px-2 py-0.5 rounded-md border border-[#E0D9CB]">
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
                   {isCEO ? (
                     isEditing ? 'Editing' : 'Executive Control'
                   ) : (
                     <>
-                      <Lock className="w-2.5 h-2.5 text-[#8F867A]" />
+                      <Lock className="w-2.5 h-2.5 text-muted" />
                       Read-Only
                     </>
                   )}
@@ -525,10 +525,10 @@ export const ProfileView: React.FC = () => {
 
               {!isEditing || !isCEO ? (
                 <>
-                  <div className="text-sm font-bold text-[#231E1B]">
+                  <div className="text-sm font-bold text-ink">
                     {currentUser?.department || 'Operations Team'}
                   </div>
-                  <p className="text-[11px] text-[#70685F] pt-0.5">
+                  <p className="text-[11px] text-muted pt-0.5">
                     {isCEO
                       ? 'Executive department designation.'
                       : 'Assigned by Executive Management / HR.'}
@@ -541,9 +541,9 @@ export const ProfileView: React.FC = () => {
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     placeholder="Enter department name"
-                    className="w-full px-3 py-2 text-sm rounded-xl bg-white border border-[#DDD6C8] text-[#231E1B] placeholder-[#9E9589] focus:outline-hidden focus:border-[#C85A32] focus:ring-1 focus:ring-[#C85A32] transition-colors"
+                    className="w-full px-3 py-2 text-sm rounded-xl bg-white border border-line-strong text-ink placeholder-[#9E9589] focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                   />
-                  <p className="text-[11px] text-[#70685F]">
+                  <p className="text-[11px] text-muted">
                     CEO authority permitted to update organizational designation.
                   </p>
                 </div>
@@ -553,27 +553,27 @@ export const ProfileView: React.FC = () => {
         </div>
 
         {/* SECTION B: ACCOUNT INFORMATION (All Read-only) */}
-        <div className="bg-white rounded-3xl border border-[#E8E2D5] shadow-xs p-6 sm:p-8 space-y-5">
-          <div className="pb-3 border-b border-[#EDE7DC]">
-            <h2 className="text-base font-bold text-[#231E1B] flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#C85A32]" />
+        <div className="bg-white rounded-3xl border border-line shadow-xs p-6 sm:p-8 space-y-5">
+          <div className="pb-3 border-b border-line">
+            <h2 className="text-base font-bold text-ink flex items-center gap-2">
+              <Shield className="w-4 h-4 text-accent" />
               Account Information
             </h2>
-            <p className="text-xs text-[#70685F] mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               System access credentials, privileges, and account timestamp logs
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* User Role */}
-            <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#EDE7DC] space-y-2">
+            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[#8F867A] uppercase tracking-wider flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-[#C85A32]" />
+                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-accent" />
                   System Role
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#70685F] bg-white px-2 py-0.5 rounded-md border border-[#E0D9CB]">
-                  <Lock className="w-2.5 h-2.5 text-[#8F867A]" />
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
+                  <Lock className="w-2.5 h-2.5 text-muted" />
                   Read-Only
                 </span>
               </div>
@@ -584,65 +584,65 @@ export const ProfileView: React.FC = () => {
                   {currentUser?.role}
                 </span>
               </div>
-              <p className="text-[11px] text-[#70685F]">
+              <p className="text-[11px] text-muted">
                 Determines workspace permissions. Role changes are restricted to executive management.
               </p>
             </div>
 
             {/* Account Creation Date */}
-            <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#EDE7DC] space-y-2">
+            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[#8F867A] uppercase tracking-wider flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#C85A32]" />
+                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-accent" />
                   Account Created
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#70685F] bg-white px-2 py-0.5 rounded-md border border-[#E0D9CB]">
-                  <Lock className="w-2.5 h-2.5 text-[#8F867A]" />
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
+                  <Lock className="w-2.5 h-2.5 text-muted" />
                   Read-Only
                 </span>
               </div>
-              <div className="text-sm font-bold text-[#231E1B]">
+              <div className="text-sm font-bold text-ink">
                 {formatDate(currentUser?.createdAt)}
               </div>
-              <p className="text-[11px] text-[#70685F]">
+              <p className="text-[11px] text-muted">
                 Timestamp when your account profile was initially provisioned.
               </p>
             </div>
 
             {/* Last Updated */}
-            <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#EDE7DC] space-y-2">
+            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[#8F867A] uppercase tracking-wider flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#C85A32]" />
+                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-accent" />
                   Last Updated
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#70685F] bg-white px-2 py-0.5 rounded-md border border-[#E0D9CB]">
-                  <Lock className="w-2.5 h-2.5 text-[#8F867A]" />
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
+                  <Lock className="w-2.5 h-2.5 text-muted" />
                   Read-Only
                 </span>
               </div>
-              <div className="text-sm font-bold text-[#231E1B]">
+              <div className="text-sm font-bold text-ink">
                 {formatDateTime(currentUser?.updatedAt || currentUser?.createdAt)}
               </div>
-              <p className="text-[11px] text-[#70685F]">
+              <p className="text-[11px] text-muted">
                 Last recorded database modification to your profile attributes.
               </p>
             </div>
 
             {/* Session Security */}
-            <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#EDE7DC] space-y-2">
+            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[#8F867A] uppercase tracking-wider flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-[#C85A32]" />
+                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-accent" />
                   Security Session
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#70685F] bg-white px-2 py-0.5 rounded-md border border-[#E0D9CB]">
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
                   <CheckCircle2 className="w-2.5 h-2.5 text-[#137333]" />
                   Secure
                 </span>
               </div>
-              <div className="text-sm font-bold text-[#231E1B]">Cryptographic HTTP-Only</div>
-              <p className="text-[11px] text-[#70685F]">
+              <div className="text-sm font-bold text-ink">Cryptographic HTTP-Only</div>
+              <p className="text-[11px] text-muted">
                 Protected with SameSite cookie policy &amp; salted scrypt hashing.
               </p>
             </div>
@@ -650,10 +650,10 @@ export const ProfileView: React.FC = () => {
         </div>
 
         {/* Governance & Policy Advisory */}
-        <div className="p-4 rounded-2xl bg-[#F5F1E8] border border-[#E0D9CB] flex items-start gap-3 text-xs text-[#70685F]">
+        <div className="p-4 rounded-2xl bg-surface-subtle border border-line flex items-start gap-3 text-xs text-muted">
           <Info className="w-5 h-5 text-[#8C3A27] shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <div className="font-semibold text-[#231E1B]">Enterprise Security &amp; Policy Control</div>
+            <div className="font-semibold text-ink">Enterprise Security &amp; Policy Control</div>
             <p className="leading-relaxed">
               Profile changes are logged and synchronized in real-time across project memberships and workspace directories. Sensitive identity credentials (work email, mobile phone, system role) are governed by executive management policies to preserve institutional audit trails.
             </p>
@@ -662,8 +662,8 @@ export const ProfileView: React.FC = () => {
 
         {/* Bottom Floating/Fixed Save Bar when in Edit Mode */}
         {isEditing && (
-          <div className="p-4 rounded-2xl bg-white border border-[#E8E2D5] shadow-xs flex items-center justify-between">
-            <div className="text-xs text-[#70685F]">
+          <div className="p-4 rounded-2xl bg-white border border-line shadow-xs flex items-center justify-between">
+            <div className="text-xs text-muted">
               Unsaved changes will be discarded if you navigate away or click Cancel.
             </div>
             <div className="flex items-center gap-2">
@@ -671,7 +671,7 @@ export const ProfileView: React.FC = () => {
                 type="button"
                 onClick={handleCancel}
                 disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-white hover:bg-[#FAF7F0] text-[#70685F] text-xs font-semibold flex items-center gap-1.5 border border-[#DDD6C8] transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-white hover:bg-surface-subtle text-muted text-xs font-semibold flex items-center gap-1.5 border border-line-strong transition-colors cursor-pointer disabled:opacity-50"
               >
                 <X className="w-3.5 h-3.5" />
                 Cancel
@@ -679,7 +679,7 @@ export const ProfileView: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-[#C85A32] hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? (
                   <>

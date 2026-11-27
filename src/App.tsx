@@ -50,14 +50,14 @@ const tabToPath: Record<NavTab, string> = {
 // ─── Loading Screen ──────────────────────────────────────────────────────────
 function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-[#FBF9F4] flex flex-col items-center justify-center space-y-4">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center space-y-4">
       <img
         src={pugLogo}
         alt="PugArch"
         className="h-16 w-auto object-contain animate-pulse"
         style={{ mixBlendMode: 'multiply' }}
       />
-      <p className="font-serif text-sm font-semibold text-[#5A524A] tracking-wide">
+      <p className="font-display text-sm font-semibold text-muted tracking-wide">
         Loading PugArch Projects...
       </p>
     </div>
@@ -277,7 +277,7 @@ function AuthenticatedLayout() {
   };
 
   return (
-    <div className="h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible bg-[#FBF9F4] text-[#231E1B] flex flex-col antialiased selection:bg-[#FBECE6] selection:text-[#C85A32]">
+    <div className="h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible bg-canvas text-ink flex flex-col antialiased selection:bg-accent-soft selection:text-accent">
       {/* Fixed Top Brand & Auth Bar */}
       <TopNav
         onOpenNotifications={() => setIsNotificationsOpen(true)}
