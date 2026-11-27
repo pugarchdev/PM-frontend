@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext.tsx';
-import { Project } from '../types.ts';
+import { Project, SubProjectType } from '../types.ts';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { CEOPortfolioView } from './CEOPortfolioView.tsx';
 import { PermissionGate } from '../components/PermissionGate.tsx';
@@ -86,6 +86,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
   const [logoUploading, setLogoUploading] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const [createSubProjects, setCreateSubProjects] = useState<Array<{ name: string; type: SubProjectType }>>([]);
   const [formData, setFormData] = useState({
     name: '',
     goal: '',
@@ -109,6 +110,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
   const closeCreateModal = () => {
     setShowCreateModal(false);
     setCreateError(null);
+    setCreateSubProjects([]);
     resetCreateLogoState();
   };
 
@@ -133,6 +135,20 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmittingRef.current || createLoading) return;
+
+    const cleanedSubProjects = createSubProjects
+      .map((sp) => ({ name: sp.name.trim(), type: sp.type }))
+      .filter((sp) => sp.name.length > 0);
+    const seenSubNames = new Set<string>();
+    for (const sp of cleanedSubProjects) {
+      const lower = sp.name.toLowerCase();
+      if (seenSubNames.has(lower)) {
+        setCreateError(`Duplicate sub-project name "${sp.name}". Please use unique names.`);
+        return;
+      }
+      seenSubNames.add(lower);
+    }
+
     isSubmittingRef.current = true;
     setCreateLoading(true);
     setCreateError(null);
@@ -152,6 +168,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
           : {}),
         ...(isCEO && formData.ownerId ? { ownerId: formData.ownerId } : {}),
         logoUrl: logoUrl || null,
+        ...(cleanedSubProjects.length > 0 ? { subProjects: cleanedSubProjects } : {}),
       };
 
       const res = await apiFetch('/api/projects', {
@@ -811,6 +828,79 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                   </div>
                 </div>
               )}
+
+              {/* Sub-Projects / Modules (Optional) */}
+              <div className="space-y-2.5 pt-2 border-t border-[#F2ECE1]">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs sm:text-sm font-semibold text-[#231E1B]">
+                      Sub-Projects / Modules <span className="text-[#8F867A] font-normal">(Optional)</span>
+                    </label>
+                    <p className="text-[11px] text-[#70675D]">
+                      Add apps, dashboards, or services to categorize project issues.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={createSubProjects.length >= 20}
+                    onClick={() =>
+                      setCreateSubProjects((prev) => [...prev, { name: '', type: 'APP' }])
+                    }
+                    className="px-3 py-1.5 rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] hover:border-[#C85A32] hover:text-[#C85A32] text-xs font-semibold text-[#231E1B] flex items-center gap-1 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Sub-Project
+                  </button>
+                </div>
+
+                {createSubProjects.length > 0 && (
+                  <div className="space-y-2">
+                    {createSubProjects.map((sp, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          maxLength={100}
+                          value={sp.name}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setCreateSubProjects((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, name: val } : item))
+                            );
+                          }}
+                          placeholder="e.g., Customer App or Admin Dashboard"
+                          className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#DDD6C8] text-xs sm:text-sm text-[#231E1B] placeholder-[#8F867A] focus:outline-hidden focus:border-[#C85A32]"
+                        />
+                        <select
+                          value={sp.type}
+                          onChange={(e) => {
+                            const val = e.target.value as SubProjectType;
+                            setCreateSubProjects((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, type: val } : item))
+                            );
+                          }}
+                          className="px-2.5 py-2 rounded-xl bg-white border border-[#DDD6C8] text-xs sm:text-sm text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] cursor-pointer"
+                        >
+                          <option value="APP">App</option>
+                          <option value="DASHBOARD">Dashboard</option>
+                          <option value="WEB">Web</option>
+                          <option value="API">API</option>
+                          <option value="OTHER">Other</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCreateSubProjects((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="p-2 rounded-xl text-[#70675D] hover:text-[#991B1B] hover:bg-[#FEE2E2] transition-colors cursor-pointer shrink-0"
+                          title="Remove sub-project"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               {/* Form Actions */}
               <div className="flex justify-end gap-2.5 pt-4 border-t border-[#F2ECE1] pb-2">

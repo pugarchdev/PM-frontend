@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Check, CheckCheck, X, ExternalLink, MessageSquare, AlertCircle, FileCheck, DollarSign, Trash2 } from 'lucide-react';
+import { Bell, Check, CheckCheck, X, ExternalLink, MessageSquare, AlertCircle, FileCheck, DollarSign, Trash2, UserCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { getSocket } from '../lib/socket.ts';
 import { apiFetch } from '../lib/api.ts';
@@ -174,6 +174,9 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
     }
     if (type.includes('budget')) {
       return <DollarSign className="w-4 h-4 text-[#B45309]" />;
+    }
+    if (type.includes('ownership') || type.includes('project')) {
+      return <UserCheck className="w-4 h-4 text-[#C85A32]" />;
     }
     return <Bell className="w-4 h-4 text-[#70685F]" />;
   };

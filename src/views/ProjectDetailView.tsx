@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch, apiUrl } from '../lib/api.ts';
-import { useUsersListQuery, invalidateProjectQueries, useProjectDetailQuery } from '../lib/queries.ts';
+import { useUsersListQuery, invalidateProjectQueries, useProjectDetailQuery, useProjectSubProjectsQuery, useProjectMemberCandidatesQuery, queryKeys } from '../lib/queries.ts';
 import { queryClient } from '../lib/queryClient.ts';
-import { Project, Phase, Task, Issue, Risk, Milestone, QualityCheck, IssueAttachment } from '../types.ts';
+import { Project, Phase, Task, Issue, Risk, Milestone, QualityCheck, IssueAttachment, SubProject, SubProjectType } from '../types.ts';
 import { StatusBadge, PriorityBadge, SeverityBadge, TaskStateBadge } from '../components/StatusBadge.tsx';
 import { RaiseIssueModal } from '../components/RaiseIssueModal.tsx';
 import { IssueEvidenceViewer } from '../components/IssueEvidenceViewer.tsx';
@@ -77,7 +77,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   initialTab = 'phases',
   onBack,
 }) => {
-  const { currentUser, isCEO, isCTO, isProjectOwner, isEmployee, isUnrestricted, autoAddToProjects, canAccessBudget } = useAuth();
+  const { currentUser, isCEO, isCTO, isProjectOwner, isEmployee, isUnrestricted, isExecutive, autoAddToProjects, canAccessBudget, hasPermission } = useAuth();
   const { data: usersList = [] } = useUsersListQuery(currentUser?.id);
 
   const {
@@ -94,13 +94,54 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [logoActionError, setLogoActionError] = useState<string | null>(null);
   const detailLogoInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Sub-Projects Management State
+  const { data: subProjectsData = [] } = useProjectSubProjectsQuery(projectId, currentUser?.id);
+  const subProjectsList: SubProject[] = subProjectsData.length > 0 ? subProjectsData : (project?.subProjects || []);
+  const [showSubProjectForm, setShowSubProjectForm] = useState(false);
+  const [editingSubProject, setEditingSubProject] = useState<SubProject | null>(null);
+  const [spName, setSpName] = useState('');
+  const [spType, setSpType] = useState<SubProjectType>('APP');
+  const [spDescription, setSpDescription] = useState('');
+  const [spSubmitting, setSpSubmitting] = useState(false);
+  const [spError, setSpError] = useState<string | null>(null);
+  const [deleteSubProjectTarget, setDeleteSubProjectTarget] = useState<SubProject | null>(null);
+  const [deleteSubProjectSubmitting, setDeleteSubProjectSubmitting] = useState(false);
+  const [deleteSubProjectError, setDeleteSubProjectError] = useState<string | null>(null);
+  const [issueSubProjectFilter, setIssueSubProjectFilter] = useState<string>('ALL');
+  const [editingIssueItem, setEditingIssueItem] = useState<Issue | null>(null);
+
   // Membership Management State
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
   const [newMemberUserId, setNewMemberUserId] = useState('');
   const [newMemberRole, setNewMemberRole] = useState('Member');
   const [memberSubmitting, setMemberSubmitting] = useState(false);
+  const [addMemberError, setAddMemberError] = useState<string | null>(null);
   const [editingMemberRoleId, setEditingMemberRoleId] = useState<string | null>(null);
   const [updatingMemberRoleId, setUpdatingMemberRoleId] = useState<string | null>(null);
+
+  // Ownership Transfer Modal State
+  const [showTransferOwnershipModal, setShowTransferOwnershipModal] = useState(false);
+  const [transferNewOwnerId, setTransferNewOwnerId] = useState('');
+  const [transferSubmitting, setTransferSubmitting] = useState(false);
+  const [transferError, setTransferError] = useState<string | null>(null);
+
+  const canAddMembersEarly = Boolean(
+    isCEO ||
+      isUnrestricted ||
+      isCTO ||
+      isExecutive ||
+      (currentUser?.roleDefinition?.rank ?? 99) <= 2 ||
+      (project?.ownerId && currentUser?.id && project.ownerId === currentUser.id) ||
+      (hasPermission('add_project_member') &&
+        Boolean(
+          project?.ownerId === currentUser?.id ||
+            project?.memberships?.some((m: any) => (m.userId || m.user?.id) === currentUser?.id)
+        ))
+  );
+  const { data: memberCandidates = [], isLoading: candidatesLoading } = useProjectMemberCandidatesQuery(
+    projectId,
+    showAddMemberModal && canAddMembersEarly
+  );
 
   const projectMembers = React.useMemo(() => {
     if (!project) return [];
@@ -321,24 +362,72 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     e.preventDefault();
     if (!newMemberUserId) return;
     setMemberSubmitting(true);
+    setAddMemberError(null);
     try {
       const res = await apiFetch(`/api/projects/${projectId}/members`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: newMemberUserId, role: newMemberRole }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to add member');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAddMemberError(data.error || 'Failed to add member');
+        return;
+      }
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectDetail(currentUser?.id, projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectMemberCandidates(projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectAssignableMembers(currentUser?.id, projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectMembers(currentUser?.id, projectId) }),
+      ]);
 
       showToast('success', 'Project member added successfully');
       setShowAddMemberModal(false);
       setNewMemberUserId('');
       setNewMemberRole('Member');
+      setAddMemberError(null);
       fetchProject(false, { members: true });
     } catch (err: any) {
-      showToast('error', err.message);
+      setAddMemberError(err?.message || 'Failed to add member');
     } finally {
       setMemberSubmitting(false);
+    }
+  };
+
+  const handleTransferOwnership = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!transferNewOwnerId) return;
+    setTransferSubmitting(true);
+    setTransferError(null);
+    try {
+      const res = await apiFetch(`/api/projects/${projectId}/transfer-ownership`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newOwnerId: transferNewOwnerId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setTransferError(data.error || 'Failed to transfer project ownership');
+        return;
+      }
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectDetail(currentUser?.id, projectId) }),
+        queryClient.invalidateQueries({ queryKey: ['projects', currentUser?.id] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectMemberCandidates(projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectAssignableMembers(currentUser?.id, projectId) }),
+      ]);
+
+      showToast('success', 'Project ownership transferred successfully');
+      setShowTransferOwnershipModal(false);
+      setTransferNewOwnerId('');
+      setTransferError(null);
+      fetchProject(false);
+    } catch (err: any) {
+      setTransferError(err?.message || 'Failed to transfer project ownership');
+    } finally {
+      setTransferSubmitting(false);
     }
   };
 
@@ -416,6 +505,89 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       showToast('error', msg);
     } finally {
       setLogoSaving(false);
+    }
+  };
+
+  const openAddSubProject = () => {
+    setEditingSubProject(null);
+    setSpName('');
+    setSpType('APP');
+    setSpDescription('');
+    setSpError(null);
+    setShowSubProjectForm(true);
+  };
+
+  const openEditSubProject = (sp: SubProject) => {
+    setEditingSubProject(sp);
+    setSpName(sp.name);
+    setSpType((sp.type as SubProjectType) || 'APP');
+    setSpDescription(sp.description || '');
+    setSpError(null);
+    setShowSubProjectForm(true);
+  };
+
+  const handleSaveSubProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!spName.trim()) {
+      setSpError('Sub-project name is required.');
+      return;
+    }
+    setSpSubmitting(true);
+    setSpError(null);
+    try {
+      const url = editingSubProject
+        ? `/api/projects/${projectId}/sub-projects/${editingSubProject.id}`
+        : `/api/projects/${projectId}/sub-projects`;
+      const method = editingSubProject ? 'PATCH' : 'POST';
+      const res = await apiFetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: spName.trim(),
+          type: spType,
+          description: spDescription.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSpError(data.error || 'Failed to save sub-project');
+        return;
+      }
+      setShowSubProjectForm(false);
+      setEditingSubProject(null);
+      setSpName('');
+      setSpDescription('');
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId, { subProjects: true });
+      fetchProject(false);
+      showToast('success', editingSubProject ? 'Sub-project updated' : 'Sub-project added');
+    } catch (err: any) {
+      setSpError(err?.message || 'Failed to save sub-project');
+    } finally {
+      setSpSubmitting(false);
+    }
+  };
+
+  const handleConfirmDeleteSubProject = async () => {
+    if (!deleteSubProjectTarget) return;
+    setDeleteSubProjectSubmitting(true);
+    setDeleteSubProjectError(null);
+    try {
+      const res = await apiFetch(`/api/projects/${projectId}/sub-projects/${deleteSubProjectTarget.id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteSubProjectError(data.error || 'Failed to delete sub-project');
+        return;
+      }
+      setDeleteSubProjectTarget(null);
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId, { subProjects: true, issues: true });
+      fetchProject(false);
+      showToast('success', 'Sub-project deleted');
+    } catch (err: any) {
+      setDeleteSubProjectError(err?.message || 'Failed to delete sub-project');
+    } finally {
+      setDeleteSubProjectSubmitting(false);
     }
   };
 
@@ -1388,7 +1560,25 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const canManageMilestones = canManage;
   // Any authenticated project member can create tasks (Employee, ProjectOwner, CTO, CEO)
   const isProjectMember = project.memberships?.some((m) => m.user.id === currentUser?.id) ?? false;
+  const isCurrentUserMember = Boolean(
+    project.ownerId === currentUser?.id ||
+      project.memberships?.some((m: any) => (m.userId || m.user?.id) === currentUser?.id)
+  );
+  const canAddMembers = Boolean(
+    canManage ||
+      isUnrestricted ||
+      isExecutive ||
+      (hasPermission('add_project_member') && isCurrentUserMember)
+  );
+  const canTransferOwnership = Boolean(
+    project.ownerId === currentUser?.id || isUnrestricted || isExecutive
+  );
   const canCreateTask = canManage || isProjectMember;
+
+  const eligibleTransferMembers = (project.memberships || []).filter((m: any) => {
+    const mUserId = m.userId || m.user?.id;
+    return mUserId && mUserId !== project.ownerId && !m.user?.deletedAt;
+  });
 
   return (
     <div className="space-y-6 pb-24">
@@ -2045,11 +2235,27 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <p className="text-sm font-medium text-[#231E1B]">{project.sponsor}</p>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#FAF7F0] space-y-1">
-                <span className="text-[#8C8275] uppercase font-bold text-[10px]">Project Owner</span>
-                <p className="text-sm font-medium text-[#231E1B]">
-                  {project.owner?.name} ({project.owner?.email})
-                </p>
+              <div className="p-3 rounded-xl bg-[#FAF7F0] flex items-center justify-between gap-3 flex-wrap">
+                <div className="space-y-1 min-w-0">
+                  <span className="text-[#8C8275] uppercase font-bold text-[10px]">Project Owner</span>
+                  <p className="text-sm font-medium text-[#231E1B] truncate">
+                    {project.owner?.name} ({project.owner?.email})
+                  </p>
+                </div>
+                {canTransferOwnership && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTransferError(null);
+                      setTransferNewOwnerId('');
+                      setShowTransferOwnershipModal(true);
+                    }}
+                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#FBF0EC] hover:bg-[#C85A32] text-[#C85A32] hover:text-white border border-[#F0D5C9] hover:border-[#C85A32] transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0 active:scale-95"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Transfer Ownership</span>
+                  </button>
+                )}
               </div>
 
               <div className="p-3 rounded-xl bg-[#FAF7F0] space-y-1">
@@ -2080,9 +2286,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
                   {projectMembers.filter((m) => !m.isIntern).length} Staff
                 </span>
-                {canManage && (
+                {canAddMembers && (
                   <button
-                    onClick={() => setShowAddMemberModal(true)}
+                    onClick={() => {
+                      setAddMemberError(null);
+                      setNewMemberUserId('');
+                      setShowAddMemberModal(true);
+                    }}
                     className="px-3 py-1 rounded-full text-xs font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Member
@@ -2200,6 +2410,185 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             )}
           </div>
 
+          {/* Sub-Projects / Modules */}
+          <div className="p-6 rounded-3xl bg-white border border-[#E8E2D5] space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 className="font-serif text-lg font-bold text-[#231E1B] flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-[#C85A32]" />
+                  Sub-Projects / Modules ({subProjectsList.length})
+                </h3>
+                <p className="text-xs text-[#70675D] mt-0.5">
+                  Apps, dashboards, or services within this project for structured issue tracking.
+                </p>
+              </div>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={openAddSubProject}
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-[#C85A32] hover:bg-[#993F1C] flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-2xs"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Sub-Project
+                </button>
+              )}
+            </div>
+
+            {showSubProjectForm && canManage && (
+              <form
+                onSubmit={handleSaveSubProject}
+                className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E8E2D5] space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-[#231E1B]">
+                    {editingSubProject ? 'Edit Sub-Project' : 'New Sub-Project'}
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSubProjectForm(false);
+                      setEditingSubProject(null);
+                      setSpError(null);
+                    }}
+                    className="text-xs text-[#70675D] hover:text-[#231E1B] cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {spError && (
+                  <div className="p-2.5 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{spError}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={spName}
+                    onChange={(e) => setSpName(e.target.value)}
+                    placeholder="Sub-project name (e.g., Mobile App)"
+                    className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32]"
+                  />
+                  <select
+                    value={spType}
+                    onChange={(e) => setSpType(e.target.value as SubProjectType)}
+                    className="px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] cursor-pointer"
+                  >
+                    <option value="APP">App</option>
+                    <option value="DASHBOARD">Dashboard</option>
+                    <option value="WEB">Web</option>
+                    <option value="API">API</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+
+                <input
+                  type="text"
+                  maxLength={300}
+                  value={spDescription}
+                  onChange={(e) => setSpDescription(e.target.value)}
+                  placeholder="Optional short description..."
+                  className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-white text-xs text-[#231E1B] focus:outline-hidden focus:border-[#C85A32]"
+                />
+
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={spSubmitting}
+                    onClick={() => {
+                      setShowSubProjectForm(false);
+                      setEditingSubProject(null);
+                      setSpError(null);
+                    }}
+                    className="px-3 py-1.5 rounded-xl border border-[#DDD6C8] bg-white text-xs font-semibold text-[#70675D] hover:bg-[#F5F1E8] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={spSubmitting}
+                    className="px-4 py-1.5 rounded-xl bg-[#C85A32] hover:bg-[#993F1C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  >
+                    {spSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {spSubmitting ? 'Saving...' : editingSubProject ? 'Save Changes' : 'Create Sub-Project'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {subProjectsList.length === 0 ? (
+              <p className="text-xs text-[#70675D] italic bg-[#FAF8F3] p-4 rounded-2xl border border-dashed border-[#DDD6C8] text-center">
+                No sub-projects added yet — add apps or dashboards to tag issues precisely
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {subProjectsList.map((sp) => {
+                  const typeLabel =
+                    sp.type === 'APP'
+                      ? 'App'
+                      : sp.type === 'DASHBOARD'
+                      ? 'Dashboard'
+                      : sp.type === 'WEB'
+                      ? 'Web'
+                      : sp.type === 'API'
+                      ? 'API'
+                      : 'Other';
+                  const issueCount = sp._count?.issues ?? 0;
+                  return (
+                    <div
+                      key={sp.id}
+                      className="p-3.5 rounded-2xl bg-[#FAF8F3] border border-[#EBE4D5] flex flex-col justify-between gap-2.5 shadow-2xs"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-xs font-bold text-[#231E1B] truncate">{sp.name}</span>
+                          <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FBF0EC] text-[#C85A32] border border-[#F0D5C9]">
+                            {typeLabel}
+                          </span>
+                        </div>
+                        {sp.description && (
+                          <p className="text-[11px] text-[#70675D] line-clamp-2">{sp.description}</p>
+                        )}
+                      </div>
+
+                      <div className="pt-2 border-t border-[#EDE7DC] flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-[#70675D]">
+                          {issueCount} {issueCount === 1 ? 'issue' : 'issues'}
+                        </span>
+                        {canManage && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditSubProject(sp)}
+                              className="p-1.5 rounded-lg text-[#70675D] hover:text-[#C85A32] hover:bg-white transition-colors cursor-pointer"
+                              title={`Edit ${sp.name}`}
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteSubProjectError(null);
+                                setDeleteSubProjectTarget(sp);
+                              }}
+                              className="p-1.5 rounded-lg text-[#991B1B] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                              title={`Delete ${sp.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {/* Status Override History */}
           {project.statusLogs && project.statusLogs.length > 0 && (
             <div className="p-6 rounded-3xl bg-white border border-[#E8E2D5] space-y-3">
@@ -2254,18 +2643,37 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {/* TAB 3: ISSUES */}
       {activeTab === 'issues' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="font-serif text-lg font-bold text-[#231E1B]">
               Issues Log ({project.issues.length})
             </h3>
-            <button
-              id="raise-issue-btn"
-              onClick={() => setShowNewIssueModal(true)}
-              className="px-3.5 py-2 rounded-full bg-[#C85A32] hover:bg-[#AD4722] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Raise Issue
-            </button>
+            <div className="flex items-center gap-2">
+              {subProjectsList.length > 0 && (
+                <select
+                  value={issueSubProjectFilter}
+                  onChange={(e) => setIssueSubProjectFilter(e.target.value)}
+                  className="px-3 py-2 rounded-full border border-[#DDD6C8] bg-white text-xs font-medium text-[#231E1B] focus:outline-hidden focus:border-[#C85A32] min-h-[40px] cursor-pointer"
+                >
+                  <option value="ALL">All Sub-Projects</option>
+                  {subProjectsList.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name} ({sp.type})
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                id="raise-issue-btn"
+                onClick={() => {
+                  setEditingIssueItem(null);
+                  setShowNewIssueModal(true);
+                }}
+                className="px-3.5 py-2 rounded-full bg-[#C85A32] hover:bg-[#AD4722] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Raise Issue
+              </button>
+            </div>
           </div>
 
           <div className="text-xs text-[#70675D]">
@@ -2274,7 +2682,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           </div>
 
           <div className="space-y-3">
-            {project.issues.map((issue) => {
+            {project.issues
+              .filter((issue) =>
+                issueSubProjectFilter === 'ALL' ? true : issue.subProjectId === issueSubProjectFilter
+              )
+              .map((issue) => {
               const isClosed = issue.state === 'Closed';
               return (
                 <div
@@ -2284,7 +2696,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <SeverityBadge severity={issue.severity} />
                         <span
                           className={`text-xs font-medium px-2 py-0.5 rounded-full ${isClosed ? 'bg-gray-100 text-gray-600' : 'bg-[#FBECE6] text-[#C85A32]'
@@ -2292,12 +2704,47 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         >
                           {issue.state}
                         </span>
+                        {issue.subProject && (
+                          <span className="text-[11px] font-semibold text-[#C85A32] bg-[#FBF0EC] border border-[#F0D5C9] px-2.5 py-0.5 rounded-full">
+                            {issue.subProject.name}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#554E44] bg-[#FAF8F4] border border-[#E8E2D5] px-2 py-0.5 rounded-full">
+                          {issue.assignee ? (
+                            <>
+                              <img
+                                src={
+                                  issue.assignee.avatarUrl ||
+                                  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(issue.assignee.name)}`
+                                }
+                                alt={issue.assignee.name}
+                                className="w-3.5 h-3.5 rounded-full"
+                              />
+                              <span>{issue.assignee.name}</span>
+                            </>
+                          ) : (
+                            <span className="text-[#8F867A]">Unassigned</span>
+                          )}
+                        </span>
                       </div>
                       <h4 className="font-bold text-sm text-[#231E1B]">{issue.title}</h4>
                       <p className="text-xs text-[#554E44]">{issue.detail}</p>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {(canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingIssueItem(issue);
+                            setShowNewIssueModal(true);
+                          }}
+                          className="p-2 rounded-full text-[#70675D] hover:text-[#C85A32] hover:bg-[#F5F1E8] active:scale-95 transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
+                          title="Edit issue"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {(() => {
                         const canManageIssue = canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id;
                         if (isClosed && canManageIssue) {
@@ -3056,16 +3503,33 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {showNewIssueModal && project && (
         <RaiseIssueModal
           isOpen={showNewIssueModal}
-          onClose={() => setShowNewIssueModal(false)}
-          onSuccess={(newIssue) => {
-            setProject((prev) =>
-              prev ? { ...prev, issues: [newIssue, ...(prev.issues || [])] } : prev
+          onClose={() => {
+            setShowNewIssueModal(false);
+            setEditingIssueItem(null);
+          }}
+          onSuccess={(savedIssue) => {
+            setProject((prev) => {
+              if (!prev) return prev;
+              const existing = (prev.issues || []).some((i) => i.id === savedIssue.id);
+              return {
+                ...prev,
+                issues: existing
+                  ? (prev.issues || []).map((i) => (i.id === savedIssue.id ? savedIssue : i))
+                  : [savedIssue, ...(prev.issues || [])],
+              };
+            });
+            showToast(
+              'success',
+              editingIssueItem
+                ? `Issue "${savedIssue.title}" updated`
+                : `Issue "${savedIssue.title}" logged`
             );
-            showToast('success', `Issue "${newIssue.title}" logged`);
+            setEditingIssueItem(null);
             fetchProject(false, { issues: true });
           }}
           projects={[{ id: project.id, name: project.name }]}
           fixedProjectId={project.id}
+          editingIssue={editingIssueItem}
         />
       )}
 
@@ -3317,40 +3781,41 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </div>
 
             <form onSubmit={handleAddMember} className="space-y-4">
+              {addMemberError && (
+                <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{addMemberError}</span>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-[#231E1B] mb-1">
                   Select Team Member <span className="text-red-500">*</span>
                 </label>
-                <select
-                  required
-                  value={newMemberUserId}
-                  onChange={(e) => setNewMemberUserId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-xs sm:text-sm bg-white"
-                >
-                  <option value="">-- Choose User --</option>
-                  {usersList
-                    .filter((u) => {
-                      if (projectMembers.some((m) => m.id === u.id)) return false;
-                      const callerRank = currentUser?.roleDefinition?.rank ?? (isCEO ? 1 : isCTO ? 2 : 3);
-                      const targetRank =
-                        u.roleDefinition?.rank ??
-                        (u.role === 'CEO' || u.role === 'HR' ? 1 : u.role === 'CTO' ? 2 : u.role === 'Employee' ? 3 : 4);
-                      if (!isCEO && !isUnrestricted && (isCTO || hasManagementRank)) {
-                        // CTO / rank <= 2 can add any member strictly below their role
-                        return targetRank > callerRank;
-                      }
-                      const isIntern = u.role === 'Intern' || targetRank === 4;
-                      if (isIntern && !isCEO && !isUnrestricted) {
-                        return u.managerId === currentUser?.id;
-                      }
-                      return true;
-                    })
-                    .map((u) => (
+                {candidatesLoading ? (
+                  <div className="p-2.5 rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] text-xs text-[#70675D] flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C85A32]" />
+                    <span>Loading eligible users...</span>
+                  </div>
+                ) : memberCandidates.length === 0 ? (
+                  <div className="p-3 rounded-xl border border-dashed border-[#DDD6C8] bg-[#FAF8F4] text-xs text-[#70675D]">
+                    All active organization users are already in this project
+                  </div>
+                ) : (
+                  <select
+                    required
+                    value={newMemberUserId}
+                    onChange={(e) => setNewMemberUserId(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-xs sm:text-sm bg-white"
+                  >
+                    <option value="">-- Choose User --</option>
+                    {memberCandidates.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.name} ({u.role || 'Staff'})
                       </option>
                     ))}
-                </select>
+                  </select>
+                )}
               </div>
 
               <div>
@@ -3379,7 +3844,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={memberSubmitting || !newMemberUserId}
+                  disabled={memberSubmitting || !newMemberUserId || memberCandidates.length === 0}
                   className="px-5 py-2 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#993F1C] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
                 >
                   {memberSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -3387,6 +3852,160 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* TRANSFER OWNERSHIP MODAL */}
+      {showTransferOwnershipModal && project && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200"
+          onClick={() => !transferSubmitting && setShowTransferOwnershipModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#EAE3D5] space-y-4 animate-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#EAE3D5]">
+              <div>
+                <h3 className="font-serif text-lg font-bold text-[#231E1B]">Transfer Project Ownership</h3>
+                <p className="text-xs text-[#70675D] mt-0.5">{project.name}</p>
+              </div>
+              <button
+                type="button"
+                disabled={transferSubmitting}
+                onClick={() => setShowTransferOwnershipModal(false)}
+                className="p-1 text-[#8C8275] hover:text-[#231E1B] rounded-lg cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleTransferOwnership} className="space-y-4">
+              {transferError && (
+                <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{transferError}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-[#231E1B] mb-1">
+                  New Project Owner <span className="text-red-500">*</span>
+                </label>
+                {eligibleTransferMembers.length === 0 ? (
+                  <div className="p-3 rounded-xl border border-dashed border-[#DDD6C8] bg-[#FAF8F4] text-xs text-[#70675D]">
+                    Add at least one active project member before transferring ownership
+                  </div>
+                ) : (
+                  <select
+                    required
+                    value={transferNewOwnerId}
+                    onChange={(e) => setTransferNewOwnerId(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-xs sm:text-sm bg-white"
+                  >
+                    <option value="">-- Choose Project Member --</option>
+                    {eligibleTransferMembers.map((m: any) => {
+                      const mUserId = m.userId || m.user?.id;
+                      const mName = m.user?.name || 'Member';
+                      const mRole = m.user?.role || m.role || 'Member';
+                      return (
+                        <option key={mUserId} value={mUserId}>
+                          {mName} ({mRole})
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </div>
+
+              <p className="text-xs text-[#70675D] bg-[#FAF7F0] p-3 rounded-xl border border-[#EAE3D5] leading-relaxed">
+                Ownership will transfer immediately to the selected member. The current owner will remain a project member.
+              </p>
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={transferSubmitting}
+                  onClick={() => setShowTransferOwnershipModal(false)}
+                  className="px-4 py-2 rounded-full text-xs font-semibold bg-[#F5F1E8] hover:bg-[#EAE4D6] cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={transferSubmitting || !transferNewOwnerId || eligibleTransferMembers.length === 0}
+                  className="px-5 py-2 rounded-full text-xs font-semibold bg-[#C85A32] text-white hover:bg-[#993F1C] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
+                >
+                  {transferSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{transferSubmitting ? 'Transferring...' : 'Transfer Ownership'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Sub-Project Confirmation Modal */}
+      {deleteSubProjectTarget && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-[#DDD6C8] shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#EDE7DC]">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-[#FEE2E2] text-[#991B1B] flex items-center justify-center">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#231E1B]">Delete Sub-Project</h3>
+                  <p className="text-xs text-[#70675D] mt-0.5">{deleteSubProjectTarget.name}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deleteSubProjectSubmitting}
+                onClick={() => {
+                  setDeleteSubProjectTarget(null);
+                  setDeleteSubProjectError(null);
+                }}
+                className="text-[#70675D] hover:text-[#231E1B] text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-[#70675D] leading-relaxed">
+              Deleting this sub-project will not delete its issues. Existing issues will be preserved without a sub-project tag.
+            </p>
+
+            {deleteSubProjectError && (
+              <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{deleteSubProjectError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EDE7DC]">
+              <button
+                type="button"
+                disabled={deleteSubProjectSubmitting}
+                onClick={() => {
+                  setDeleteSubProjectTarget(null);
+                  setDeleteSubProjectError(null);
+                }}
+                className="px-3 py-2 rounded-xl border border-[#DDD6C8] text-xs font-semibold text-[#70675F] hover:bg-[#FAF8F4] cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteSubProjectSubmitting}
+                onClick={handleConfirmDeleteSubProject}
+                className="px-4 py-2 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              >
+                {deleteSubProjectSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {deleteSubProjectSubmitting ? 'Deleting...' : 'Delete Sub-Project'}
+              </button>
+            </div>
           </div>
         </div>
       )}

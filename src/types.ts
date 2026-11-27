@@ -114,14 +114,37 @@ export interface IssueAttachment {
   createdAt: string;
 }
 
+export type SubProjectType = 'APP' | 'DASHBOARD' | 'WEB' | 'API' | 'OTHER';
+
+export interface SubProject {
+  id: string;
+  projectId: string;
+  name: string;
+  type: SubProjectType | string;
+  description?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  _count?: { issues: number };
+}
+
+export interface AssignableMember {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  avatarUrl?: string | null;
+}
+
 export interface Issue {
   id: string;
   projectId: string;
+  subProjectId?: string | null;
   taskId: string | null;
   title: string;
   severity: IssueSeverity;
   state: IssueState;
   ownerId: string;
+  assigneeId?: string | null;
   detail: string;
   stepsToReproduce?: string | null;
   raisedBy: string;
@@ -129,8 +152,10 @@ export interface Issue {
   closedAt: string | null;
   reopenComment: string | null;
   project?: { id: string; name: string; ownerId?: string };
+  subProject?: { id: string; name: string; type: string } | null;
   task?: { id: string; title: string } | null;
   owner?: { id: string; name: string; avatarUrl?: string | null };
+  assignee?: { id: string; name: string; email?: string; avatarUrl?: string | null } | null;
   raiser?: { id: string; name: string; avatarUrl?: string | null };
   attachments?: IssueAttachment[];
 }
@@ -184,6 +209,7 @@ export interface Project {
   issues: Issue[];
   risks: Risk[];
   memberships?: Array<{ role: string; user: User }>;
+  subProjects?: SubProject[];
   metrics?: ProjectMetrics;
   statusLogs?: Array<{
     id: string;

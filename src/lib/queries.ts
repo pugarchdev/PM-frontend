@@ -39,6 +39,12 @@ export const queryKeys = {
     ['project-detail', userId, projectId] as const,
   projectMembers: (userId?: string, projectId?: string) =>
     ['project-members', userId, projectId] as const,
+  projectSubProjects: (userId?: string, projectId?: string) =>
+    ['project-sub-projects', userId, projectId] as const,
+  projectAssignableMembers: (userId?: string, projectId?: string) =>
+    ['project-assignable-members', userId, projectId] as const,
+  projectMemberCandidates: (projectId?: string) =>
+    ['project-member-candidates', projectId] as const,
   projectSummary: (userId?: string, projectId?: string) =>
     ['project-summary', userId, projectId] as const,
   projectDocuments: (userId?: string, projectId?: string) =>
@@ -302,6 +308,8 @@ export interface UserSummaryResponse {
 
 export interface IssueFilterParams {
   projectId?: string;
+  subProjectId?: string;
+  assigneeId?: string;
   severity?: string;
   state?: string;
   search?: string;
@@ -503,6 +511,42 @@ export function useProjectMembersQuery(projectId?: string, userId?: string) {
     enabled: !!userId && !!projectId,
     staleTime: 30_000,
     gcTime: 5 * 60_000,
+  });
+}
+
+export function useProjectSubProjectsQuery(projectId?: string, userId?: string) {
+  return useQuery<import('../types.ts').SubProject[]>({
+    queryKey: queryKeys.projectSubProjects(userId, projectId),
+    queryFn: async ({ signal }) => {
+      return apiGet<import('../types.ts').SubProject[]>(`/api/projects/${projectId}/sub-projects`, { signal });
+    },
+    enabled: !!userId && !!projectId,
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+  });
+}
+
+export function useProjectAssignableMembersQuery(projectId?: string, userId?: string) {
+  return useQuery<import('../types.ts').AssignableMember[]>({
+    queryKey: queryKeys.projectAssignableMembers(userId, projectId),
+    queryFn: async ({ signal }) => {
+      return apiGet<import('../types.ts').AssignableMember[]>(`/api/projects/${projectId}/assignable-members`, { signal });
+    },
+    enabled: !!userId && !!projectId,
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+  });
+}
+
+export function useProjectMemberCandidatesQuery(projectId?: string, enabled: boolean = false) {
+  return useQuery<import('../types.ts').AssignableMember[]>({
+    queryKey: queryKeys.projectMemberCandidates(projectId),
+    queryFn: async ({ signal }) => {
+      return apiGet<import('../types.ts').AssignableMember[]>(`/api/projects/${projectId}/member-candidates`, { signal });
+    },
+    enabled: Boolean(projectId && enabled),
+    staleTime: 10_000,
+    gcTime: 2 * 60_000,
   });
 }
 
@@ -784,6 +828,8 @@ export function useIssuesQuery(
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (filterParams.projectId && filterParams.projectId !== 'ALL') params.set('projectId', filterParams.projectId);
+      if (filterParams.subProjectId && filterParams.subProjectId !== 'ALL') params.set('subProjectId', filterParams.subProjectId);
+      if (filterParams.assigneeId && filterParams.assigneeId !== 'ALL') params.set('assigneeId', filterParams.assigneeId);
       if (filterParams.severity && filterParams.severity !== 'ALL') params.set('severity', filterParams.severity);
       if (filterParams.state && filterParams.state !== 'ALL') params.set('state', filterParams.state);
       if (filterParams.search) params.set('search', filterParams.search);
@@ -807,6 +853,8 @@ export function useIssuesPaginatedQuery(userId?: string, filters?: IssueFilterPa
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (filters?.projectId && filters.projectId !== 'ALL') params.set('projectId', filters.projectId);
+      if (filters?.subProjectId && filters.subProjectId !== 'ALL') params.set('subProjectId', filters.subProjectId);
+      if (filters?.assigneeId && filters.assigneeId !== 'ALL') params.set('assigneeId', filters.assigneeId);
       if (filters?.severity && filters.severity !== 'ALL') params.set('severity', filters.severity);
       if (filters?.state && filters.state !== 'ALL') params.set('state', filters.state);
       if (filters?.search) params.set('search', filters.search);
@@ -1177,6 +1225,7 @@ export function invalidateProjectQueries(
     documents?: boolean;
     statusOverride?: boolean;
     members?: boolean;
+    subProjects?: boolean;
     charter?: boolean;
   }
 ) {
@@ -1185,9 +1234,15 @@ export function invalidateProjectQueries(
     qc.invalidateQueries({ queryKey: queryKeys.projectSummary(userId, projectId) });
   }
 
-  // Members change affects team members list and project detail
+  // Members change affects team members list, assignable members, candidates, and project detail
   if (options?.members && projectId) {
     qc.invalidateQueries({ queryKey: queryKeys.projectMembers(userId, projectId) });
+    qc.invalidateQueries({ queryKey: queryKeys.projectAssignableMembers(userId, projectId) });
+    qc.invalidateQueries({ queryKey: queryKeys.projectMemberCandidates(projectId) });
+  }
+
+  if ((options?.subProjects || !options) && projectId) {
+    qc.invalidateQueries({ queryKey: queryKeys.projectSubProjects(userId, projectId) });
   }
 
   // Charter or general update affects project lists and CEO portfolio

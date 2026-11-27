@@ -6,6 +6,7 @@ import {
   useIssuesQuery,
   useIssuesSummaryQuery,
   useProjectsMinimalQuery,
+  useProjectSubProjectsQuery,
   queryKeys,
   invalidateProjectQueries,
   invalidateIssueQueries,
@@ -33,6 +34,7 @@ import {
   ChevronDown,
   ChevronUp,
   Trash2,
+  Edit2,
 } from 'lucide-react';
 
 interface IssuesViewProps {
@@ -46,11 +48,18 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
   const [stateFilter, setStateFilter] = useState<string>('OPEN');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('ALL');
+  const [selectedSubProjectId, setSelectedSubProjectId] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [editingIssue, setEditingIssue] = useState<Issue | null>(null);
+
+  const { data: projectSubProjects = [] } = useProjectSubProjectsQuery(
+    selectedProjectId !== 'ALL' ? selectedProjectId : undefined,
+    currentUser?.id
+  );
 
   const {
     data: issues = [],
@@ -61,6 +70,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
     severity: severityFilter,
     state: stateFilter,
     projectId: selectedProjectId,
+    subProjectId: selectedProjectId !== 'ALL' ? selectedSubProjectId : 'ALL',
     search: debouncedSearch,
   });
 
@@ -387,7 +397,10 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                 </label>
                 <select
                   value={selectedProjectId}
-                  onChange={(e) => setSelectedProjectId(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedProjectId(e.target.value);
+                    setSelectedSubProjectId('ALL');
+                  }}
                   className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-[#FBF9F4] text-xs font-semibold text-[#231E1B] focus:outline-none focus:border-[#C85A32] min-h-[38px] cursor-pointer"
                 >
                   <option value="ALL">All Projects</option>
@@ -398,6 +411,26 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                   ))}
                 </select>
               </div>
+
+              {selectedProjectId !== 'ALL' && projectSubProjects.length > 0 && (
+                <div>
+                  <label className="block text-[10px] font-bold text-[#70675D] uppercase tracking-wider mb-1">
+                    Sub-Project
+                  </label>
+                  <select
+                    value={selectedSubProjectId}
+                    onChange={(e) => setSelectedSubProjectId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#DDD6C8] bg-[#FBF9F4] text-xs font-semibold text-[#231E1B] focus:outline-none focus:border-[#C85A32] min-h-[38px] cursor-pointer"
+                  >
+                    <option value="ALL">All Sub-Projects</option>
+                    {projectSubProjects.map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.name} ({sp.type})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -450,7 +483,10 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
           {/* Project dropdown */}
           <select
             value={selectedProjectId}
-            onChange={(e) => setSelectedProjectId(e.target.value)}
+            onChange={(e) => {
+              setSelectedProjectId(e.target.value);
+              setSelectedSubProjectId('ALL');
+            }}
             className="px-3.5 py-1.5 rounded-full border border-[#DDD6C8] bg-white text-xs font-medium text-[#231E1B] focus:outline-none min-h-[44px] shrink-0 cursor-pointer"
           >
             <option value="ALL">All Projects</option>
@@ -460,6 +496,22 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
               </option>
             ))}
           </select>
+
+          {/* Sub-Project dropdown when a project is selected */}
+          {selectedProjectId !== 'ALL' && projectSubProjects.length > 0 && (
+            <select
+              value={selectedSubProjectId}
+              onChange={(e) => setSelectedSubProjectId(e.target.value)}
+              className="px-3.5 py-1.5 rounded-full border border-[#DDD6C8] bg-white text-xs font-medium text-[#231E1B] focus:outline-none min-h-[44px] shrink-0 cursor-pointer"
+            >
+              <option value="ALL">All Sub-Projects</option>
+              {projectSubProjects.map((sp) => (
+                <option key={sp.id} value={sp.id}>
+                  {sp.name} ({sp.type})
+                </option>
+              ))}
+            </select>
+          )}
 
           {/* Page size dropdown */}
           <select
@@ -543,6 +595,11 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                       >
                         {issue.project?.name}
                       </span>
+                      {issue.subProject && (
+                        <span className="text-[11px] font-semibold text-[#C85A32] bg-[#FBF0EC] border border-[#F0D5C9] px-2.5 py-0.5 rounded-full">
+                          {issue.subProject.name}
+                        </span>
+                      )}
                       <SeverityBadge severity={issue.severity} />
                       <span
                         className={`text-xs font-medium px-2 py-0.5 rounded-full ${
@@ -550,6 +607,23 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                         }`}
                       >
                         {issue.state}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#554E44] bg-[#FAF8F4] border border-[#E8E2D5] px-2 py-0.5 rounded-full">
+                        {issue.assignee ? (
+                          <>
+                            <img
+                              src={
+                                issue.assignee.avatarUrl ||
+                                `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(issue.assignee.name)}`
+                              }
+                              alt={issue.assignee.name}
+                              className="w-3.5 h-3.5 rounded-full"
+                            />
+                            <span>{issue.assignee.name}</span>
+                          </>
+                        ) : (
+                          <span className="text-[#8F867A]">Unassigned</span>
+                        )}
                       </span>
                     </div>
 
@@ -562,6 +636,19 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
                   {/* Actions */}
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {canManageIssue && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingIssue(issue);
+                          setShowRaiseModal(true);
+                        }}
+                        className="p-2 rounded-full text-[#70675D] hover:text-[#C85A32] hover:bg-[#F5F1E8] active:scale-95 transition-all cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center shrink-0"
+                        title="Edit issue"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    )}
                     {isClosed && canManageIssue ? (
                       <button
                         onClick={() => {
@@ -735,17 +822,27 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
         </div>
       )}
 
-      {/* RAISE ISSUE MODAL */}
+      {/* RAISE / EDIT ISSUE MODAL */}
       <RaiseIssueModal
         isOpen={showRaiseModal}
-        onClose={() => setShowRaiseModal(false)}
-        onSuccess={(newIssue) => {
-          showToast('success', `Issue "${newIssue.title}" registered successfully.`);
-          invalidateIssueQueries(queryClient, currentUser?.id, newIssue.projectId);
-          invalidateProjectQueries(queryClient, currentUser?.id, newIssue.projectId, { issues: true });
+        onClose={() => {
+          setShowRaiseModal(false);
+          setEditingIssue(null);
+        }}
+        onSuccess={(savedIssue) => {
+          showToast(
+            'success',
+            editingIssue
+              ? `Issue "${savedIssue.title}" updated successfully.`
+              : `Issue "${savedIssue.title}" registered successfully.`
+          );
+          setEditingIssue(null);
+          invalidateIssueQueries(queryClient, currentUser?.id, savedIssue.projectId);
+          invalidateProjectQueries(queryClient, currentUser?.id, savedIssue.projectId, { issues: true });
         }}
         projects={projects}
         initialProjectId={selectedProjectId !== 'ALL' ? selectedProjectId : undefined}
+        editingIssue={editingIssue}
       />
 
       {/* EVIDENCE VIEWER LIGHTBOX MODAL */}

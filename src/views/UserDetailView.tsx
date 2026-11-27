@@ -545,6 +545,11 @@ export const UserDetailView: React.FC = () => {
                           </code>
                         </div>
                         <p className="text-[11px] text-[#70685F]">
+                          {item.key === 'add_project_member' && (
+                            <span className="block text-[#554E44] mb-0.5">
+                              Can add active users to projects they belong to (add-only)
+                            </span>
+                          )}
                           {item.isEnabled
                             ? 'Enabled for this user'
                             : 'Disabled (cannot perform this action)'}

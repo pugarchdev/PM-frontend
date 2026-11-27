@@ -5,6 +5,8 @@ import {
   Loader2,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
+import { useAuth } from '../context/AuthContext.tsx';
+import { useProjectSubProjectsQuery, useProjectAssignableMembersQuery } from '../lib/queries.ts';
 import { Issue, IssueSeverity } from '../types.ts';
 import {
   BasketballUploader,
@@ -19,6 +21,7 @@ interface RaiseIssueModalProps {
   projects: Array<{ id: string; name: string }>;
   initialProjectId?: string;
   fixedProjectId?: string;
+  editingIssue?: Issue | null;
 }
 
 export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
@@ -28,8 +31,12 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
   projects,
   initialProjectId,
   fixedProjectId,
+  editingIssue,
 }) => {
+  const { currentUser } = useAuth();
   const [projectId, setProjectId] = useState<string>('');
+  const [subProjectId, setSubProjectId] = useState<string>('');
+  const [assigneeId, setAssigneeId] = useState<string>('');
   const [title, setTitle] = useState<string>('');
   const [severity, setSeverity] = useState<IssueSeverity>('Minor');
   const [detail, setDetail] = useState<string>('');
@@ -39,17 +46,48 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   const submittingRef = useRef<boolean>(false);
+  const isEditMode = Boolean(editingIssue);
 
-  // Initialize selected project
+  const { data: subProjects = [], isLoading: subProjectsLoading } = useProjectSubProjectsQuery(
+    isOpen && projectId ? projectId : undefined,
+    currentUser?.id
+  );
+  const { data: assignableMembers = [], isLoading: membersLoading } = useProjectAssignableMembersQuery(
+    isOpen && projectId ? projectId : undefined,
+    currentUser?.id
+  );
+
+  // Initialize or prefill form when modal opens or editingIssue changes
   useEffect(() => {
-    if (fixedProjectId) {
-      setProjectId(fixedProjectId);
-    } else if (initialProjectId) {
-      setProjectId(initialProjectId);
-    } else if (projects.length > 0 && !projectId) {
-      setProjectId(projects[0].id);
+    if (!isOpen) return;
+    setFormError(null);
+    if (editingIssue) {
+      setProjectId(editingIssue.projectId);
+      setSubProjectId(editingIssue.subProjectId || '');
+      setAssigneeId(editingIssue.assigneeId || '');
+      setTitle(editingIssue.title);
+      setSeverity(editingIssue.severity);
+      setDetail(editingIssue.detail);
+      setStepsToReproduce(editingIssue.stepsToReproduce || '');
+      setEvidenceFiles([]);
+    } else {
+      const defaultProject = fixedProjectId || initialProjectId || projects[0]?.id || '';
+      setProjectId(defaultProject);
+      setSubProjectId('');
+      setAssigneeId('');
+      setTitle('');
+      setSeverity('Minor');
+      setDetail('');
+      setStepsToReproduce('');
+      setEvidenceFiles([]);
     }
-  }, [fixedProjectId, initialProjectId, projects, isOpen]);
+  }, [isOpen, editingIssue, fixedProjectId, initialProjectId, projects]);
+
+  const handleProjectChange = (nextProjectId: string) => {
+    setProjectId(nextProjectId);
+    setSubProjectId('');
+    setAssigneeId('');
+  };
 
   if (!isOpen) return null;
 
@@ -69,16 +107,18 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
       setFormError('Detailed context is required.');
       return;
     }
-    if (!stepsToReproduce.trim()) {
+    if (!isEditMode && !stepsToReproduce.trim()) {
       setFormError('Steps to reproduce are required. Please describe how to trigger this bug.');
       return;
     }
 
     // Check if any attached files have validation errors
-    const invalidFile = evidenceFiles.find((ef) => ef.error);
-    if (invalidFile) {
-      setFormError(`Please remove invalid attachment "${invalidFile.file.name}": ${invalidFile.error}`);
-      return;
+    if (!isEditMode) {
+      const invalidFile = evidenceFiles.find((ef) => ef.error);
+      if (invalidFile) {
+        setFormError(`Please remove invalid attachment "${invalidFile.file.name}": ${invalidFile.error}`);
+        return;
+      }
     }
 
     if (submittingRef.current || submitting) return;
@@ -86,25 +126,43 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
     setSubmitting(true);
 
     try {
-      const formData = new FormData();
-      formData.append('projectId', projectId);
-      formData.append('title', title.trim());
-      formData.append('severity', severity);
-      formData.append('detail', detail.trim());
-      formData.append('stepsToReproduce', stepsToReproduce.trim());
+      let res: Response;
+      if (isEditMode && editingIssue) {
+        res = await apiFetch(`/api/issues/${editingIssue.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: title.trim(),
+            severity,
+            detail: detail.trim(),
+            ...(stepsToReproduce.trim() ? { stepsToReproduce: stepsToReproduce.trim() } : {}),
+            subProjectId: subProjectId || null,
+            assigneeId: assigneeId || null,
+          }),
+        });
+      } else {
+        const formData = new FormData();
+        formData.append('projectId', projectId);
+        formData.append('title', title.trim());
+        formData.append('severity', severity);
+        formData.append('detail', detail.trim());
+        formData.append('stepsToReproduce', stepsToReproduce.trim());
+        formData.append('subProjectId', subProjectId || '');
+        formData.append('assigneeId', assigneeId || '');
 
-      evidenceFiles.forEach((ef) => {
-        formData.append('evidence', ef.file);
-      });
+        evidenceFiles.forEach((ef) => {
+          formData.append('evidence', ef.file);
+        });
 
-      const res = await apiFetch('/api/issues', {
-        method: 'POST',
-        body: formData,
-      });
+        res = await apiFetch('/api/issues', {
+          method: 'POST',
+          body: formData,
+        });
+      }
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to raise issue');
+        throw new Error(data.error || (isEditMode ? 'Failed to update issue' : 'Failed to raise issue'));
       }
 
       // Cleanup preview URLs
@@ -144,9 +202,13 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-3 border-b border-[#F2ECE1]">
           <div>
-            <h4 className="font-serif text-xl font-bold text-[#231E1B]">Raise New Issue</h4>
+            <h4 className="font-serif text-xl font-bold text-[#231E1B]">
+              {isEditMode ? 'Edit Issue' : 'Raise New Issue'}
+            </h4>
             <p className="text-xs text-[#70675D] mt-0.5">
-              Submit a project defect or operational issue with steps to reproduce and supporting evidence.
+              {isEditMode
+                ? 'Update issue details, sub-project component, or assigned project member.'
+                : 'Submit a project defect or operational issue with steps to reproduce and supporting evidence.'}
             </p>
           </div>
           <button
@@ -178,11 +240,11 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
               <select
                 id="issue-project"
                 required
-                disabled={!!fixedProjectId}
+                disabled={!!fixedProjectId || isEditMode}
                 value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
+                onChange={(e) => handleProjectChange(e.target.value)}
                 className={`w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px] bg-white text-[#231E1B] focus:outline-none focus:border-[#C85A32] ${
-                  fixedProjectId ? 'bg-[#FBF9F4] text-[#70675D] cursor-not-allowed' : ''
+                  fixedProjectId || isEditMode ? 'bg-[#FBF9F4] text-[#70675D] cursor-not-allowed' : ''
                 }`}
               >
                 {projects.map((p) => (
@@ -207,6 +269,57 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
                 <option value="Minor">Minor (Informational / minor annoyance)</option>
                 <option value="Major">Major (Blocks core feature or team workflow)</option>
                 <option value="Critical">Critical (Immediate alert to CEO &amp; sets project Off Track)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Row 2: Sub-Project / App & Assign To */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="issue-subproject" className="block text-xs font-semibold text-[#231E1B] mb-1">
+                Sub-Project / App <span className="text-[#8F867A] font-normal">(Optional)</span>
+              </label>
+              <select
+                id="issue-subproject"
+                disabled={!projectId || subProjectsLoading || subProjects.length === 0}
+                value={subProjectId}
+                onChange={(e) => setSubProjectId(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px] bg-white text-[#231E1B] focus:outline-none focus:border-[#C85A32] disabled:bg-[#FBF9F4] disabled:text-[#70675D] disabled:cursor-not-allowed"
+              >
+                {subProjectsLoading ? (
+                  <option value="">Loading sub-projects...</option>
+                ) : subProjects.length === 0 ? (
+                  <option value="">No sub-projects configured</option>
+                ) : (
+                  <>
+                    <option value="">Project-wide / None</option>
+                    {subProjects.map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.name} ({sp.type})
+                      </option>
+                    ))}
+                  </>
+                )}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="issue-assignee" className="block text-xs font-semibold text-[#231E1B] mb-1">
+                Assign To <span className="text-[#8F867A] font-normal">(Optional)</span>
+              </label>
+              <select
+                id="issue-assignee"
+                disabled={!projectId || membersLoading}
+                value={assigneeId}
+                onChange={(e) => setAssigneeId(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-[#DDD6C8] text-sm min-h-[44px] bg-white text-[#231E1B] focus:outline-none focus:border-[#C85A32] disabled:bg-[#FBF9F4] disabled:text-[#70675D]"
+              >
+                <option value="">{membersLoading ? 'Loading members...' : 'Unassigned'}</option>
+                {assignableMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} ({m.role})
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -266,13 +379,15 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
             </p>
           </div>
 
-          {/* 🏀 Proof / Evidence Upload — Basketball Experience */}
-          <BasketballUploader
-            evidenceFiles={evidenceFiles}
-            setEvidenceFiles={setEvidenceFiles}
-            setFormError={setFormError}
-            isSubmitting={submitting}
-          />
+          {/* 🏀 Proof / Evidence Upload — Basketball Experience (Create mode) */}
+          {!isEditMode && (
+            <BasketballUploader
+              evidenceFiles={evidenceFiles}
+              setEvidenceFiles={setEvidenceFiles}
+              setFormError={setFormError}
+              isSubmitting={submitting}
+            />
+          )}
 
           {/* Modal Footer Actions */}
           <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#F2ECE1]">
@@ -292,10 +407,10 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Submitting Issue...</span>
+                  <span>{isEditMode ? 'Saving...' : 'Submitting Issue...'}</span>
                 </>
               ) : (
-                <span>Raise Issue</span>
+                <span>{isEditMode ? 'Save Changes' : 'Raise Issue'}</span>
               )}
             </button>
           </div>
