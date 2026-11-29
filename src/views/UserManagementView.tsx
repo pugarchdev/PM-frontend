@@ -75,6 +75,8 @@ export const UserManagementView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed' | 'deleted'>(
     isPendingRoute ? 'pending' : 'all'
   );
+  const [roleFilter, setRoleFilter] = useState<string>('ALL');
+  const [directoryStatusFilter, setDirectoryStatusFilter] = useState<'all' | 'active' | 'pending'>('all');
 
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -450,6 +452,18 @@ export const UserManagementView: React.FC = () => {
     }
   };
 
+  const availableRoleOptions = useMemo(() => {
+    const names = new Set<string>();
+    roles.forEach((r) => {
+      if (r.name) names.add(r.name);
+    });
+    users.forEach((u) => {
+      const rName = u.roleDefinition?.name || u.role;
+      if (rName) names.add(rName);
+    });
+    return Array.from(names);
+  }, [roles, users]);
+
   const filteredUsers = users.filter((u) => {
     const matchesSearch =
       u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -460,9 +474,18 @@ export const UserManagementView: React.FC = () => {
 
     if (!matchesSearch) return false;
 
+    if (roleFilter !== 'ALL') {
+      const userRoleName = u.roleDefinition?.name || u.role;
+      if (userRoleName !== roleFilter) return false;
+    }
+
     if (statusFilter === 'deleted') return Boolean(u.deletedAt);
     if (statusFilter === 'pending') return !u.isSignupCompleted;
     if (statusFilter === 'completed') return u.isSignupCompleted;
+    if (statusFilter === 'all') {
+      if (directoryStatusFilter === 'active') return u.isSignupCompleted;
+      if (directoryStatusFilter === 'pending') return !u.isSignupCompleted;
+    }
     return true;
   });
 
@@ -625,21 +648,64 @@ export const UserManagementView: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {statusFilter === 'all' && (
+                  <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-subtle border border-line">
+                    {[
+                      { key: 'all', label: 'All' },
+                      { key: 'active', label: 'Active' },
+                      { key: 'pending', label: 'Pending' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          setDirectoryStatusFilter(opt.key as 'all' | 'active' | 'pending');
+                          setCurrentPage(1);
+                        }}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                          directoryStatusFilter === opt.key
+                            ? 'bg-brand text-white shadow-2xs'
+                            : 'text-muted hover:text-ink'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <select
+                  aria-label="Filter by role"
+                  value={roleFilter}
+                  onChange={(e) => {
+                    setRoleFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="px-2.5 py-2 rounded-lg border border-line bg-surface text-xs font-medium text-ink focus:outline-hidden focus:border-accent cursor-pointer"
+                >
+                  <option value="ALL">All Roles</option>
+                  {availableRoleOptions.map((roleName) => (
+                    <option key={roleName} value={roleName}>
+                      {roleName}
+                    </option>
+                  ))}
+                </select>
+
                 <select
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="px-2.5 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent cursor-pointer"
+                  className="px-2.5 py-2 rounded-lg border border-line bg-surface text-xs text-ink focus:outline-hidden focus:border-accent cursor-pointer"
                 >
                   <option value={10}>10 / page</option>
                   <option value={20}>20 / page</option>
                   <option value={50}>50 / page</option>
                 </select>
 
-                <span className="text-xs font-semibold text-muted whitespace-nowrap">
+                <span className="text-xs font-semibold text-muted whitespace-nowrap tabular-nums">
                   Showing {filteredUsers.length} of {users.length} members
                 </span>
               </div>
