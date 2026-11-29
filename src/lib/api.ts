@@ -80,6 +80,45 @@ export function apiUrl(path: string): string {
   return `${API_BASE_URL}${normalizedPath}`;
 }
 
+// In-memory + sessionStorage signed JWT session token (for cross-origin Bearer & Socket.IO auth)
+const SESSION_TOKEN_STORAGE_KEY = 'ff_session_token';
+let inMemoryAuthToken: string | null = null;
+
+export function getAuthToken(): string | null {
+  if (inMemoryAuthToken) return inMemoryAuthToken;
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.sessionStorage.getItem(SESSION_TOKEN_STORAGE_KEY);
+      if (stored) {
+        inMemoryAuthToken = stored;
+        return stored;
+      }
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
+  }
+  return null;
+}
+
+export function setAuthToken(token: string | null): void {
+  inMemoryAuthToken = token || null;
+  if (typeof window !== 'undefined') {
+    try {
+      if (token) {
+        window.sessionStorage.setItem(SESSION_TOKEN_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(SESSION_TOKEN_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+}
+
+export function clearAuthToken(): void {
+  setAuthToken(null);
+}
+
 // In-flight GET request registry for concurrent request deduplication
 const inFlightGetRequests = new Map<string, Promise<Response>>();
 
@@ -87,9 +126,10 @@ const inFlightGetRequests = new Map<string, Promise<Response>>();
  * Enhanced fetch wrapper that:
  * 1. Resolves relative paths to the centralized API_BASE_URL
  * 2. Automatically includes credentials (cookies) for cross-origin session persistence
- * 3. Preserves standard RequestInit options and signal-based cancellation
- * 4. Deduplicates identical concurrent GET requests across components
- * 5. Handles request aborts cleanly without polluting console with false network alarms
+ * 3. Attaches signed Bearer token when present
+ * 4. Preserves standard RequestInit options and signal-based cancellation
+ * 5. Deduplicates identical concurrent GET requests across components
+ * 6. Handles request aborts cleanly without polluting console with false network alarms
  */
 export async function apiFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const url = typeof input === 'string' ? apiUrl(input) : input;
@@ -110,8 +150,15 @@ export async function apiFetch(input: string | URL | Request, init?: RequestInit
 
   const fetchPromise = (async () => {
     try {
+      const headers = new Headers(init?.headers);
+      const token = getAuthToken();
+      if (token && !headers.has('Authorization')) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+
       const res = await fetch(url, {
         ...init,
+        headers,
         credentials: init?.credentials || 'include',
       });
 

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '../types.ts';
-import { apiFetch } from '../lib/api.ts';
-import { getSocket } from '../lib/socket.ts';
+import { apiFetch, clearAuthToken, setAuthToken } from '../lib/api.ts';
+import { disconnectSocket, getSocket } from '../lib/socket.ts';
 import { queryClient } from '../lib/queryClient.ts';
 import { invalidateUserQueries } from '../lib/queries.ts';
 
@@ -61,6 +61,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (data.currentUser?.id) {
           getSocket(data.currentUser.id);
         }
+      } else if (res.status === 401) {
+        clearAuthToken();
+        disconnectSocket();
+        setCurrentUser(null);
+        setDirectory([]);
       }
     } catch (err) {
       console.error('Failed to load auth session:', err);
@@ -82,14 +87,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     password?: string;
   }): Promise<{ success: boolean; error?: string }> => {
     try {
+      const { userId: _ignoredUserId, ...safeCredentials } = credentials;
       const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify(safeCredentials),
       });
       const data = await res.json();
       if (!res.ok) {
         return { success: false, error: data.error || 'Authentication failed' };
+      }
+      if (data.token) {
+        setAuthToken(data.token);
       }
       queryClient.clear();
       setCurrentUser(data.user);
@@ -228,6 +237,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res.ok) {
         return { success: false, error: resData.error || 'Account creation failed' };
       }
+      if (resData.token) {
+        setAuthToken(resData.token);
+      }
       setCurrentUser(resData.user);
       await fetchSession();
       return { success: true };
@@ -343,9 +355,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       setIsLoading(true);
       queryClient.clear();
+      clearAuthToken();
+      disconnectSocket();
       await apiFetch('/api/auth/logout', { method: 'POST' });
       setCurrentUser(null);
-      await fetchSession();
+      setDirectory([]);
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
@@ -353,9 +367,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const switchUser = async (userId: string) => {
-    queryClient.clear();
-    await login({ userId });
+  const switchUser = async (_userId: string) => {
+    await logout();
   };
 
   const refreshUser = async () => {

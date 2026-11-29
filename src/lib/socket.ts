@@ -1,8 +1,7 @@
 import { io, Socket } from 'socket.io-client';
-import { API_BASE_URL, isLocalNetwork } from './api.ts';
+import { API_BASE_URL, getAuthToken, isLocalNetwork } from './api.ts';
 
 let socket: Socket | null = null;
-let currentUserId: string | null = null;
 const activeProjectRooms = new Set<string>();
 
 /**
@@ -25,21 +24,17 @@ export function getSocketUrl(): string {
 }
 
 /**
- * Returns the singleton Socket.IO client instance.
+ * Returns the singleton Socket.IO client instance authenticated via signed JWT token / HttpOnly cookie.
  * Configured with HTTP polling transport to guarantee zero 400 handshake errors across serverless and standard hosting.
  */
-export function getSocket(userId?: string): Socket {
+export function getSocket(_userId?: string): Socket {
   const socketUrl = getSocketUrl();
-
-  if (userId) {
-    currentUserId = userId;
-  }
+  const token = getAuthToken();
 
   if (!socket) {
     console.log('[Socket] Initializing Socket.IO client (polling transport) pointing to:', socketUrl || '(same origin / local proxy)');
     socket = io(socketUrl, {
-      auth: { userId: currentUserId || undefined },
-      query: currentUserId ? { userId: currentUserId } : undefined,
+      auth: token ? { token } : undefined,
       transports: ['polling'],
       upgrade: false, // Prevent attempted WebSocket upgrades on environments that block WebSockets (like Vercel Serverless)
       withCredentials: true,
@@ -52,15 +47,10 @@ export function getSocket(userId?: string): Socket {
 
     socket.on('connect', () => {
       console.log('[Socket] Connected to server, id:', socket?.id);
-      if (currentUserId) {
-        socket?.emit('authenticate', { userId: currentUserId }, (res: any) => {
-          console.log('[Socket] Auth on connect response:', res);
-        });
-      }
       // Re-join all active project rooms upon initial connect or reconnection
       activeProjectRooms.forEach((projectId) => {
         console.log('[Socket] Re-joining project room on connect:', projectId);
-        socket?.emit('join:project', { projectId, userId: currentUserId }, (res: any) => {
+        socket?.emit('join:project', { projectId }, (res: any) => {
           console.log('[Socket] Room join response for', projectId, ':', res);
         });
       });
@@ -69,16 +59,10 @@ export function getSocket(userId?: string): Socket {
     socket.on('connect_error', (error) => {
       console.warn('[Socket] Connection error:', error.message);
     });
-  } else if (userId && (socket.auth as any)?.userId !== userId) {
-    currentUserId = userId;
-    socket.auth = { userId };
+  } else if (token && (socket.auth as any)?.token !== token) {
+    socket.auth = { token };
     if (socket.connected) {
-      socket.emit('authenticate', { userId }, (res: any) => {
-        console.log('[Socket] Dynamic auth response:', res);
-      });
-      activeProjectRooms.forEach((projectId) => {
-        socket?.emit('join:project', { projectId, userId });
-      });
+      socket.disconnect().connect();
     } else {
       socket.connect();
     }
@@ -88,15 +72,25 @@ export function getSocket(userId?: string): Socket {
 }
 
 /**
+ * Disconnects and resets the singleton Socket.IO client (e.g. on logout or 401).
+ */
+export function disconnectSocket(): void {
+  activeProjectRooms.clear();
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+  }
+}
+
+/**
  * Joins a project room and tracks it so it is automatically re-joined on reconnects.
  */
-export function joinProjectRoom(projectId: string, userId?: string, callback?: (res: any) => void) {
+export function joinProjectRoom(projectId: string, _userId?: string, callback?: (res: any) => void) {
   if (!projectId) return;
   activeProjectRooms.add(projectId);
-  if (userId) currentUserId = userId;
-  const s = getSocket(userId || currentUserId || undefined);
-  console.log('[Socket] Emitting join:project for room:', projectId, 'user:', userId || currentUserId);
-  s.emit('join:project', { projectId, userId: userId || currentUserId }, (res: any) => {
+  const s = getSocket();
+  console.log('[Socket] Emitting join:project for room:', projectId);
+  s.emit('join:project', { projectId }, (res: any) => {
     console.log('[Socket] join:project response:', res);
     if (callback) callback(res);
   });
