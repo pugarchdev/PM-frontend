@@ -3,11 +3,15 @@ import {
   X,
   AlertCircle,
   Loader2,
+  Eye,
+  FileText,
+  Paperclip,
 } from 'lucide-react';
-import { apiFetch } from '../lib/api.ts';
+import { apiFetch, apiUrl } from '../lib/api.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useProjectSubProjectsQuery, useProjectAssignableMembersQuery } from '../lib/queries.ts';
-import { Issue, IssueSeverity } from '../types.ts';
+import { Issue, IssueAttachment, IssueSeverity } from '../types.ts';
+import { IssueEvidenceViewer } from './IssueEvidenceViewer.tsx';
 import {
   BasketballUploader,
   MAX_EVIDENCE_FILES,
@@ -44,6 +48,8 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
   const [evidenceFiles, setEvidenceFiles] = useState<SelectedEvidenceFile[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [previewExistingAtt, setPreviewExistingAtt] = useState<IssueAttachment | null>(null);
+  const [previewLocalFile, setPreviewLocalFile] = useState<SelectedEvidenceFile | null>(null);
 
   const submittingRef = useRef<boolean>(false);
   const isEditMode = Boolean(editingIssue);
@@ -381,12 +387,86 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
 
           {/* 🏀 Proof / Evidence Upload — Basketball Experience (Create mode) */}
           {!isEditMode && (
-            <BasketballUploader
-              evidenceFiles={evidenceFiles}
-              setEvidenceFiles={setEvidenceFiles}
-              setFormError={setFormError}
-              isSubmitting={submitting}
-            />
+            <>
+              <BasketballUploader
+                evidenceFiles={evidenceFiles}
+                setEvidenceFiles={setEvidenceFiles}
+                setFormError={setFormError}
+                isSubmitting={submitting}
+              />
+
+              {evidenceFiles.length > 0 && (
+                <div className="p-3 rounded-xl bg-surface-subtle border border-line space-y-2">
+                  <div className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                    <Paperclip className="w-3.5 h-3.5 text-accent" />
+                    Selected Proof Preview ({evidenceFiles.length})
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {evidenceFiles.map((ef) => {
+                      const isImg = ef.file.type.startsWith('image/') && Boolean(ef.previewUrl);
+                      const isPdf = ef.file.type === 'application/pdf';
+                      return (
+                        <button
+                          key={ef.id}
+                          type="button"
+                          onClick={() => setPreviewLocalFile(ef)}
+                          className="group flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-line bg-surface hover:border-accent text-xs cursor-pointer transition-colors"
+                          title={`Preview ${ef.file.name}`}
+                        >
+                          {isImg ? (
+                            <img
+                              src={ef.previewUrl}
+                              alt={ef.file.name}
+                              className="w-8 h-8 rounded object-cover border border-line shrink-0"
+                            />
+                          ) : (
+                            <FileText className="w-4 h-4 text-accent shrink-0" />
+                          )}
+                          <span className="max-w-[140px] truncate text-ink font-medium">{ef.file.name}</span>
+                          {(isImg || isPdf) && <Eye className="w-3.5 h-3.5 text-muted group-hover:text-accent shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Existing Proof / Evidence Preview (Edit mode) */}
+          {isEditMode && editingIssue && editingIssue.attachments && editingIssue.attachments.length > 0 && (
+            <div className="p-3.5 rounded-xl bg-surface-subtle border border-line space-y-2">
+              <div className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                <Paperclip className="w-3.5 h-3.5 text-accent" />
+                Proof / Evidence ({editingIssue.attachments.length})
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {editingIssue.attachments.map((att) => {
+                  const isImg = att.fileType === 'IMAGE' || att.mimeType.startsWith('image/');
+                  return (
+                    <button
+                      key={att.id}
+                      type="button"
+                      onClick={() => setPreviewExistingAtt(att)}
+                      className="group flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-line bg-surface hover:border-accent text-xs cursor-pointer transition-colors"
+                      title={`Preview ${att.fileName}`}
+                    >
+                      {isImg ? (
+                        <img
+                          src={apiUrl(`/api/issues/${editingIssue.id}/attachments/${att.id}`)}
+                          alt={att.fileName}
+                          className="w-8 h-8 rounded object-cover border border-line shrink-0"
+                        />
+                      ) : (
+                        <FileText className="w-4 h-4 text-accent shrink-0" />
+                      )}
+                      <span className="max-w-[140px] truncate text-ink font-medium">{att.fileName}</span>
+                      <Eye className="w-3.5 h-3.5 text-muted group-hover:text-accent shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           {/* Modal Footer Actions */}
@@ -416,6 +496,65 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Existing Attachment Evidence Viewer */}
+      {previewExistingAtt && editingIssue && (
+        <IssueEvidenceViewer
+          issueId={editingIssue.id}
+          attachment={previewExistingAtt}
+          onClose={() => setPreviewExistingAtt(null)}
+        />
+      )}
+
+      {/* Local Selected File Preview Lightbox */}
+      {previewLocalFile && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPreviewLocalFile(null);
+          }}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[85vh] bg-surface border border-line rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-line flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-ink truncate">{previewLocalFile.file.name}</span>
+              <button
+                type="button"
+                onClick={() => setPreviewLocalFile(null)}
+                className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-surface-hover cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 bg-surface-subtle p-4 overflow-auto flex items-center justify-center">
+              {previewLocalFile.file.type.startsWith('image/') && previewLocalFile.previewUrl ? (
+                <img
+                  src={previewLocalFile.previewUrl}
+                  alt={previewLocalFile.file.name}
+                  className="max-w-full max-h-[70vh] object-contain rounded-lg"
+                />
+              ) : previewLocalFile.file.type === 'application/pdf' && previewLocalFile.previewUrl ? (
+                <iframe
+                  src={previewLocalFile.previewUrl}
+                  title={previewLocalFile.file.name}
+                  className="w-full h-[70vh] rounded-lg border border-line bg-white"
+                />
+              ) : (
+                <div className="text-center space-y-2 py-8">
+                  <FileText className="w-10 h-10 text-accent mx-auto" />
+                  <p className="text-xs font-medium text-ink">{previewLocalFile.file.name}</p>
+                  <p className="text-[11px] text-muted">
+                    Preview is available for images and PDFs. File will be attached on submit.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
