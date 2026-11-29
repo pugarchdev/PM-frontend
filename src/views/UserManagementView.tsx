@@ -23,6 +23,8 @@ import {
   X,
   RotateCcw,
   Loader2,
+  Upload,
+  Send,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -30,6 +32,7 @@ import { RoleDefinition, User } from '../types.ts';
 import { useUsersManagementQuery, useUsersSummaryQuery, useUsersListQuery, useRolesQuery, invalidateUserQueries } from '../lib/queries.ts';
 import { queryClient } from '../lib/queryClient.ts';
 import { useDebounce } from '../lib/useDebounce.ts';
+import { BulkUserUploadModal } from '../components/BulkUserUploadModal.tsx';
 
 interface ManagedUser {
   id: string;
@@ -57,7 +60,8 @@ export const UserManagementView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id: routeUserId } = useParams<{ id: string }>();
-  const { currentUser, directory = [], preRegisterUser, isExecutive, canManageUsers, isUnrestricted, roleRank: currentUserRank } = useAuth();
+  const { currentUser, directory = [], preRegisterUser, isExecutive, canManageUsers, isUnrestricted, roleRank: currentUserRank, hasPermission } = useAuth();
+  const canAddUsers = Boolean(isUnrestricted || hasPermission('add_user'));
   const isCEOUser = Boolean(isUnrestricted || currentUser?.role === 'CEO' || (currentUser as any)?.roleDefinition?.bypassPermissions);
 
   // Determine active tab based on route pathname
@@ -127,11 +131,14 @@ export const UserManagementView: React.FC = () => {
   const [reassignSubmitting, setReassignSubmitting] = useState(false);
   const [reassignFeedback, setReassignFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Soft Delete & Restore State
+  // Soft Delete, Restore, Bulk Upload & Resend Invite State
   const [deleteTargetUser, setDeleteTargetUser] = useState<ManagedUser | null>(null);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [restoringUserId, setRestoringUserId] = useState<string | null>(null);
+  const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
+  const [resendingUserId, setResendingUserId] = useState<string | null>(null);
+  const [resendSuccess, setResendSuccess] = useState<string | null>(null);
 
   const canModifyTargetUser = (targetUser: ManagedUser): boolean => {
     if (!canManageUsers || targetUser.id === currentUser?.id) return false;
@@ -420,6 +427,29 @@ export const UserManagementView: React.FC = () => {
     }
   };
 
+  const handleResendInvite = async (user: ManagedUser) => {
+    setResendingUserId(user.id);
+    setMutationError(null);
+    setResendSuccess(null);
+    try {
+      const res = await apiFetch(`/api/users/${user.id}/resend-invite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ portalUrl: window.location.origin }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMutationError(data.error || 'Failed to resend invitation email');
+        return;
+      }
+      setResendSuccess(`Invitation resent to ${user.email}`);
+    } catch (err: any) {
+      setMutationError(err?.message || 'Failed to resend invitation email');
+    } finally {
+      setResendingUserId(null);
+    }
+  };
+
   const filteredUsers = users.filter((u) => {
     const matchesSearch =
       u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -538,6 +568,18 @@ export const UserManagementView: React.FC = () => {
             </button>
           )}
 
+          {canAddUsers && (
+            <button
+              id="btn-bulk-upload-users"
+              type="button"
+              onClick={() => setShowBulkUploadModal(true)}
+              className="px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer bg-surface hover:bg-surface-hover text-ink border border-line"
+            >
+              <Upload className="w-3.5 h-3.5 text-accent" />
+              Bulk Upload (Excel)
+            </button>
+          )}
+
           <button
             id="tab-btn-users-register"
             onClick={() => {
@@ -602,6 +644,22 @@ export const UserManagementView: React.FC = () => {
                 </span>
               </div>
             </div>
+
+            {resendSuccess && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{resendSuccess}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setResendSuccess(null)}
+                  className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {loading ? (
               <div className="py-12 text-center text-xs text-muted">Loading organizational directory...</div>
@@ -739,7 +797,25 @@ export const UserManagementView: React.FC = () => {
                         )
                       ) : (
                         (canManageUsers || canModifyTargetUser(u)) && (
-                          <div className="pt-2 border-t border-line flex items-center justify-end gap-2">
+                          <div className="pt-2 border-t border-line flex items-center justify-end gap-2 flex-wrap">
+                            {!u.isSignupCompleted && canAddUsers && canModifyTargetUser(u) && (
+                              <button
+                                type="button"
+                                disabled={resendingUserId === u.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleResendInvite(u);
+                                }}
+                                className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-surface hover:bg-surface-hover text-ink border border-line transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                              >
+                                {resendingUserId === u.id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Send className="w-3 h-3 text-accent" />
+                                )}
+                                {resendingUserId === u.id ? 'Sending...' : 'Resend Invite'}
+                              </button>
+                            )}
                             {canModifyTargetUser(u) && (
                               <button
                                 type="button"
@@ -1327,6 +1403,12 @@ export const UserManagementView: React.FC = () => {
           </div>
         </div>
       )}
+
+      <BulkUserUploadModal
+        isOpen={showBulkUploadModal}
+        onClose={() => setShowBulkUploadModal(false)}
+        currentUserId={currentUser?.id}
+      />
     </div>
   );
 };
