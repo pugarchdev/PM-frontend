@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch } from '../lib/api.ts';
 import { useAlertsQuery, useCalendarTodayQuery, useLeaveRequestsQuery, queryKeys } from '../lib/queries.ts';
@@ -58,6 +59,7 @@ interface AlertsViewProps {
 }
 
 export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowCalendar }) => {
+  const navigate = useNavigate();
   const { currentUser, isCEO } = useAuth();
   const {
     data,
@@ -240,7 +242,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
             <div className="text-[11px] text-muted italic">No members assigned</div>
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
-              {p.members.map((m) => (
+              {p.members.slice(0, 6).map((m) => (
                 <div
                   key={m.id}
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] border ${
@@ -268,6 +270,17 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                   )}
                 </div>
               ))}
+              {p.members.length > 6 && (
+                <div
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-surface-subtle text-ink border border-line-strong"
+                  title={p.members
+                    .slice(6)
+                    .map((m) => `${m.name} (${m.role})`)
+                    .join(', ')}
+                >
+                  +{p.members.length - 6} more
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -907,7 +920,33 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
-              {data?.dashboardProjects?.map((p) => renderProjectCard(p))}
+              {(() => {
+                const allProjects = data?.dashboardProjects || [];
+                const inProgressProjects = allProjects.filter(
+                  (p) => p.activeTasksCount > 0 || (p.progress > 0 && p.progress < 100)
+                );
+                const otherProjects = allProjects.filter(
+                  (p) => !(p.activeTasksCount > 0 || (p.progress > 0 && p.progress < 100))
+                );
+                return [...inProgressProjects, ...otherProjects]
+                  .slice(0, 4)
+                  .map((p) => renderProjectCard(p));
+              })()}
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => navigate('/projects')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface hover:bg-surface-hover border border-line text-ink text-xs sm:text-sm font-semibold shadow-2xs transition-colors cursor-pointer min-h-[40px]"
+              >
+                <span>
+                  {(data?.dashboardProjects?.length || 0) > 4
+                    ? `View All Projects (${data?.dashboardProjects?.length})`
+                    : 'View All Projects'}
+                </span>
+                <ArrowRight className="w-4 h-4 text-accent" />
+              </button>
             </div>
           </div>
 
