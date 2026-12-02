@@ -7,7 +7,7 @@ import { Project, Phase, Task, Issue, Risk, Milestone, QualityCheck, IssueAttach
 import { StatusBadge, PriorityBadge, SeverityBadge, TaskStateBadge } from '../components/StatusBadge.tsx';
 import { RaiseIssueModal } from '../components/RaiseIssueModal.tsx';
 import { IssueEvidenceViewer } from '../components/IssueEvidenceViewer.tsx';
-import { MultiAssigneeSelect } from '../components/MultiAssigneeSelect.tsx';
+import { MultiAssigneeSelect, AssignableUserOption } from '../components/MultiAssigneeSelect.tsx';
 import { ProjectChatTab } from '../components/ProjectChatTab.tsx';
 import { ProjectBudgetTab } from '../components/ProjectBudgetTab.tsx';
 import { ProjectApprovalsTab } from '../components/ProjectApprovalsTab.tsx';
@@ -18,7 +18,16 @@ import { ProjectLogoBadge } from '../components/ProjectLogoBadge.tsx';
 import { uploadProjectLogo } from '../utils/projectLogo.ts';
 import { formatCurrency } from '../lib/currency.ts';
 import {
+  addDaysToDayString,
+  getLocalTodayString,
+  matchesTaskDateFilter,
+  normalizeTaskFrequencyLabel,
+  TaskDateFilterPreset,
+  toLocalDayString,
+} from '../utils/taskDateFilter.ts';
+import {
   ArrowLeft,
+  Search,
   Calendar,
   DollarSign,
   UserCheck,
@@ -108,11 +117,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [deleteSubProjectSubmitting, setDeleteSubProjectSubmitting] = useState(false);
   const [deleteSubProjectError, setDeleteSubProjectError] = useState<string | null>(null);
   const [issueSubProjectFilter, setIssueSubProjectFilter] = useState<string>('ALL');
+  const [issueStateFilter, setIssueStateFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
+  const [issueSeverityFilter, setIssueSeverityFilter] = useState<'ALL' | 'Critical' | 'Major' | 'Minor'>('ALL');
+  const [issueDatePreset, setIssueDatePreset] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH'>('ALL');
+  const [issueCustomDate, setIssueCustomDate] = useState<string>('');
   const [editingIssueItem, setEditingIssueItem] = useState<Issue | null>(null);
 
   // Membership Management State
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
-  const [newMemberUserId, setNewMemberUserId] = useState('');
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+  const [memberSearch, setMemberSearch] = useState('');
   const [newMemberRole, setNewMemberRole] = useState('Member');
   const [memberSubmitting, setMemberSubmitting] = useState(false);
   const [addMemberError, setAddMemberError] = useState<string | null>(null);
@@ -127,16 +141,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   const canAddMembersEarly = Boolean(
     isCEO ||
-      isUnrestricted ||
-      isCTO ||
-      isExecutive ||
-      (currentUser?.roleDefinition?.rank ?? 99) <= 2 ||
-      (project?.ownerId && currentUser?.id && project.ownerId === currentUser.id) ||
-      (hasPermission('add_project_member') &&
-        Boolean(
-          project?.ownerId === currentUser?.id ||
-            project?.memberships?.some((m: any) => (m.userId || m.user?.id) === currentUser?.id)
-        ))
+    isUnrestricted ||
+    isCTO ||
+    isExecutive ||
+    (currentUser?.roleDefinition?.rank ?? 99) <= 2 ||
+    (project?.ownerId && currentUser?.id && project.ownerId === currentUser.id) ||
+    (hasPermission('add_project_member') &&
+      Boolean(
+        project?.ownerId === currentUser?.id ||
+        project?.memberships?.some((m: any) => (m.userId || m.user?.id) === currentUser?.id)
+      ))
   );
   const { data: memberCandidates = [], isLoading: candidatesLoading } = useProjectMemberCandidatesQuery(
     projectId,
@@ -268,15 +282,59 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   const [showNewTaskModal, setShowNewTaskModal] = useState(false);
   const [selectedPhaseId, setSelectedPhaseId] = useState<string>('');
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>([]);
-  const [newTaskPriority, setNewTaskPriority] = useState<'Low' | 'Normal' | 'High'>('Normal');
-  const [newTaskPlannedStart, setNewTaskPlannedStart] = useState(getTodayDateString);
-  const [newTaskPlannedEnd, setNewTaskPlannedEnd] = useState(getTomorrowDateString);
-  const [newTaskPlannedHours, setNewTaskPlannedHours] = useState(8);
-  const [newTaskFrequency, setNewTaskFrequency] = useState<'ONE_TIME' | 'DAILY' | 'WEEKLY'>('ONE_TIME');
-  const [newTaskDailyHours, setNewTaskDailyHours] = useState<string>('4');
-  const [newTaskDateError, setNewTaskDateError] = useState<string | null>(null);
+
+  interface TaskDraftRow {
+    id: string;
+    title: string;
+    assigneeIds: string[];
+    priority: 'Low' | 'Normal' | 'High';
+    frequency: 'ONCE' | 'DAILY' | 'WEEKLY';
+    startDate: string;
+    endDate: string;
+    plannedHours: number;
+    dailyHours: string;
+    error?: string | null;
+  }
+
+  const createEmptyTaskRow = (overrides?: Partial<TaskDraftRow>): TaskDraftRow => ({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title: '',
+    assigneeIds: [],
+    priority: 'Normal',
+    frequency: 'ONCE',
+    startDate: getTodayDateString(),
+    endDate: '',
+    plannedHours: 8,
+    dailyHours: '4',
+    error: null,
+    ...overrides,
+  });
+
+  const [taskRows, setTaskRows] = useState<TaskDraftRow[]>(() => [createEmptyTaskRow()]);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [editTaskForm, setEditTaskForm] = useState<{
+    title: string;
+    assigneeIds: string[];
+    priority: 'Low' | 'Normal' | 'High';
+    frequency: 'ONCE' | 'DAILY' | 'WEEKLY';
+    startDate: string;
+    endDate: string;
+    plannedHours: number;
+    dailyHours: string;
+    error: string | null;
+  }>({
+    title: '',
+    assigneeIds: [],
+    priority: 'Normal',
+    frequency: 'ONCE',
+    startDate: '',
+    endDate: '',
+    plannedHours: 8,
+    dailyHours: '4',
+    error: null,
+  });
+  const [dateFilterPreset, setDateFilterPreset] = useState<TaskDateFilterPreset>('TODAY');
+  const [customDateFilter, setCustomDateFilter] = useState<string>('');
 
   const computeInclusiveDays = (startStr: string, endStr: string): number => {
     if (!startStr || !endStr) return 1;
@@ -312,7 +370,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
   const [togglingDailyTaskId, setTogglingDailyTaskId] = useState<string | null>(null);
   const submittingRef = useRef(false);
-  const [assignableUsers, setAssignableUsers] = useState<Array<{ id: string; name: string; role: string; isOnLeave?: boolean }>>([]);
+  const [assignableUsers, setAssignableUsers] = useState<AssignableUserOption[]>([]);
 
   const showToast = (type: 'error' | 'success', text: string) => {
     setToastMessage({ type, text });
@@ -360,18 +418,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMemberUserId) return;
+    if (selectedMemberIds.length === 0) return;
     setMemberSubmitting(true);
     setAddMemberError(null);
     try {
       const res = await apiFetch(`/api/projects/${projectId}/members`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: newMemberUserId, role: newMemberRole }),
+        body: JSON.stringify({ userIds: selectedMemberIds, role: newMemberRole }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setAddMemberError(data.error || 'Failed to add member');
+        setAddMemberError(data.error || 'Failed to add members');
         return;
       }
 
@@ -382,14 +440,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         queryClient.invalidateQueries({ queryKey: queryKeys.projectMembers(currentUser?.id, projectId) }),
       ]);
 
-      showToast('success', 'Project member added successfully');
+      const addedCount = typeof data.addedCount === 'number' ? data.addedCount : selectedMemberIds.length;
+      const skippedCount = typeof data.skippedCount === 'number' ? data.skippedCount : 0;
+      const toastMsg =
+        skippedCount > 0
+          ? `Added ${addedCount} member${addedCount === 1 ? '' : 's'} (${skippedCount} already in project or skipped)`
+          : `Added ${addedCount} project member${addedCount === 1 ? '' : 's'} successfully`;
+
+      showToast('success', toastMsg);
       setShowAddMemberModal(false);
-      setNewMemberUserId('');
+      setSelectedMemberIds([]);
+      setMemberSearch('');
       setNewMemberRole('Member');
       setAddMemberError(null);
       fetchProject(false, { members: true });
     } catch (err: any) {
-      setAddMemberError(err?.message || 'Failed to add member');
+      setAddMemberError(err?.message || 'Failed to add members');
     } finally {
       setMemberSubmitting(false);
     }
@@ -866,70 +932,130 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     }
   };
 
-  // CREATE TASK
+  // CREATE TASK (SINGLE OR BATCH)
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTaskTitle.trim()) {
-      showToast('error', 'Task title is required');
-      return;
-    }
-    if (newTaskPlannedStart && newTaskPlannedEnd && newTaskPlannedEnd < newTaskPlannedStart) {
-      setNewTaskDateError('End date cannot be earlier than start date');
-      return;
-    }
-    setNewTaskDateError(null);
+    if (taskRows.length === 0) return;
 
     const canAssignOthers = Boolean(
       isUnrestricted || autoAddToProjects || (project?.ownerId && currentUser?.id && project.ownerId === currentUser.id)
     );
-    const effectiveAssigneeIds = canAssignOthers
-      ? selectedAssigneeIds
-      : currentUser?.id
-        ? [currentUser.id]
-        : [];
 
-    for (const uid of effectiveAssigneeIds) {
-      const assigned = assignableUsers.find((u) => u.id === uid);
-      if (assigned?.isOnLeave) {
-        showToast('error', `Cannot assign task to ${assigned.name}: User is currently on approved leave.`);
-        return;
+    let hasValidationError = false;
+    const validatedRows = taskRows.map((row) => {
+      const trimmedTitle = row.title.trim();
+      if (!trimmedTitle) {
+        hasValidationError = true;
+        return { ...row, error: 'Task title is required.' };
       }
-    }
+      if (trimmedTitle.length > 120) {
+        hasValidationError = true;
+        return { ...row, error: 'Task title cannot exceed 120 characters.' };
+      }
+      if (row.startDate && row.endDate && row.endDate < row.startDate) {
+        hasValidationError = true;
+        return { ...row, error: 'End date cannot be earlier than start date.' };
+      }
 
-    const parsedDailyHours = newTaskFrequency === 'DAILY' ? parseFloat(newTaskDailyHours) : null;
-    if (newTaskFrequency === 'DAILY' && (!parsedDailyHours || parsedDailyHours < 0.5 || parsedDailyHours > 24)) {
-      showToast('error', 'Hours / Day must be between 0.5 and 24 for daily tasks.');
+      const effectiveAssigneeIds = canAssignOthers
+        ? row.assigneeIds
+        : currentUser?.id
+          ? [currentUser.id]
+          : [];
+
+      for (const uid of effectiveAssigneeIds) {
+        const assigned = assignableUsers.find((u) => u.id === uid);
+        if (assigned?.isOnLeave) {
+          hasValidationError = true;
+          return {
+            ...row,
+            error: `Cannot assign task to ${assigned.name}: User is currently on approved leave.`,
+          };
+        }
+      }
+
+      if (row.frequency === 'DAILY') {
+        const parsedDailyHours = parseFloat(row.dailyHours);
+        if (!parsedDailyHours || parsedDailyHours < 0.5 || parsedDailyHours > 24) {
+          hasValidationError = true;
+          return {
+            ...row,
+            error: 'Hours / Day must be between 0.5 and 24 for daily tasks.',
+          };
+        }
+      }
+
+      if (row.plannedHours < 0 || row.plannedHours > 999 || isNaN(row.plannedHours)) {
+        hasValidationError = true;
+        return { ...row, error: 'Planned hours must be between 0 and 999.' };
+      }
+
+      return { ...row, error: null };
+    });
+
+    if (hasValidationError) {
+      setTaskRows(validatedRows);
+      showToast('error', 'Please fix the highlighted task row errors before submitting.');
       return;
     }
-
-    const inclusiveDays = computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd);
-    const computedPlannedHours =
-      newTaskFrequency === 'DAILY' && parsedDailyHours
-        ? Math.min(999, Math.round(inclusiveDays * parsedDailyHours))
-        : Number(newTaskPlannedHours);
 
     if (submittingRef.current || submitting) return;
     submittingRef.current = true;
     setSubmitting(true);
+
     try {
-      const res = await apiFetch('/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phaseId: selectedPhaseId,
-          title: newTaskTitle.trim(),
+      const preparePayload = (row: TaskDraftRow) => {
+        const effectiveAssigneeIds = canAssignOthers
+          ? row.assigneeIds
+          : currentUser?.id
+            ? [currentUser.id]
+            : [];
+        const startStr = row.startDate || getTodayDateString();
+        const endStr = row.endDate || startStr;
+        const parsedDailyHours = row.frequency === 'DAILY' ? parseFloat(row.dailyHours) : null;
+        const inclusiveDays = computeInclusiveDays(startStr, endStr);
+        const computedPlannedHours =
+          row.frequency === 'DAILY' && parsedDailyHours
+            ? Math.min(999, Math.round(inclusiveDays * parsedDailyHours))
+            : Number(row.plannedHours);
+
+        return {
+          title: row.title.trim(),
           assigneeId: effectiveAssigneeIds.length === 1 ? effectiveAssigneeIds[0] : undefined,
           assigneeIds: effectiveAssigneeIds,
-          priority: newTaskPriority,
-          plannedStart: newTaskPlannedStart,
-          plannedEnd: newTaskPlannedEnd,
+          priority: row.priority,
+          startDate: startStr,
+          endDate: endStr,
+          plannedStart: startStr,
+          plannedEnd: endStr,
           plannedHours: computedPlannedHours,
-          frequency: newTaskFrequency,
-          dailyHours: newTaskFrequency === 'DAILY' ? parsedDailyHours : null,
-        }),
-      });
+          frequency: row.frequency,
+          dailyHours: row.frequency === 'DAILY' ? parsedDailyHours : null,
+        };
+      };
+
+      let res: Response;
+      if (validatedRows.length === 1) {
+        res = await apiFetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phaseId: selectedPhaseId,
+            ...preparePayload(validatedRows[0]),
+          }),
+        });
+      } else {
+        res = await apiFetch(`/api/projects/${projectId}/phases/${selectedPhaseId}/tasks/bulk`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tasks: validatedRows.map(preparePayload),
+          }),
+        });
+      }
+
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to create task');
+      if (!res.ok) throw new Error(data.error || 'Failed to create task(s)');
 
       const createdList: Task[] = Array.isArray(data.tasks) && data.tasks.length > 0 ? data.tasks : [data];
 
@@ -959,11 +1085,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           phases: updatedPhases,
           metrics: prev.metrics
             ? {
-              ...prev.metrics,
-              progress,
-              completedTasks,
-              totalTasks,
-            }
+                ...prev.metrics,
+                progress,
+                completedTasks,
+                totalTasks,
+              }
             : prev.metrics,
         };
       });
@@ -971,20 +1097,133 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       const createdCount = data.createdCount ?? createdList.length;
       showToast(
         'success',
-        createdCount > 1 ? `Task assigned to ${createdCount} members` : `Task "${newTaskTitle}" created`
+        validatedRows.length > 1
+          ? `Created ${createdCount} task${createdCount === 1 ? '' : 's'} successfully`
+          : createdCount > 1
+            ? `Task assigned to ${createdCount} members`
+            : `Task "${validatedRows[0].title.trim()}" created`
       );
       setShowNewTaskModal(false);
-      setNewTaskTitle('');
-      setSelectedAssigneeIds([]);
-      setNewTaskFrequency('ONE_TIME');
-      setNewTaskDailyHours('4');
-      setNewTaskDateError(null);
-      setNewTaskPlannedStart(getTodayDateString());
-      setNewTaskPlannedEnd(getTomorrowDateString());
+      setTaskRows([createEmptyTaskRow()]);
       invalidateProjectQueries(queryClient, currentUser?.id, projectId, { tasks: true });
       fetchProject(false, { tasks: true });
     } catch (err: any) {
       showToast('error', err.message);
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  // EDIT TASK
+  const openEditTaskModal = (task: Task) => {
+    setAssignableUsers(usersList as any);
+    const startStr = ((task as any).startDate || task.plannedStart || '').slice(0, 10);
+    const endStr = (task.plannedEnd || '').slice(0, 10);
+    setEditingTask(task);
+    setEditTaskForm({
+      title: task.title || '',
+      assigneeIds: task.assigneeId ? [task.assigneeId] : [],
+      priority: task.priority || 'Normal',
+      frequency: normalizeTaskFrequencyLabel(task.frequency),
+      startDate: startStr,
+      endDate: endStr,
+      plannedHours: task.plannedHours ?? 0,
+      dailyHours: task.dailyHours != null ? String(task.dailyHours) : '4',
+      error: null,
+    });
+  };
+
+  const handleUpdateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTask) return;
+
+    const trimmedTitle = editTaskForm.title.trim();
+    if (!trimmedTitle) {
+      setEditTaskForm((prev) => ({ ...prev, error: 'Task title is required.' }));
+      return;
+    }
+    if (trimmedTitle.length > 120) {
+      setEditTaskForm((prev) => ({ ...prev, error: 'Task title cannot exceed 120 characters.' }));
+      return;
+    }
+    if (editTaskForm.startDate && editTaskForm.endDate && editTaskForm.endDate < editTaskForm.startDate) {
+      setEditTaskForm((prev) => ({ ...prev, error: 'End date cannot be earlier than start date.' }));
+      return;
+    }
+
+    const parsedDailyHours = editTaskForm.frequency === 'DAILY' ? parseFloat(editTaskForm.dailyHours) : null;
+    if (editTaskForm.frequency === 'DAILY' && (!parsedDailyHours || parsedDailyHours < 0.5 || parsedDailyHours > 24)) {
+      setEditTaskForm((prev) => ({ ...prev, error: 'Hours / Day must be between 0.5 and 24 for daily tasks.' }));
+      return;
+    }
+
+    const startStr = editTaskForm.startDate || getTodayDateString();
+    const endStr = editTaskForm.endDate || startStr;
+    const inclusiveDays = computeInclusiveDays(startStr, endStr);
+    const computedPlannedHours =
+      editTaskForm.frequency === 'DAILY' && parsedDailyHours
+        ? Math.min(999, Math.round(inclusiveDays * parsedDailyHours))
+        : Number(editTaskForm.plannedHours);
+
+    if (submittingRef.current || submitting) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+
+    try {
+      const payload: Record<string, any> = {
+        title: trimmedTitle,
+        priority: editTaskForm.priority,
+        frequency: editTaskForm.frequency,
+        startDate: startStr,
+        endDate: endStr,
+        plannedStart: startStr,
+        plannedEnd: endStr,
+        plannedHours: computedPlannedHours,
+        dailyHours: editTaskForm.frequency === 'DAILY' ? parsedDailyHours : null,
+      };
+      if (canAssignOthers) {
+        payload.assigneeIds = editTaskForm.assigneeIds;
+        payload.assigneeId = editTaskForm.assigneeIds[0] || null;
+      }
+
+      const res = await apiFetch(`/api/tasks/${editingTask.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEditTaskForm((prev) => ({ ...prev, error: data.error || 'Failed to update task' }));
+        return;
+      }
+
+      const extraCreated: Task[] = Array.isArray(data.createdTasks) ? data.createdTasks : [];
+
+      setProject((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          phases: prev.phases.map((ph) => {
+            const updatedTasks = ph.tasks.map((t) =>
+              t.id === editingTask.id ? { ...t, ...data } : t
+            );
+            if (ph.id === editingTask.phaseId && extraCreated.length > 0) {
+              const existingIds = new Set(updatedTasks.map((t) => t.id));
+              const newItems = extraCreated.filter((t) => !existingIds.has(t.id));
+              return { ...ph, tasks: [...updatedTasks, ...newItems] };
+            }
+            return { ...ph, tasks: updatedTasks };
+          }),
+        };
+      });
+
+      showToast('success', 'Task updated successfully');
+      setEditingTask(null);
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId, { tasks: true });
+      fetchProject(false, { tasks: true });
+    } catch (err: any) {
+      setEditTaskForm((prev) => ({ ...prev, error: err?.message || 'Failed to update task' }));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -1562,13 +1801,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const isProjectMember = project.memberships?.some((m) => m.user.id === currentUser?.id) ?? false;
   const isCurrentUserMember = Boolean(
     project.ownerId === currentUser?.id ||
-      project.memberships?.some((m: any) => (m.userId || m.user?.id) === currentUser?.id)
+    project.memberships?.some((m: any) => (m.userId || m.user?.id) === currentUser?.id)
   );
   const canAddMembers = Boolean(
     canManage ||
-      isUnrestricted ||
-      isExecutive ||
-      (hasPermission('add_project_member') && isCurrentUserMember)
+    isUnrestricted ||
+    isExecutive ||
+    (hasPermission('add_project_member') && isCurrentUserMember)
   );
   const canTransferOwnership = Boolean(
     project.ownerId === currentUser?.id || isUnrestricted || isExecutive
@@ -1586,8 +1825,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {toastMessage && (
         <div
           className={`fixed top-16 right-4 z-50 p-4 rounded-xl shadow-lg border max-w-md animate-in slide-in-from-top-2 text-xs flex items-center justify-between gap-3 ${toastMessage.type === 'error'
-              ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FECACA]'
-              : 'bg-[#EBF2EB] text-[#2D5A34] border-[#C4D9C5]'
+            ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FECACA]'
+            : 'bg-[#EBF2EB] text-[#2D5A34] border-[#C4D9C5]'
             }`}
         >
           <div className="flex items-center gap-2">
@@ -1717,10 +1956,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             {/* Actual progress bar */}
             <div
               className={`relative h-full rounded-full transition-all duration-500 ${metrics.status === 'OFF_TRACK'
-                  ? 'bg-[#B3261E]'
-                  : metrics.status === 'AT_RISK'
-                    ? 'bg-[#D97706]'
-                    : 'bg-[#526E55]'
+                ? 'bg-[#B3261E]'
+                : metrics.status === 'AT_RISK'
+                  ? 'bg-[#D97706]'
+                  : 'bg-[#526E55]'
                 }`}
               style={{ width: `${Math.min(100, Math.max(0, metrics.progress))}%` }}
             />
@@ -1791,16 +2030,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             id={`tab-btn-${tab.key}`}
             onClick={() => setActiveTab(tab.key as any)}
             className={`px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold whitespace-nowrap transition-all border-b-2 min-h-[38px] sm:min-h-[44px] cursor-pointer flex items-center gap-1.5 shrink-0 ${activeTab === tab.key
-                ? 'border-accent text-accent'
-                : 'border-transparent text-muted hover:text-ink'
+              ? 'border-accent text-accent'
+              : 'border-transparent text-muted hover:text-ink'
               }`}
           >
             <span>{tab.label}</span>
             {tab.count !== undefined && (
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeTab === tab.key
-                    ? 'bg-accent text-white'
-                    : 'bg-surface-hover text-ink-secondary'
+                  ? 'bg-accent text-white'
+                  : 'bg-surface-hover text-ink-secondary'
                   }`}
               >
                 {tab.count}
@@ -1835,11 +2074,75 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </div>
           )}
 
+          {project.phases.length > 0 && (
+            <div className="bg-surface border border-line rounded-xl p-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {(
+                  [
+                    { key: 'TODAY', label: 'Today' },
+                    { key: 'WEEK', label: 'This Week (7d)' },
+                    { key: 'QUARTER', label: '3 Months (90d)' },
+                    { key: 'DAILY_ONLY', label: 'Daily Only' },
+                    { key: 'ALL', label: 'All Tasks' },
+                  ] as Array<{ key: TaskDateFilterPreset; label: string }>
+                ).map((preset) => {
+                  const isActive = !customDateFilter && dateFilterPreset === preset.key;
+                  return (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      onClick={() => {
+                        setCustomDateFilter('');
+                        setDateFilterPreset(preset.key);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[34px] ${
+                        isActive
+                          ? 'bg-brand text-white shadow-2xs'
+                          : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-muted shrink-0" />
+                  <input
+                    type="date"
+                    value={customDateFilter}
+                    onChange={(e) => setCustomDateFilter(e.target.value)}
+                    aria-label="Filter tasks by specific date"
+                    className="px-2.5 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink min-h-[34px] focus:outline-hidden focus:border-accent"
+                  />
+                </div>
+                {(customDateFilter || dateFilterPreset !== 'TODAY') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomDateFilter('');
+                      setDateFilterPreset('TODAY');
+                    }}
+                    className="px-2.5 py-1 rounded-lg text-xs font-semibold text-accent bg-accent-soft hover:opacity-90 cursor-pointer min-h-[34px] whitespace-nowrap"
+                  >
+                    Reset to Today
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-3.5 sm:space-y-4">
             {project.phases.map((phase) => {
               const completedTasksCount = phase.tasks.filter((t) => t.state === 'Completed').length;
               const totalTasksCount = phase.tasks.length;
               const phasePct = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+              const isDateFiltered = dateFilterPreset !== 'ALL' || Boolean(customDateFilter);
+              const visibleTasks = phase.tasks.filter((t) =>
+                matchesTaskDateFilter(t, dateFilterPreset, customDateFilter || undefined)
+              );
 
               return (
                 <div
@@ -1869,7 +2172,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           {new Date(phase.plannedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                         </span>
                         <span>&bull;</span>
-                        <span>{completedTasksCount}/{totalTasksCount} tasks ({phasePct}%)</span>
+                        <span>
+                          {isDateFiltered && visibleTasks.length !== totalTasksCount
+                            ? `Showing ${visibleTasks.length} of ${totalTasksCount} tasks`
+                            : `${completedTasksCount}/${totalTasksCount} tasks (${phasePct}%)`}
+                        </span>
                       </div>
                     </div>
 
@@ -1879,15 +2186,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           id={`add-task-btn-${phase.id}`}
                           onClick={() => {
                             setSelectedPhaseId(phase.id);
-                            setNewTaskTitle('');
-                            setSelectedAssigneeIds(canAssignOthers ? [] : currentUser?.id ? [currentUser.id] : []);
-                            setNewTaskPriority('Normal');
-                            setNewTaskPlannedHours(8);
-                            setNewTaskFrequency('ONE_TIME');
-                            setNewTaskDailyHours('4');
-                            setNewTaskDateError(null);
-                            setNewTaskPlannedStart(getTodayDateString());
-                            setNewTaskPlannedEnd(getTomorrowDateString());
+                            setTaskRows([
+                              createEmptyTaskRow({
+                                assigneeIds: canAssignOthers ? [] : currentUser?.id ? [currentUser.id] : [],
+                              }),
+                            ]);
                             setShowNewTaskModal(true);
                             setAssignableUsers(usersList as any);
                           }}
@@ -1929,8 +2232,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       <div className="p-4 text-xs text-muted italic text-center">
                         No tasks in this phase yet.
                       </div>
+                    ) : visibleTasks.length === 0 ? (
+                      <div className="p-4 text-xs text-muted text-center flex items-center justify-center gap-2 flex-wrap">
+                        <span>No tasks scheduled for this date filter.</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomDateFilter('');
+                            setDateFilterPreset('ALL');
+                          }}
+                          className="text-accent font-semibold hover:underline cursor-pointer"
+                        >
+                          Show All Tasks
+                        </button>
+                      </div>
                     ) : (
-                      phase.tasks.map((task) => {
+                      visibleTasks.map((task) => {
                         const isExpanded = expandedTasks[task.id];
                         const canEditTask =
                           isCEO ||
@@ -1963,16 +2280,30 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                       Post-baseline
                                     </span>
                                   )}
-                                  {task.frequency === 'DAILY' && task.dailyHours && (
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]">
-                                      Daily · {task.dailyHours}h/day ({(task.completedDates || []).length}/
+                                  {normalizeTaskFrequencyLabel(task.frequency) === 'DAILY' && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent border border-accent/20">
+                                      Daily{task.dailyHours ? ` · ${task.dailyHours}h/day` : ''} ({(task.completedDates || []).length}/
                                       {computeInclusiveDays(task.plannedStart, task.plannedEnd)}d)
                                     </span>
                                   )}
-                                  {task.frequency === 'WEEKLY' && (
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]">
+                                  {normalizeTaskFrequencyLabel(task.frequency) === 'WEEKLY' && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
                                       Weekly
                                     </span>
+                                  )}
+                                  {task.assigneeId && task.createdById && (
+                                    task.createdById === task.assigneeId ? (
+                                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface-subtle text-ink border border-line">
+                                        Self
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent border border-accent/20"
+                                        title={task.createdBy?.name ? `Assigned by ${task.createdBy.name}` : undefined}
+                                      >
+                                        Assigned
+                                      </span>
+                                    )
                                   )}
                                 </div>
 
@@ -1984,15 +2315,24 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                 {/* Meta: Assignee, Hours, Due date */}
                                 <div className="text-xs text-muted flex items-center gap-2 sm:gap-3 flex-wrap pt-0.5">
                                   <span className="inline-flex items-center gap-1.5 flex-wrap">
-                                    <span>Assigned:</span>
+                                    <span>
+                                      {task.assigneeId && task.createdById && task.createdById === task.assigneeId
+                                        ? 'Self:'
+                                        : 'Assigned:'}
+                                    </span>
                                     <strong className="text-ink">{task.assignee?.name || 'Unassigned'}</strong>
+                                    {task.assigneeId && task.createdById && task.createdById !== task.assigneeId && task.createdBy?.name && (
+                                      <span className="text-[11px] text-muted">
+                                        (by {task.createdBy.name})
+                                      </span>
+                                    )}
                                     {task.assignee && (
                                       <span
                                         className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${(task.assignee.roleDefinition?.rank === 4 || task.assignee.role === 'Intern')
-                                            ? 'bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]'
-                                            : (task.assignee.roleDefinition?.rank === 2 || task.assignee.role === 'CTO')
-                                              ? 'bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]'
-                                              : 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
+                                          ? 'bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]'
+                                          : (task.assignee.roleDefinition?.rank === 2 || task.assignee.role === 'CTO')
+                                            ? 'bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]'
+                                            : 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
                                           }`}
                                       >
                                         {task.assignee.roleDefinition?.name || task.assignee.role}
@@ -2022,11 +2362,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                   <>
                                     {task.frequency === 'DAILY' ? (
                                       <label
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${
-                                          (task.completedDates || []).includes(getTodayDateString())
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${(task.completedDates || []).includes(getTodayDateString())
                                             ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
                                             : 'bg-white border-line-strong text-ink hover:border-accent'
-                                        }`}
+                                          }`}
                                         title="Mark task complete for today"
                                       >
                                         {togglingDailyTaskId === task.id ? (
@@ -2044,11 +2383,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                     ) : (
                                       task.plannedStart?.slice(0, 10) === task.plannedEnd?.slice(0, 10) && (
                                         <label
-                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${
-                                            task.state === 'Completed'
+                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${task.state === 'Completed'
                                               ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
                                               : 'bg-white border-line-strong text-ink hover:border-accent'
-                                          }`}
+                                            }`}
                                           title="Mark 1-day task complete"
                                         >
                                           <input
@@ -2079,10 +2417,19 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                     </select>
 
                                     <button
+                                      type="button"
+                                      onClick={() => openEditTaskModal(task)}
+                                      className="p-2 rounded-xl border border-line bg-surface text-muted hover:text-ink hover:bg-surface-hover min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
+                                      title="Edit task"
+                                    >
+                                      <Edit2 className="w-4 h-4" />
+                                    </button>
+
+                                    <button
                                       onClick={() => handleToggleRiskFlag(task)}
                                       className={`p-2 rounded-xl border min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center cursor-pointer shrink-0 ${task.hasRiskFlag
-                                          ? 'bg-[#FEE2E2] border-[#FECACA] text-[#B3261E]'
-                                          : 'bg-white border-[#E0D9CC] text-muted hover:text-[#B3261E]'
+                                        ? 'bg-[#FEE2E2] border-[#FECACA] text-[#B3261E]'
+                                        : 'bg-white border-[#E0D9CC] text-muted hover:text-[#B3261E]'
                                         }`}
                                       title="Flag / unflag execution risk"
                                     >
@@ -2250,9 +2597,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       setTransferNewOwnerId('');
                       setShowTransferOwnershipModal(true);
                     }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover-soft hover:bg-brand text-accent hover:text-white border border-accent-border hover:border-accent transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0 active:scale-95"
+                    className="group inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold
+                     bg-brand text-accent border border-accent-border
+                     hover:bg-brand-hover-soft hover:border-accent                  hover:text-white
+                     shadow-sm hover:shadow-md
+                     transition-all duration-200 ease-in-out
+                     cursor-pointer shrink-0 active:scale-[0.97]"
                   >
-                    <UserCheck className="w-3.5 h-3.5" />
+                    <UserCheck className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
                     <span>Transfer Ownership</span>
                   </button>
                 )}
@@ -2290,7 +2642,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <button
                     onClick={() => {
                       setAddMemberError(null);
-                      setNewMemberUserId('');
+                      setSelectedMemberIds([]);
+                      setMemberSearch('');
                       setShowAddMemberModal(true);
                     }}
                     className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-brand hover:bg-brand-hover flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-2xs"
@@ -2321,10 +2674,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                           <span
                             className={`text-[9px] font-semibold px-2 py-0.5 rounded-full border ${member.isIntern
-                                ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
-                                : member.roleName === 'CTO' || member.roleName === 'CEO'
-                                  ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
-                                  : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                              ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
+                              : member.roleName === 'CTO' || member.roleName === 'CEO'
+                                ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
+                                : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                               }`}
                           >
                             {member.roleName}
@@ -2388,8 +2741,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           (isCEO || isUnrestricted
                             ? true
                             : isCTO || hasManagementRank || isActualProjectOwner
-                            ? !isLeadershipMember
-                            : false);
+                              ? !isLeadershipMember
+                              : false);
 
                         if (!canRemove) return null;
 
@@ -2530,12 +2883,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     sp.type === 'APP'
                       ? 'App'
                       : sp.type === 'DASHBOARD'
-                      ? 'Dashboard'
-                      : sp.type === 'WEB'
-                      ? 'Web'
-                      : sp.type === 'API'
-                      ? 'API'
-                      : 'Other';
+                        ? 'Dashboard'
+                        : sp.type === 'WEB'
+                          ? 'Web'
+                          : sp.type === 'API'
+                            ? 'API'
+                            : 'Other';
                   const issueCount = sp._count?.issues ?? 0;
                   return (
                     <div
@@ -2681,214 +3034,386 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             and force project status to Off Track.
           </div>
 
-          <div className="space-y-3">
-            {project.issues
-              .filter((issue) =>
-                issueSubProjectFilter === 'ALL' ? true : issue.subProjectId === issueSubProjectFilter
-              )
-              .map((issue) => {
-              const isClosed = issue.state === 'Closed';
-              return (
-                <div
-                  key={issue.id}
-                  id={`issue-card-${issue.id}`}
-                  className="p-4 rounded-2xl bg-white border border-line space-y-2 shadow-xs"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <SeverityBadge severity={issue.severity} />
-                        <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${isClosed ? 'bg-gray-100 text-gray-600' : 'bg-accent-soft text-accent'
-                            }`}
+          {(() => {
+            const today = getLocalTodayString();
+            const hasActiveIssueFilters =
+              issueSubProjectFilter !== 'ALL' ||
+              issueStateFilter !== 'ALL' ||
+              issueSeverityFilter !== 'ALL' ||
+              issueDatePreset !== 'ALL' ||
+              Boolean(issueCustomDate);
+
+            const filteredIssues = project.issues.filter((issue) => {
+              if (issueSubProjectFilter !== 'ALL' && issue.subProjectId !== issueSubProjectFilter) {
+                return false;
+              }
+              if (issueStateFilter === 'OPEN' && issue.state === 'Closed') {
+                return false;
+              }
+              if (issueStateFilter === 'CLOSED' && issue.state !== 'Closed') {
+                return false;
+              }
+              if (issueSeverityFilter !== 'ALL' && issue.severity !== issueSeverityFilter) {
+                return false;
+              }
+              if (issueCustomDate) {
+                const raisedDay = toLocalDayString(issue.raisedAt || (issue as any).createdAt);
+                if (raisedDay !== issueCustomDate) return false;
+              } else if (issueDatePreset !== 'ALL') {
+                const raisedDay = toLocalDayString(issue.raisedAt || (issue as any).createdAt);
+                if (!raisedDay) return false;
+                if (issueDatePreset === 'TODAY' && raisedDay !== today) return false;
+                if (issueDatePreset === 'WEEK' && (raisedDay < addDaysToDayString(today, -6) || raisedDay > today)) {
+                  return false;
+                }
+                if (issueDatePreset === 'MONTH' && (raisedDay < addDaysToDayString(today, -29) || raisedDay > today)) {
+                  return false;
+                }
+              }
+              return true;
+            });
+
+            const resetIssueFilters = () => {
+              setIssueSubProjectFilter('ALL');
+              setIssueStateFilter('ALL');
+              setIssueSeverityFilter('ALL');
+              setIssueDatePreset('ALL');
+              setIssueCustomDate('');
+            };
+
+            return (
+              <>
+                {/* Issues Filter Bar */}
+                <div className="bg-surface border border-line rounded-xl p-2.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { key: 'ALL', label: 'All Status' },
+                          { key: 'OPEN', label: 'Open' },
+                          { key: 'CLOSED', label: 'Closed' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => setIssueStateFilter(opt.key)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                            issueStateFilter === opt.key
+                              ? 'bg-brand text-white'
+                              : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                          }`}
                         >
-                          {issue.state}
-                        </span>
-                        {issue.subProject && (
-                          <span className="text-[11px] font-semibold text-accent bg-accent-soft border border-accent-border px-2.5 py-0.5 rounded-full">
-                            {issue.subProject.name}
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted bg-surface-subtle border border-line px-2 py-0.5 rounded-full">
-                          {issue.assignee ? (
-                            <>
-                              <img
-                                src={
-                                  issue.assignee.avatarUrl ||
-                                  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(issue.assignee.name)}`
-                                }
-                                alt={issue.assignee.name}
-                                className="w-3.5 h-3.5 rounded-full"
-                              />
-                              <span>{issue.assignee.name}</span>
-                            </>
-                          ) : (
-                            <span className="text-muted">Unassigned</span>
-                          )}
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-sm text-ink">{issue.title}</h4>
-                      <p className="text-xs text-muted">{issue.detail}</p>
+                          {opt.label}
+                        </button>
+                      ))}
+
+                      <span className="text-line-strong px-0.5 hidden sm:inline">|</span>
+
+                      {(
+                        [
+                          { key: 'ALL', label: 'All Severities' },
+                          { key: 'Critical', label: 'Critical' },
+                          { key: 'Major', label: 'Major' },
+                          { key: 'Minor', label: 'Minor' },
+                        ] as const
+                      ).map((sev) => (
+                        <button
+                          key={sev.key}
+                          type="button"
+                          onClick={() => setIssueSeverityFilter(sev.key)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                            issueSeverityFilter === sev.key
+                              ? 'bg-brand text-white'
+                              : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                          }`}
+                        >
+                          {sev.label}
+                        </button>
+                      ))}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {(canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id) && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { key: 'ALL', label: 'All Dates' },
+                          { key: 'TODAY', label: 'Today' },
+                          { key: 'WEEK', label: 'Last 7d' },
+                          { key: 'MONTH', label: 'Last 30d' },
+                        ] as const
+                      ).map((d) => {
+                        const isActive = !issueCustomDate && issueDatePreset === d.key;
+                        return (
+                          <button
+                            key={d.key}
+                            type="button"
+                            onClick={() => {
+                              setIssueCustomDate('');
+                              setIssueDatePreset(d.key);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                              isActive
+                                ? 'bg-accent-soft text-accent border border-accent/30'
+                                : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                            }`}
+                          >
+                            {d.label}
+                          </button>
+                        );
+                      })}
+                      <input
+                        type="date"
+                        value={issueCustomDate}
+                        onChange={(e) => setIssueCustomDate(e.target.value)}
+                        aria-label="Filter issues by date"
+                        className="px-2 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink focus:outline-hidden focus:border-accent"
+                      />
+                      {hasActiveIssueFilters && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditingIssueItem(issue);
-                            setShowNewIssueModal(true);
-                          }}
-                          className="p-2 rounded-full text-muted hover:text-accent hover:bg-surface-subtle active:scale-95 transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
-                          title="Edit issue"
+                          onClick={resetIssueFilters}
+                          className="px-2.5 py-1 rounded-lg text-xs font-semibold text-accent hover:underline cursor-pointer"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      {(() => {
-                        const canManageIssue = canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id;
-                        if (isClosed && canManageIssue) {
-                          return (
-                            <button
-                              onClick={() => {
-                                setReopenIssueId(issue.id);
-                                setShowReopenModal(true);
-                              }}
-                              className="px-3 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink min-h-[38px] cursor-pointer"
-                            >
-                              Reopen
-                            </button>
-                          );
-                        }
-                        if (!isClosed && canManageIssue) {
-                          return (
-                            <button
-                              onClick={() => handleCloseIssue(issue.id)}
-                              className="px-3 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-surface-hover text-xs font-semibold text-[#2D5A34] min-h-[38px] cursor-pointer"
-                            >
-                              Close Issue
-                            </button>
-                          );
-                        }
-                        return null;
-                      })()}
-                      {(canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id) && (
-                        <button
-                          onClick={() => handleDeleteIssue(issue.id, issue.title, issue.attachments?.length || 0)}
-                          className="p-2 rounded-full text-[#991B1B] hover:bg-[#FEE2E2] active:scale-95 transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
-                          title="Delete issue and files from Cloudinary"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          Reset
                         </button>
                       )}
                     </div>
                   </div>
 
-                  {/* Steps to Reproduce */}
-                  {issue.stepsToReproduce && (
-                    <div className="bg-surface-subtle border border-line rounded-xl p-3 text-xs space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-muted uppercase text-[10px] tracking-wider">
-                          Steps to Reproduce
-                        </span>
-                        {issue.stepsToReproduce.length > 180 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedSteps((prev) => ({
-                                ...prev,
-                                [issue.id]: !prev[issue.id],
-                              }))
-                            }
-                            className="text-[11px] font-semibold text-accent hover:underline flex items-center gap-1 cursor-pointer"
+                  {hasActiveIssueFilters && (
+                    <div className="text-[11px] text-muted px-0.5">
+                      Showing <strong className="text-ink">{filteredIssues.length}</strong> of{' '}
+                      <strong className="text-ink">{project.issues.length}</strong> issues
+                    </div>
+                  )}
+                </div>
+
+                {filteredIssues.length === 0 ? (
+                  <div className="p-6 rounded-2xl bg-surface border border-line text-center space-y-2">
+                    <p className="text-xs text-muted">
+                      {project.issues.length === 0
+                        ? 'No issues raised for this project yet.'
+                        : 'No issues match the selected filters.'}
+                    </p>
+                    {hasActiveIssueFilters && (
+                      <button
+                        type="button"
+                        onClick={resetIssueFilters}
+                        className="text-xs font-semibold text-accent hover:underline cursor-pointer"
+                      >
+                        Reset all filters
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredIssues.map((issue) => {
+                const isClosed = issue.state === 'Closed';
+                return (
+                  <div
+                    key={issue.id}
+                    id={`issue-card-${issue.id}`}
+                    className="p-4 rounded-2xl bg-white border border-line space-y-2 shadow-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <SeverityBadge severity={issue.severity} />
+                          <span
+                            className={`text-xs font-medium px-2 py-0.5 rounded-full ${isClosed ? 'bg-gray-100 text-gray-600' : 'bg-accent-soft text-accent'
+                              }`}
                           >
-                            {expandedSteps[issue.id] ? (
+                            {issue.state}
+                          </span>
+                          {issue.subProject && (
+                            <span className="text-[11px] font-semibold text-accent bg-accent-soft border border-accent-border px-2.5 py-0.5 rounded-full">
+                              {issue.subProject.name}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted bg-surface-subtle border border-line px-2 py-0.5 rounded-full">
+                            {issue.assignee ? (
                               <>
-                                <span>Show less</span>
-                                <ChevronUp className="w-3 h-3" />
+                                <img
+                                  src={
+                                    issue.assignee.avatarUrl ||
+                                    `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(issue.assignee.name)}`
+                                  }
+                                  alt={issue.assignee.name}
+                                  className="w-3.5 h-3.5 rounded-full"
+                                />
+                                <span>{issue.assignee.name}</span>
                               </>
                             ) : (
-                              <>
-                                <span>Show all</span>
-                                <ChevronDown className="w-3 h-3" />
-                              </>
+                              <span className="text-muted">Unassigned</span>
                             )}
+                          </span>
+                        </div>
+                        <h4 className="font-bold text-sm text-ink">{issue.title}</h4>
+                        <p className="text-xs text-muted">{issue.detail}</p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {(canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingIssueItem(issue);
+                              setShowNewIssueModal(true);
+                            }}
+                            className="p-2 rounded-full text-muted hover:text-accent hover:bg-surface-subtle active:scale-95 transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
+                            title="Edit issue"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {(() => {
+                          const canManageIssue = canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id;
+                          if (isClosed && canManageIssue) {
+                            return (
+                              <button
+                                onClick={() => {
+                                  setReopenIssueId(issue.id);
+                                  setShowReopenModal(true);
+                                }}
+                                className="px-3 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink min-h-[38px] cursor-pointer"
+                              >
+                                Reopen
+                              </button>
+                            );
+                          }
+                          if (!isClosed && canManageIssue) {
+                            return (
+                              <button
+                                onClick={() => handleCloseIssue(issue.id)}
+                                className="px-3 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-surface-hover text-xs font-semibold text-[#2D5A34] min-h-[38px] cursor-pointer"
+                              >
+                                Close Issue
+                              </button>
+                            );
+                          }
+                          return null;
+                        })()}
+                        {(canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id) && (
+                          <button
+                            onClick={() => handleDeleteIssue(issue.id, issue.title, issue.attachments?.length || 0)}
+                            className="p-2 rounded-full text-[#991B1B] hover:bg-[#FEE2E2] active:scale-95 transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
+                            title="Delete issue and files from Cloudinary"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
-                      <p
-                        className={`font-mono text-[12px] text-ink-secondary whitespace-pre-wrap leading-relaxed ${!expandedSteps[issue.id] && issue.stepsToReproduce.length > 180
+                    </div>
+
+                    {/* Steps to Reproduce */}
+                    {issue.stepsToReproduce && (
+                      <div className="bg-surface-subtle border border-line rounded-xl p-3 text-xs space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-muted uppercase text-[10px] tracking-wider">
+                            Steps to Reproduce
+                          </span>
+                          {issue.stepsToReproduce.length > 180 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedSteps((prev) => ({
+                                  ...prev,
+                                  [issue.id]: !prev[issue.id],
+                                }))
+                              }
+                              className="text-[11px] font-semibold text-accent hover:underline flex items-center gap-1 cursor-pointer"
+                            >
+                              {expandedSteps[issue.id] ? (
+                                <>
+                                  <span>Show less</span>
+                                  <ChevronUp className="w-3 h-3" />
+                                </>
+                              ) : (
+                                <>
+                                  <span>Show all</span>
+                                  <ChevronDown className="w-3 h-3" />
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                        <p
+                          className={`font-mono text-[12px] text-ink-secondary whitespace-pre-wrap leading-relaxed ${!expandedSteps[issue.id] && issue.stepsToReproduce.length > 180
                             ? 'line-clamp-3'
                             : ''
-                          }`}
-                      >
-                        {issue.stepsToReproduce}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Proof / Evidence Attachments */}
-                  {issue.attachments && issue.attachments.length > 0 && (
-                    <div className="space-y-1.5 pt-1">
-                      <span className="font-bold text-muted uppercase text-[10px] tracking-wider block">
-                        Proof / Evidence ({issue.attachments.length}):
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {issue.attachments.map((att) => {
-                          const isImg = att.fileType === 'IMAGE' || att.mimeType.startsWith('image/');
-                          return (
-                            <button
-                              key={att.id}
-                              type="button"
-                              onClick={() => setSelectedEvidence({ issueId: issue.id, attachment: att })}
-                              className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-line bg-surface-subtle hover:bg-surface-hover hover:border-accent/60 cursor-pointer transition-all text-xs"
-                              title={`View or download ${att.fileName}`}
-                            >
-                              {isImg ? (
-                                <img
-                                  src={apiUrl(`/api/issues/${issue.id}/attachments/${att.id}`)}
-                                  alt={att.fileName}
-                                  className="w-7 h-7 rounded-md object-cover border border-line-strong shrink-0"
-                                  onError={(e) => {
-                                    (e.target as HTMLElement).style.display = 'none';
-                                  }}
-                                />
-                              ) : att.fileName.endsWith('.pdf') ? (
-                                <FileText className="w-4 h-4 text-red-600 shrink-0" />
-                              ) : att.fileName.endsWith('.xls') || att.fileName.endsWith('.xlsx') ? (
-                                <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
-                              ) : (
-                                <Paperclip className="w-4 h-4 text-accent shrink-0" />
-                              )}
-                              <div className="text-left">
-                                <span className="font-medium text-ink truncate max-w-[130px] block group-hover:text-accent">
-                                  {att.fileName}
-                                </span>
-                                <span className="text-[10px] text-muted">
-                                  {(att.fileSize / 1024).toFixed(0)} KB &bull; Preview
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
+                            }`}
+                        >
+                          {issue.stepsToReproduce}
+                        </p>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {issue.reopenComment && (
-                    <div className="text-xs text-muted bg-surface-subtle p-2 rounded-lg">
-                      <strong>Reopen Reason:</strong> {issue.reopenComment}
-                    </div>
-                  )}
+                    {/* Proof / Evidence Attachments */}
+                    {issue.attachments && issue.attachments.length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        <span className="font-bold text-muted uppercase text-[10px] tracking-wider block">
+                          Proof / Evidence ({issue.attachments.length}):
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {issue.attachments.map((att) => {
+                            const isImg = att.fileType === 'IMAGE' || att.mimeType.startsWith('image/');
+                            return (
+                              <button
+                                key={att.id}
+                                type="button"
+                                onClick={() => setSelectedEvidence({ issueId: issue.id, attachment: att })}
+                                className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-line bg-surface-subtle hover:bg-surface-hover hover:border-accent/60 cursor-pointer transition-all text-xs"
+                                title={`View or download ${att.fileName}`}
+                              >
+                                {isImg ? (
+                                  <img
+                                    src={apiUrl(`/api/issues/${issue.id}/attachments/${att.id}`)}
+                                    alt={att.fileName}
+                                    className="w-7 h-7 rounded-md object-cover border border-line-strong shrink-0"
+                                    onError={(e) => {
+                                      (e.target as HTMLElement).style.display = 'none';
+                                    }}
+                                  />
+                                ) : att.fileName.endsWith('.pdf') ? (
+                                  <FileText className="w-4 h-4 text-red-600 shrink-0" />
+                                ) : att.fileName.endsWith('.xls') || att.fileName.endsWith('.xlsx') ? (
+                                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                                ) : (
+                                  <Paperclip className="w-4 h-4 text-accent shrink-0" />
+                                )}
+                                <div className="text-left">
+                                  <span className="font-medium text-ink truncate max-w-[130px] block group-hover:text-accent">
+                                    {att.fileName}
+                                  </span>
+                                  <span className="text-[10px] text-muted">
+                                    {(att.fileSize / 1024).toFixed(0)} KB &bull; Preview
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
 
-                  <div className="flex items-center justify-between text-[11px] text-muted pt-1 border-t border-line">
-                    <span>Raised by: {issue.raiser?.name || 'Team member'}</span>
-                    <span>{new Date(issue.raisedAt).toLocaleDateString()}</span>
+                    {issue.reopenComment && (
+                      <div className="text-xs text-muted bg-surface-subtle p-2 rounded-lg">
+                        <strong>Reopen Reason:</strong> {issue.reopenComment}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between text-[11px] text-muted pt-1 border-t border-line">
+                      <span>Raised by: {issue.raiser?.name || 'Team member'}</span>
+                      <span>{new Date(issue.raisedAt).toLocaleDateString()}</span>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       )}
 
@@ -3261,28 +3786,377 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         </div>
       )}
 
-      {/* MODAL: NEW TASK */}
+      {/* MODAL: NEW TASK (SINGLE OR BATCH) */}
       {showNewTaskModal && (
         <div
           className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
           onClick={() => setShowNewTaskModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-2xl bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-display text-lg font-bold text-ink">Add New Task</h4>
+              <div>
+                <h4 className="font-display text-lg font-bold text-ink">
+                  {taskRows.length > 1 ? `Add Tasks (${taskRows.length})` : 'Add New Task'}
+                </h4>
+                <p className="text-xs text-muted">
+                  Create a single task or add multiple rows in one batch (max 25).
+                </p>
+              </div>
               <button
+                type="button"
                 onClick={() => setShowNewTaskModal(false)}
-                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-muted hover:text-ink rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateTask} className="space-y-3.5">
+            <form onSubmit={handleCreateTask} className="space-y-4">
+              <div className="space-y-3">
+                {taskRows.map((row, idx) => {
+                  const updateRow = (patch: Partial<TaskDraftRow>) => {
+                    setTaskRows((prev) =>
+                      prev.map((r) => (r.id === row.id ? { ...r, ...patch } : r))
+                    );
+                  };
+
+                  return (
+                    <div
+                      key={row.id}
+                      className="p-3.5 sm:p-4 rounded-xl border border-line bg-surface-subtle/60 space-y-3"
+                    >
+                      {taskRows.length > 1 && (
+                        <div className="flex items-center justify-between pb-1.5 border-b border-line">
+                          <span className="text-xs font-bold text-accent bg-accent-soft px-2 py-0.5 rounded-md">
+                            #{idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTaskRows((prev) => prev.filter((r) => r.id !== row.id))
+                            }
+                            title="Remove task row"
+                            className="p-1.5 rounded-lg text-muted hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+
+                      {row.error && (
+                        <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                          {row.error}
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-semibold text-ink mb-1">
+                          Title (1-120 chars) <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          required
+                          maxLength={120}
+                          type="text"
+                          value={row.title}
+                          onChange={(e) => updateRow({ title: e.target.value, error: null })}
+                          placeholder="e.g. Calibrate safety sensors"
+                          className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">
+                            {canAssignOthers ? 'Assignees' : 'Assignee'}
+                          </label>
+                          {canAssignOthers ? (
+                            <MultiAssigneeSelect
+                              users={assignableUsers}
+                              selectedIds={row.assigneeIds}
+                              onChange={(nextIds) => updateRow({ assigneeIds: nextIds, error: null })}
+                              currentUserId={currentUser?.id}
+                              disabled={submitting}
+                            />
+                          ) : (
+                            <div className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px] flex items-center justify-between gap-2">
+                              <span className="font-medium truncate">
+                                {currentUser?.name || 'Current User'}
+                              </span>
+                              <span className="text-[11px] font-semibold text-muted shrink-0">
+                                (Self-task)
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">Priority</label>
+                          <select
+                            value={row.priority}
+                            onChange={(e) =>
+                              updateRow({ priority: e.target.value as 'Low' | 'Normal' | 'High' })
+                            }
+                            className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                          >
+                            <option value="Normal">Normal</option>
+                            <option value="High">High</option>
+                            <option value="Low">Low</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">Start Date</label>
+                          <input
+                            type="date"
+                            value={row.startDate}
+                            onChange={(e) => {
+                              const nextStart = e.target.value;
+                              const nextEnd =
+                                row.endDate && nextStart && row.endDate < nextStart
+                                  ? nextStart
+                                  : row.endDate;
+                              let nextHours = row.plannedHours;
+                              if (row.frequency === 'DAILY') {
+                                const d = parseFloat(row.dailyHours);
+                                if (d > 0) {
+                                  nextHours = Math.min(
+                                    999,
+                                    Math.round(
+                                      computeInclusiveDays(nextStart, nextEnd || nextStart) * d
+                                    )
+                                  );
+                                }
+                              }
+                              updateRow({
+                                startDate: nextStart,
+                                endDate: nextEnd,
+                                plannedHours: nextHours,
+                                error: null,
+                              });
+                            }}
+                            className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">End Date</label>
+                          <input
+                            type="date"
+                            min={row.startDate || undefined}
+                            value={row.endDate}
+                            onChange={(e) => {
+                              const nextEnd = e.target.value;
+                              let nextError: string | null = null;
+                              if (row.startDate && nextEnd && nextEnd < row.startDate) {
+                                nextError = 'End date cannot be earlier than start date.';
+                              }
+                              let nextHours = row.plannedHours;
+                              if (row.frequency === 'DAILY') {
+                                const d = parseFloat(row.dailyHours);
+                                if (d > 0) {
+                                  nextHours = Math.min(
+                                    999,
+                                    Math.round(
+                                      computeInclusiveDays(row.startDate, nextEnd || row.startDate) * d
+                                    )
+                                  );
+                                }
+                              }
+                              updateRow({
+                                endDate: nextEnd,
+                                plannedHours: nextHours,
+                                error: nextError,
+                              });
+                            }}
+                            className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">
+                            Frequency
+                          </label>
+                          <select
+                            value={row.frequency}
+                            onChange={(e) => {
+                              const nextFreq = e.target.value as 'ONCE' | 'DAILY' | 'WEEKLY';
+                              if (nextFreq === 'DAILY') {
+                                const dailyStr = row.dailyHours || '4';
+                                const d = parseFloat(dailyStr) || 4;
+                                const days = computeInclusiveDays(
+                                  row.startDate,
+                                  row.endDate || row.startDate
+                                );
+                                updateRow({
+                                  frequency: nextFreq,
+                                  dailyHours: dailyStr,
+                                  plannedHours: Math.min(999, Math.round(days * d)),
+                                  error: null,
+                                });
+                              } else {
+                                updateRow({ frequency: nextFreq, error: null });
+                              }
+                            }}
+                            className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                          >
+                            <option value="ONCE">One-time</option>
+                            <option value="DAILY">Daily</option>
+                            <option value="WEEKLY">Weekly</option>
+                          </select>
+                        </div>
+
+                        {row.frequency === 'DAILY' ? (
+                          <div>
+                            <label className="block text-xs font-semibold text-ink mb-1">
+                              Hours / Day <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              required
+                              type="number"
+                              min={0.5}
+                              max={24}
+                              step={0.5}
+                              value={row.dailyHours}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const d = parseFloat(val);
+                                const nextHours =
+                                  !isNaN(d) && d > 0
+                                    ? Math.min(
+                                        999,
+                                        Math.round(
+                                          computeInclusiveDays(
+                                            row.startDate,
+                                            row.endDate || row.startDate
+                                          ) * d
+                                        )
+                                      )
+                                    : row.plannedHours;
+                                updateRow({ dailyHours: val, plannedHours: nextHours, error: null });
+                              }}
+                              className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <label className="block text-xs font-semibold text-ink mb-1">
+                              Planned Hours (0-999)
+                            </label>
+                            <input
+                              required
+                              type="number"
+                              min={0}
+                              max={999}
+                              value={row.plannedHours}
+                              onChange={(e) =>
+                                updateRow({ plannedHours: Number(e.target.value), error: null })
+                              }
+                              className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {row.frequency === 'DAILY' && (
+                        <div className="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-muted">
+                          {computeInclusiveDays(row.startDate, row.endDate || row.startDate)} day(s) &times;{' '}
+                          {parseFloat(row.dailyHours || '0') || 0} hrs/day ={' '}
+                          <strong className="text-ink">{row.plannedHours} hrs total</strong>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {taskRows.length < 25 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prev = taskRows[taskRows.length - 1];
+                    setTaskRows((rows) => [
+                      ...rows,
+                      createEmptyTaskRow({
+                        assigneeIds: prev ? [...prev.assigneeIds] : [],
+                        priority: prev?.priority || 'Normal',
+                        frequency: prev?.frequency || 'ONCE',
+                        startDate: prev?.startDate || getTodayDateString(),
+                        endDate: prev?.endDate || '',
+                        plannedHours: prev?.plannedHours ?? 8,
+                        dailyHours: prev?.dailyHours || '4',
+                      }),
+                    ]);
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl border border-dashed border-line-strong bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
+                >
+                  <Plus className="w-4 h-4 text-accent" />
+                  <span>Add Another Task ({taskRows.length}/25)</span>
+                </button>
+              )}
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewTaskModal(false)}
+                  className="px-4 py-2.5 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover border border-line min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>
+                    {submitting
+                      ? 'Creating...'
+                      : taskRows.length > 1
+                        ? `Create ${taskRows.length} Tasks`
+                        : 'Create Task'}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: EDIT TASK */}
+      {editingTask && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+          onClick={() => setEditingTask(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center justify-between">
+              <h4 className="font-display text-lg font-bold text-ink">Edit Task</h4>
+              <button
+                type="button"
+                onClick={() => setEditingTask(null)}
+                className="p-2 text-muted hover:text-ink rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateTask} className="space-y-3.5">
+              {editTaskForm.error && (
+                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                  {editTaskForm.error}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
                   Title (1-120 chars) <span className="text-red-500">*</span>
@@ -3291,10 +4165,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   required
                   maxLength={120}
                   type="text"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="e.g. Calibrate safety sensors"
-                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
+                  value={editTaskForm.title}
+                  onChange={(e) =>
+                    setEditTaskForm((prev) => ({ ...prev, title: e.target.value, error: null }))
+                  }
+                  className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
                 />
               </div>
 
@@ -3306,23 +4181,30 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   {canAssignOthers ? (
                     <MultiAssigneeSelect
                       users={assignableUsers}
-                      selectedIds={selectedAssigneeIds}
-                      onChange={setSelectedAssigneeIds}
+                      selectedIds={editTaskForm.assigneeIds}
+                      onChange={(nextIds) =>
+                        setEditTaskForm((prev) => ({ ...prev, assigneeIds: nextIds, error: null }))
+                      }
+                      currentUserId={currentUser?.id}
                       disabled={submitting}
                     />
                   ) : (
-                    <div className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-surface-subtle text-sm text-ink min-h-[44px] flex items-center justify-between gap-2">
-                      <span className="font-medium truncate">{currentUser?.name || 'Current User'}</span>
-                      <span className="text-[11px] font-semibold text-muted shrink-0">(Self-task)</span>
+                    <div className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-surface-subtle text-sm text-ink min-h-[44px] flex items-center">
+                      <span className="truncate">{editingTask.assignee?.name || 'Unassigned'}</span>
                     </div>
                   )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">Priority</label>
                   <select
-                    value={newTaskPriority}
-                    onChange={(e) => setNewTaskPriority(e.target.value as any)}
-                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
+                    value={editTaskForm.priority}
+                    onChange={(e) =>
+                      setEditTaskForm((prev) => ({
+                        ...prev,
+                        priority: e.target.value as 'Low' | 'Normal' | 'High',
+                      }))
+                    }
+                    className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
                   >
                     <option value="Normal">Normal</option>
                     <option value="High">High</option>
@@ -3335,86 +4217,100 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">Start Date</label>
                   <input
-                    required
                     type="date"
-                    value={newTaskPlannedStart}
+                    value={editTaskForm.startDate}
                     onChange={(e) => {
                       const nextStart = e.target.value;
-                      setNewTaskPlannedStart(nextStart);
-                      setNewTaskDateError(null);
-                      const effectiveEnd = newTaskPlannedEnd && newTaskPlannedEnd < nextStart ? nextStart : newTaskPlannedEnd;
-                      if (newTaskPlannedEnd && newTaskPlannedEnd < nextStart) {
-                        setNewTaskPlannedEnd(nextStart);
-                      }
-                      if (newTaskFrequency === 'DAILY') {
-                        const d = parseFloat(newTaskDailyHours);
-                        if (d > 0) {
-                          setNewTaskPlannedHours(Math.min(999, Math.round(computeInclusiveDays(nextStart, effectiveEnd) * d)));
+                      setEditTaskForm((prev) => {
+                        const nextEnd =
+                          prev.endDate && nextStart && prev.endDate < nextStart
+                            ? nextStart
+                            : prev.endDate;
+                        let nextHours = prev.plannedHours;
+                        if (prev.frequency === 'DAILY') {
+                          const d = parseFloat(prev.dailyHours);
+                          if (d > 0) {
+                            nextHours = Math.min(
+                              999,
+                              Math.round(computeInclusiveDays(nextStart, nextEnd || nextStart) * d)
+                            );
+                          }
                         }
-                      }
+                        return {
+                          ...prev,
+                          startDate: nextStart,
+                          endDate: nextEnd,
+                          plannedHours: nextHours,
+                          error: null,
+                        };
+                      });
                     }}
-                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">End Date</label>
                   <input
-                    required
                     type="date"
-                    min={newTaskPlannedStart || undefined}
-                    value={newTaskPlannedEnd}
+                    min={editTaskForm.startDate || undefined}
+                    value={editTaskForm.endDate}
                     onChange={(e) => {
                       const nextEnd = e.target.value;
-                      setNewTaskPlannedEnd(nextEnd);
-                      if (newTaskPlannedStart && nextEnd < newTaskPlannedStart) {
-                        setNewTaskDateError('End date cannot be earlier than start date');
-                      } else {
-                        setNewTaskDateError(null);
-                      }
-                      if (newTaskFrequency === 'DAILY') {
-                        const d = parseFloat(newTaskDailyHours);
-                        if (d > 0) {
-                          setNewTaskPlannedHours(Math.min(999, Math.round(computeInclusiveDays(newTaskPlannedStart, nextEnd) * d)));
+                      setEditTaskForm((prev) => {
+                        const err =
+                          prev.startDate && nextEnd && nextEnd < prev.startDate
+                            ? 'End date cannot be earlier than start date.'
+                            : null;
+                        let nextHours = prev.plannedHours;
+                        if (prev.frequency === 'DAILY') {
+                          const d = parseFloat(prev.dailyHours);
+                          if (d > 0) {
+                            nextHours = Math.min(
+                              999,
+                              Math.round(computeInclusiveDays(prev.startDate, nextEnd || prev.startDate) * d)
+                            );
+                          }
                         }
-                      }
+                        return { ...prev, endDate: nextEnd, plannedHours: nextHours, error: err };
+                      });
                     }}
-                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
-              {newTaskDateError && (
-                <div className="p-2.5 rounded-xl bg-[#FDF2F2] border border-[#F8D7D7] text-xs text-[#991B1B]">
-                  {newTaskDateError}
-                </div>
-              )}
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Task Frequency</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">Frequency</label>
                   <select
-                    value={newTaskFrequency}
+                    value={editTaskForm.frequency}
                     onChange={(e) => {
-                      const nextFreq = e.target.value as 'ONE_TIME' | 'DAILY' | 'WEEKLY';
-                      setNewTaskFrequency(nextFreq);
-                      if (nextFreq === 'DAILY') {
-                        const d = parseFloat(newTaskDailyHours || '4') || 4;
-                        if (!newTaskDailyHours) setNewTaskDailyHours('4');
-                        const days = computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd);
-                        setNewTaskPlannedHours(Math.min(999, Math.round(days * d)));
-                      } else {
-                        setNewTaskDailyHours('');
-                      }
+                      const nextFreq = e.target.value as 'ONCE' | 'DAILY' | 'WEEKLY';
+                      setEditTaskForm((prev) => {
+                        if (nextFreq === 'DAILY') {
+                          const dailyStr = prev.dailyHours || '4';
+                          const d = parseFloat(dailyStr) || 4;
+                          const days = computeInclusiveDays(prev.startDate, prev.endDate || prev.startDate);
+                          return {
+                            ...prev,
+                            frequency: nextFreq,
+                            dailyHours: dailyStr,
+                            plannedHours: Math.min(999, Math.round(days * d)),
+                            error: null,
+                          };
+                        }
+                        return { ...prev, frequency: nextFreq, error: null };
+                      });
                     }}
-                    className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
+                    className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
                   >
-                    <option value="ONE_TIME">One-time</option>
-                    <option value="DAILY">Daily (Per Day)</option>
+                    <option value="ONCE">One-time</option>
+                    <option value="DAILY">Daily</option>
                     <option value="WEEKLY">Weekly</option>
                   </select>
                 </div>
 
-                {newTaskFrequency === 'DAILY' ? (
+                {editTaskForm.frequency === 'DAILY' ? (
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
                       Hours / Day <span className="text-red-500">*</span>
@@ -3425,17 +4321,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       min={0.5}
                       max={24}
                       step={0.5}
-                      value={newTaskDailyHours}
+                      value={editTaskForm.dailyHours}
                       onChange={(e) => {
                         const val = e.target.value;
-                        setNewTaskDailyHours(val);
                         const d = parseFloat(val);
-                        if (!isNaN(d) && d > 0) {
-                          const days = computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd);
-                          setNewTaskPlannedHours(Math.min(999, Math.round(days * d)));
-                        }
+                        setEditTaskForm((prev) => ({
+                          ...prev,
+                          dailyHours: val,
+                          plannedHours:
+                            !isNaN(d) && d > 0
+                              ? Math.min(
+                                  999,
+                                  Math.round(
+                                    computeInclusiveDays(prev.startDate, prev.endDate || prev.startDate) * d
+                                  )
+                                )
+                              : prev.plannedHours,
+                          error: null,
+                        }));
                       }}
-                      className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
+                      className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
                     />
                   </div>
                 ) : (
@@ -3448,40 +4353,25 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       type="number"
                       min={0}
                       max={999}
-                      value={newTaskPlannedHours}
-                      onChange={(e) => setNewTaskPlannedHours(Number(e.target.value))}
-                      className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
+                      value={editTaskForm.plannedHours}
+                      onChange={(e) =>
+                        setEditTaskForm((prev) => ({
+                          ...prev,
+                          plannedHours: Number(e.target.value),
+                          error: null,
+                        }))
+                      }
+                      className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
                     />
                   </div>
                 )}
               </div>
 
-              {newTaskFrequency === 'DAILY' && (
-                <div className="space-y-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">
-                      Total Planned Hours (Auto-calculated)
-                    </label>
-                    <input
-                      type="number"
-                      readOnly
-                      value={newTaskPlannedHours}
-                      className="w-full p-2.5 rounded-xl border border-line-strong bg-surface-subtle text-sm text-muted min-h-[44px] cursor-not-allowed"
-                    />
-                  </div>
-                  <div className="px-3 py-2 rounded-xl bg-surface-subtle border border-line text-xs text-muted">
-                    {computeInclusiveDays(newTaskPlannedStart, newTaskPlannedEnd)} day(s) &times;{' '}
-                    {parseFloat(newTaskDailyHours || '0') || 0} hrs/day ={' '}
-                    <strong className="text-ink">{newTaskPlannedHours} hrs total</strong>
-                  </div>
-                </div>
-              )}
-
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowNewTaskModal(false)}
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-subtle hover:bg-surface-hover min-h-[44px] cursor-pointer flex-1 sm:flex-none"
+                  onClick={() => setEditingTask(null)}
+                  className="px-4 py-2.5 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover border border-line min-h-[44px] cursor-pointer flex-1 sm:flex-none"
                 >
                   Cancel
                 </button>
@@ -3491,7 +4381,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover min-h-[44px] shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2 flex-1 sm:flex-none disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{submitting ? 'Creating...' : 'Create Task'}</span>
+                  <span>{submitting ? 'Saving...' : 'Save Changes'}</span>
                 </button>
               </div>
             </form>
@@ -3789,9 +4679,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  Select Team Member <span className="text-red-500">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-ink">
+                    Select Team Members <span className="text-red-500">*</span>
+                  </label>
+                  {selectedMemberIds.length > 0 && (
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent">
+                      {selectedMemberIds.length} selected
+                    </span>
+                  )}
+                </div>
+
                 {candidatesLoading ? (
                   <div className="p-2.5 rounded-xl border border-line-strong bg-surface-subtle text-xs text-muted flex items-center gap-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
@@ -3802,19 +4700,114 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     All active organization users are already in this project
                   </div>
                 ) : (
-                  <select
-                    required
-                    value={newMemberUserId}
-                    onChange={(e) => setNewMemberUserId(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-line-strong text-xs sm:text-sm bg-white"
-                  >
-                    <option value="">-- Choose User --</option>
-                    {memberCandidates.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} ({u.role || 'Staff'})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={memberSearch}
+                          onChange={(e) => setMemberSearch(e.target.value)}
+                          placeholder="Search by name, role, or email..."
+                          className="w-full pl-8 pr-3 py-2 rounded-xl border border-line-strong text-xs bg-white focus:outline-none focus:ring-2 focus:ring-accent/20"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const q = memberSearch.trim().toLowerCase();
+                          const filteredIds = memberCandidates
+                            .filter(
+                              (u) =>
+                                !q ||
+                                u.name.toLowerCase().includes(q) ||
+                                (u.role || '').toLowerCase().includes(q) ||
+                                (u.email || '').toLowerCase().includes(q)
+                            )
+                            .map((u) => u.id);
+                          const allFilteredSelected =
+                            filteredIds.length > 0 && filteredIds.every((id) => selectedMemberIds.includes(id));
+                          if (allFilteredSelected) {
+                            setSelectedMemberIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+                          } else {
+                            setSelectedMemberIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+                          }
+                        }}
+                        className="px-2.5 py-2 rounded-xl border border-line-strong bg-surface-subtle hover:bg-surface-hover text-[11px] font-semibold text-ink shrink-0 cursor-pointer"
+                      >
+                        {(() => {
+                          const q = memberSearch.trim().toLowerCase();
+                          const filteredIds = memberCandidates
+                            .filter(
+                              (u) =>
+                                !q ||
+                                u.name.toLowerCase().includes(q) ||
+                                (u.role || '').toLowerCase().includes(q) ||
+                                (u.email || '').toLowerCase().includes(q)
+                            )
+                            .map((u) => u.id);
+                          return filteredIds.length > 0 && filteredIds.every((id) => selectedMemberIds.includes(id))
+                            ? 'Clear'
+                            : 'Select All';
+                        })()}
+                      </button>
+                    </div>
+
+                    <div className="max-h-56 overflow-y-auto rounded-xl border border-line-strong divide-y divide-line bg-white">
+                      {(() => {
+                        const q = memberSearch.trim().toLowerCase();
+                        const filtered = memberCandidates.filter(
+                          (u) =>
+                            !q ||
+                            u.name.toLowerCase().includes(q) ||
+                            (u.role || '').toLowerCase().includes(q) ||
+                            (u.email || '').toLowerCase().includes(q)
+                        );
+                        if (filtered.length === 0) {
+                          return (
+                            <div className="p-3 text-center text-xs text-muted">
+                              No matching users found
+                            </div>
+                          );
+                        }
+                        return filtered.map((u) => {
+                          const checked = selectedMemberIds.includes(u.id);
+                          return (
+                            <label
+                              key={u.id}
+                              className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer transition-colors ${checked ? 'bg-accent-soft/60' : 'hover:bg-surface-subtle'
+                                }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => {
+                                  setSelectedMemberIds((prev) =>
+                                    prev.includes(u.id) ? prev.filter((id) => id !== u.id) : [...prev, u.id]
+                                  );
+                                }}
+                                className="w-4 h-4 rounded border-line-strong accent-brand shrink-0 cursor-pointer"
+                              />
+                              <img
+                                src={
+                                  u.avatarUrl ||
+                                  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u.name)}`
+                                }
+                                alt={u.name}
+                                className="w-6 h-6 rounded-full border border-line shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold text-ink truncate">{u.name}</div>
+                                <div className="text-[11px] text-muted truncate">
+                                  {u.role || 'Staff'}{u.email ? ` • ${u.email}` : ''}
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -3844,11 +4837,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={memberSubmitting || !newMemberUserId || memberCandidates.length === 0}
+                  disabled={memberSubmitting || selectedMemberIds.length === 0 || memberCandidates.length === 0}
                   className="px-5 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
                 >
                   {memberSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{memberSubmitting ? 'Adding...' : 'Add Member'}</span>
+                  <span>
+                    {memberSubmitting
+                      ? 'Adding...'
+                      : selectedMemberIds.length > 1
+                        ? `Add ${selectedMemberIds.length} Members`
+                        : 'Add Member'}
+                  </span>
                 </button>
               </div>
             </form>

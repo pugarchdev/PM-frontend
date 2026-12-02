@@ -59,6 +59,7 @@ export interface Task {
   title: string;
   assigneeId: string | null;
   createdById?: string | null;
+  createdBy?: { id: string; name: string } | null;
   priority: TaskPriority;
   plannedStart: string;
   plannedEnd: string;

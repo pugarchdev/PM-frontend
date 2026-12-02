@@ -140,6 +140,7 @@ export const UserManagementView: React.FC = () => {
   const [restoringUserId, setRestoringUserId] = useState<string | null>(null);
   const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
   const [resendingUserId, setResendingUserId] = useState<string | null>(null);
+  const [resettingOtpUserId, setResettingOtpUserId] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState<string | null>(null);
 
   const canModifyTargetUser = (targetUser: ManagedUser): boolean => {
@@ -444,11 +445,32 @@ export const UserManagementView: React.FC = () => {
         setMutationError(data.error || 'Failed to resend invitation email');
         return;
       }
-      setResendSuccess(`Invitation resent to ${user.email}`);
+      setResendSuccess(`Invitation resent to ${user.email} (verification limit reset)`);
     } catch (err: any) {
       setMutationError(err?.message || 'Failed to resend invitation email');
     } finally {
       setResendingUserId(null);
+    }
+  };
+
+  const handleResetOtpLimit = async (user: ManagedUser) => {
+    setResettingOtpUserId(user.id);
+    setMutationError(null);
+    setResendSuccess(null);
+    try {
+      const res = await apiFetch(`/api/users/${user.id}/reset-otp-limit`, {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMutationError(data.error || 'Failed to reset verification limit');
+        return;
+      }
+      setResendSuccess(`Verification OTP limit reset for ${user.email}`);
+    } catch (err: any) {
+      setMutationError(err?.message || 'Failed to reset verification limit');
+    } finally {
+      setResettingOtpUserId(null);
     }
   };
 
@@ -865,22 +887,41 @@ export const UserManagementView: React.FC = () => {
                         (canManageUsers || canModifyTargetUser(u)) && (
                           <div className="pt-2 border-t border-line flex items-center justify-end gap-2 flex-wrap">
                             {!u.isSignupCompleted && canAddUsers && canModifyTargetUser(u) && (
-                              <button
-                                type="button"
-                                disabled={resendingUserId === u.id}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleResendInvite(u);
-                                }}
-                                className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-surface hover:bg-surface-hover text-ink border border-line transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
-                              >
-                                {resendingUserId === u.id ? (
-                                  <Loader2 className="w-3 h-3 animate-spin" />
-                                ) : (
-                                  <Send className="w-3 h-3 text-accent" />
-                                )}
-                                {resendingUserId === u.id ? 'Sending...' : 'Resend Invite'}
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={resendingUserId === u.id || resettingOtpUserId === u.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleResendInvite(u);
+                                  }}
+                                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-surface hover:bg-surface-hover text-ink border border-line transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                                >
+                                  {resendingUserId === u.id ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Send className="w-3 h-3 text-accent" />
+                                  )}
+                                  {resendingUserId === u.id ? 'Sending...' : 'Resend Invite'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={resettingOtpUserId === u.id || resendingUserId === u.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleResetOtpLimit(u);
+                                  }}
+                                  title="Reset 5-attempt verification OTP limit"
+                                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-surface hover:bg-surface-hover text-ink border border-line transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                                >
+                                  {resettingOtpUserId === u.id ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <RotateCcw className="w-3 h-3 text-accent" />
+                                  )}
+                                  {resettingOtpUserId === u.id ? 'Resetting...' : 'Reset OTP Limit'}
+                                </button>
+                              </>
                             )}
                             {canModifyTargetUser(u) && (
                               <button
