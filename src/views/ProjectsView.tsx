@@ -136,6 +136,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
     e.preventDefault();
     if (isSubmittingRef.current || createLoading) return;
 
+    if (formData.startDate && formData.endDate && formData.endDate < formData.startDate) {
+      setCreateError('End date cannot be earlier than start date.');
+      return;
+    }
+
     const cleanedSubProjects = createSubProjects
       .map((sp) => ({ name: sp.name.trim(), type: sp.type }))
       .filter((sp) => sp.name.length > 0);
@@ -209,8 +214,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (createError) setCreateError(null);
   };
-
-  const today = new Date().toISOString().split('T')[0];
 
   // Server-side filtered & paginated projects
   const filteredProjects = projects;
@@ -735,7 +738,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                     value={formData.startDate}
                     onChange={(e) => handleInputChange('startDate', e.target.value)}
                     required
-                    min={today}
                     className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px]"
                   />
                 </div>
@@ -749,7 +751,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                     value={formData.endDate}
                     onChange={(e) => handleInputChange('endDate', e.target.value)}
                     required
-                    min={formData.startDate || today}
+                    min={formData.startDate || undefined}
                     className="w-full px-4 py-2.5 rounded-xl bg-white border border-line-strong text-sm text-ink focus:outline-hidden focus:border-accent shadow-2xs min-h-[44px]"
                   />
                 </div>

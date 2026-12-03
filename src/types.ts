@@ -57,6 +57,7 @@ export interface Task {
   id: string;
   phaseId: string;
   title: string;
+  description?: string | null;
   assigneeId: string | null;
   createdById?: string | null;
   createdBy?: { id: string; name: string } | null;

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch, apiUrl } from '../lib/api.ts';
+import { PdfCanvasViewer } from './PdfCanvasViewer.tsx';
 import { useDebounce } from '../lib/useDebounce.ts';
 import { DocumentItem } from '../types.ts';
 import { useProjectDocumentsQuery, invalidateProjectQueries } from '../lib/queries.ts';
@@ -144,6 +145,15 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
       }
     };
   }, [previewUrl]);
+
+  useEffect(() => {
+    if (!previewDoc) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [previewDoc]);
 
   const handleViewDocument = async (
     doc: DocumentItem,
@@ -868,43 +878,44 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
       {/* Document Viewer Modal */}
       {previewDoc && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150"
           onClick={closePreviewModal}
         >
           <div
-            className="w-full max-w-5xl h-[88vh] bg-white rounded-2xl sm:rounded-3xl border border-line shadow-2xl flex flex-col overflow-hidden"
+            className="flex flex-col w-full max-w-4xl h-[90dvh] bg-surface border border-line rounded-2xl overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="px-4 sm:px-6 py-3.5 border-b border-line bg-surface-subtle flex items-center justify-between gap-3">
-              <div className="min-w-0">
+            <div className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-line bg-surface-subtle flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-display font-bold text-sm sm:text-base text-ink truncate">
                     {previewDoc.title}
                   </h3>
-                  <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF2EB] text-[#2D5A34]">
+                  <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                     v{previewDoc.version}
                   </span>
                 </div>
                 <p className="text-[11px] text-muted truncate">{previewDoc.fileName}</p>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 {previewUrl && (
                   <a
                     href={previewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-2 rounded-xl bg-white border border-line-strong hover:border-accent text-xs font-semibold text-ink hover:text-accent flex items-center gap-1.5 transition-colors"
+                    className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-surface border border-line hover:bg-surface-hover text-xs font-semibold text-ink flex items-center gap-1.5 min-h-[36px] transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Open in Tab</span>
+                    <span className="hidden sm:inline">Open in New Tab</span>
+                    <span className="sm:hidden">Open</span>
                   </a>
                 )}
                 <a
                   href={apiUrl(`/api/documents/${previewDoc.id}/download?version=${previewDoc.version}`)}
                   download
-                  className="px-3 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 min-h-[36px] transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Download</span>
@@ -921,35 +932,38 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
             </div>
 
             {/* Body */}
-            <div className="flex-1 bg-surface-subtle p-3 sm:p-4 overflow-auto flex items-center justify-center">
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-auto overscroll-contain touch-pan-y bg-surface-subtle"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
               {previewLoading ? (
-                <div className="flex flex-col items-center gap-2 text-xs text-muted">
+                <div className="min-h-[40dvh] flex flex-col items-center justify-center gap-2 text-xs text-muted p-4">
                   <Loader2 className="w-6 h-6 animate-spin text-accent" />
                   <span>Loading document preview...</span>
                 </div>
               ) : previewError ? (
-                <div className="max-w-md p-4 rounded-2xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center gap-2">
+                <div className="max-w-md mx-auto my-8 p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{previewError}</span>
                 </div>
               ) : previewUrl && previewDoc.mimeType === 'application/pdf' ? (
-                <iframe
-                  src={previewUrl}
-                  title={previewDoc.title}
-                  className="w-full h-full rounded-xl border border-line-strong bg-white"
-                />
+                <PdfCanvasViewer src={previewUrl} />
               ) : previewUrl && previewDoc.mimeType.startsWith('image/') ? (
-                <img
-                  src={previewUrl}
-                  alt={previewDoc.title}
-                  className="max-w-full max-h-full object-contain rounded-xl shadow-sm"
-                />
+                <div className="p-3 sm:p-4">
+                  <img
+                    src={previewUrl}
+                    alt={previewDoc.title}
+                    className="max-w-full h-auto block mx-auto rounded-xl shadow-sm border border-line"
+                  />
+                </div>
               ) : previewText !== null ? (
-                <pre className="w-full h-full p-4 rounded-xl bg-white border border-line-strong text-xs text-ink overflow-auto whitespace-pre-wrap font-mono">
-                  {previewText}
-                </pre>
+                <div className="p-3 sm:p-4">
+                  <pre className="w-full p-4 rounded-xl bg-surface border border-line text-xs text-ink whitespace-pre-wrap break-words font-mono">
+                    {previewText}
+                  </pre>
+                </div>
               ) : (
-                <div className="text-center space-y-3 bg-white p-6 rounded-2xl border border-line max-w-md">
+                <div className="text-center space-y-3 bg-surface p-6 rounded-2xl border border-line max-w-md mx-auto my-6">
                   <FileText className="w-10 h-10 text-accent mx-auto opacity-80" />
                   <div className="space-y-1">
                     <p className="text-sm font-semibold text-ink">
@@ -962,7 +976,7 @@ export const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({ projec
                   <a
                     href={apiUrl(`/api/documents/${previewDoc.id}/download?version=${previewDoc.version}`)}
                     download
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download {previewDoc.fileName}

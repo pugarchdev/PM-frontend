@@ -28,6 +28,7 @@ import {
 import {
   ArrowLeft,
   Search,
+  SlidersHorizontal,
   Calendar,
   DollarSign,
   UserCheck,
@@ -121,6 +122,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [issueSeverityFilter, setIssueSeverityFilter] = useState<'ALL' | 'Critical' | 'Major' | 'Minor'>('ALL');
   const [issueDatePreset, setIssueDatePreset] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH'>('ALL');
   const [issueCustomDate, setIssueCustomDate] = useState<string>('');
+  const [issueSearch, setIssueSearch] = useState<string>('');
+  const [showMobileIssueFilters, setShowMobileIssueFilters] = useState(false);
+  const mobileIssueFilterRef = useRef<HTMLDivElement>(null);
   const [editingIssueItem, setEditingIssueItem] = useState<Issue | null>(null);
 
   // Membership Management State
@@ -275,6 +279,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [overrideStatus, setOverrideStatus] = useState('ON_TRACK');
   const [overrideReason, setOverrideReason] = useState('');
 
+  const [editingProjectName, setEditingProjectName] = useState(false);
+  const [projectNameDraft, setProjectNameDraft] = useState('');
+  const [projectNameSaving, setProjectNameSaving] = useState(false);
+
   const [showNewPhaseModal, setShowNewPhaseModal] = useState(false);
   const [newPhaseName, setNewPhaseName] = useState('');
   const [newPhaseStart, setNewPhaseStart] = useState('');
@@ -286,6 +294,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   interface TaskDraftRow {
     id: string;
     title: string;
+    description: string;
     assigneeIds: string[];
     priority: 'Low' | 'Normal' | 'High';
     frequency: 'ONCE' | 'DAILY' | 'WEEKLY';
@@ -299,6 +308,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const createEmptyTaskRow = (overrides?: Partial<TaskDraftRow>): TaskDraftRow => ({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     title: '',
+    description: '',
     assigneeIds: [],
     priority: 'Normal',
     frequency: 'ONCE',
@@ -314,6 +324,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editTaskForm, setEditTaskForm] = useState<{
     title: string;
+    description: string;
     assigneeIds: string[];
     priority: 'Low' | 'Normal' | 'High';
     frequency: 'ONCE' | 'DAILY' | 'WEEKLY';
@@ -324,6 +335,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     error: string | null;
   }>({
     title: '',
+    description: '',
     assigneeIds: [],
     priority: 'Normal',
     frequency: 'ONCE',
@@ -333,8 +345,52 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     dailyHours: '4',
     error: null,
   });
+  const [taskSearch, setTaskSearch] = useState('');
+  const [taskAssigneeScope, setTaskAssigneeScope] = useState<'SELF' | 'OTHERS' | 'ALL'>('SELF');
   const [dateFilterPreset, setDateFilterPreset] = useState<TaskDateFilterPreset>('TODAY');
   const [customDateFilter, setCustomDateFilter] = useState<string>('');
+  const [showMobileTaskFilters, setShowMobileTaskFilters] = useState(false);
+  const [openTaskStateMenuId, setOpenTaskStateMenuId] = useState<string | null>(null);
+  const mobileTaskFilterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showMobileTaskFilters && !showMobileIssueFilters && !openTaskStateMenuId) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        showMobileTaskFilters &&
+        mobileTaskFilterRef.current &&
+        !mobileTaskFilterRef.current.contains(e.target as Node)
+      ) {
+        setShowMobileTaskFilters(false);
+      }
+      if (
+        showMobileIssueFilters &&
+        mobileIssueFilterRef.current &&
+        !mobileIssueFilterRef.current.contains(e.target as Node)
+      ) {
+        setShowMobileIssueFilters(false);
+      }
+      if (
+        openTaskStateMenuId &&
+        !(e.target as HTMLElement)?.closest?.('[data-task-state-menu]')
+      ) {
+        setOpenTaskStateMenuId(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowMobileTaskFilters(false);
+        setShowMobileIssueFilters(false);
+        setOpenTaskStateMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [showMobileTaskFilters, showMobileIssueFilters, openTaskStateMenuId]);
 
   const computeInclusiveDays = (startStr: string, endStr: string): number => {
     if (!startStr || !endStr) return 1;
@@ -791,6 +847,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       showToast('error', 'Phase name is required');
       return;
     }
+    if (newPhaseStart && newPhaseEnd && newPhaseEnd < newPhaseStart) {
+      showToast('error', 'End date cannot be earlier than start date.');
+      return;
+    }
     if (submittingRef.current || submitting) return;
     submittingRef.current = true;
     setSubmitting(true);
@@ -1021,6 +1081,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
         return {
           title: row.title.trim(),
+          description: row.description.trim() || null,
           assigneeId: effectiveAssigneeIds.length === 1 ? effectiveAssigneeIds[0] : undefined,
           assigneeIds: effectiveAssigneeIds,
           priority: row.priority,
@@ -1115,6 +1176,47 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     }
   };
 
+  const handleSaveProjectName = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!project) return;
+    const trimmed = projectNameDraft.trim();
+    if (!trimmed) {
+      showToast('error', 'Project name cannot be empty.');
+      return;
+    }
+    if (trimmed.length > 150) {
+      showToast('error', 'Project name cannot exceed 150 characters.');
+      return;
+    }
+    if (trimmed === project.name) {
+      setEditingProjectName(false);
+      return;
+    }
+    if (projectNameSaving) return;
+    setProjectNameSaving(true);
+    try {
+      const res = await apiFetch(`/api/projects/${projectId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast('error', data.error || 'Failed to update project name');
+        return;
+      }
+      setProject((prev) => (prev ? { ...prev, name: data.name || trimmed } : prev));
+      setEditingProjectName(false);
+      showToast('success', 'Project name updated');
+      invalidateProjectQueries(queryClient, currentUser?.id, projectId);
+      fetchProject(false, { charter: true });
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to update project name');
+    } finally {
+      setProjectNameSaving(false);
+    }
+  };
+
   // EDIT TASK
   const openEditTaskModal = (task: Task) => {
     setAssignableUsers(usersList as any);
@@ -1123,6 +1225,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     setEditingTask(task);
     setEditTaskForm({
       title: task.title || '',
+      description: task.description || '',
       assigneeIds: task.assigneeId ? [task.assigneeId] : [],
       priority: task.priority || 'Normal',
       frequency: normalizeTaskFrequencyLabel(task.frequency),
@@ -1173,6 +1276,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     try {
       const payload: Record<string, any> = {
         title: trimmedTitle,
+        description: editTaskForm.description.trim() || null,
         priority: editTaskForm.priority,
         frequency: editTaskForm.frequency,
         startDate: startStr,
@@ -1908,9 +2012,59 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   size="md"
                 />
               </div>
-              <h1 className="font-display text-xl sm:text-2xl lg:text-[26px] font-semibold text-ink tracking-tight leading-snug break-words">
-                {project.name}
-              </h1>
+              {editingProjectName ? (
+                <form onSubmit={handleSaveProjectName} className="flex items-center gap-2 flex-wrap">
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={150}
+                    value={projectNameDraft}
+                    onChange={(e) => setProjectNameDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setEditingProjectName(false);
+                      }
+                    }}
+                    disabled={projectNameSaving}
+                    className="font-display text-lg sm:text-2xl font-semibold text-ink px-3 py-1.5 rounded-xl border border-line-strong bg-surface focus:outline-hidden focus:border-accent min-w-[220px] flex-1 max-w-xl"
+                  />
+                  <button
+                    type="submit"
+                    disabled={projectNameSaving}
+                    className="px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-60 min-h-[36px]"
+                  >
+                    {projectNameSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>{projectNameSaving ? 'Saving...' : 'Save'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={projectNameSaving}
+                    onClick={() => setEditingProjectName(false)}
+                    className="px-3 py-1.5 rounded-lg bg-surface-subtle hover:bg-surface-hover border border-line text-xs font-semibold text-ink cursor-pointer min-h-[36px]"
+                  >
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="font-display text-xl sm:text-2xl lg:text-[26px] font-semibold text-ink tracking-tight leading-snug break-words">
+                    {project.name}
+                  </h1>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProjectNameDraft(project.name);
+                        setEditingProjectName(true);
+                      }}
+                      title="Edit project name"
+                      className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-surface-subtle border border-transparent hover:border-line transition-colors cursor-pointer shrink-0"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              )}
               <p className="text-xs sm:text-sm text-muted max-w-3xl leading-relaxed break-words">
                 {project.goal}
               </p>
@@ -2074,75 +2228,340 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </div>
           )}
 
-          {project.phases.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl p-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {(
-                  [
-                    { key: 'TODAY', label: 'Today' },
-                    { key: 'WEEK', label: 'This Week (7d)' },
-                    { key: 'QUARTER', label: '3 Months (90d)' },
-                    { key: 'DAILY_ONLY', label: 'Daily Only' },
-                    { key: 'ALL', label: 'All Tasks' },
-                  ] as Array<{ key: TaskDateFilterPreset; label: string }>
-                ).map((preset) => {
-                  const isActive = !customDateFilter && dateFilterPreset === preset.key;
-                  return (
+          {project.phases.length > 0 && (() => {
+            const activeTaskFilterCount =
+              (taskAssigneeScope !== 'ALL' ? 1 : 0) +
+              (dateFilterPreset !== 'ALL' || Boolean(customDateFilter) ? 1 : 0) +
+              (taskSearch.trim() ? 1 : 0);
+
+            const hasNarrowingTaskFilters = activeTaskFilterCount > 0;
+
+            const resetAllTaskFilters = () => {
+              setTaskAssigneeScope('ALL');
+              setDateFilterPreset('ALL');
+              setCustomDateFilter('');
+              setTaskSearch('');
+              setShowMobileTaskFilters(false);
+            };
+
+            const assigneeScopeLabel =
+              taskAssigneeScope === 'SELF'
+                ? 'My Tasks'
+                : taskAssigneeScope === 'OTHERS'
+                  ? 'Others'
+                  : 'All Assignees';
+
+            const dateScopeLabel = customDateFilter
+              ? customDateFilter
+              : dateFilterPreset === 'TODAY'
+                ? 'Today'
+                : dateFilterPreset === 'WEEK'
+                  ? 'This Week (7d)'
+                  : dateFilterPreset === 'QUARTER'
+                    ? '3 Months (90d)'
+                    : dateFilterPreset === 'DAILY_ONLY'
+                      ? 'Daily Only'
+                      : 'All Dates';
+
+            return (
+              <div className="space-y-2">
+                {/* Mobile Compact Toolbar (< md) */}
+                <div ref={mobileTaskFilterRef} className="md:hidden relative">
+                  <div className="bg-surface border border-line rounded-xl p-2 flex items-center gap-2">
+                    <div className="relative flex-1 min-w-0">
+                      <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={taskSearch}
+                        onChange={(e) => setTaskSearch(e.target.value)}
+                        placeholder="Search tasks by title, description, or assignee..."
+                        className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-line bg-surface-subtle text-xs text-ink placeholder:text-muted min-h-[36px] focus:outline-hidden focus:border-accent"
+                      />
+                      {taskSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setTaskSearch('')}
+                          aria-label="Clear task search"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
                     <button
-                      key={preset.key}
                       type="button"
-                      onClick={() => {
-                        setCustomDateFilter('');
-                        setDateFilterPreset(preset.key);
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[34px] ${
-                        isActive
-                          ? 'bg-brand text-white shadow-2xs'
-                          : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                      onClick={() => setShowMobileTaskFilters((prev) => !prev)}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 min-h-[36px] shrink-0 cursor-pointer transition-colors ${
+                        activeTaskFilterCount > 0
+                          ? 'bg-accent-soft text-accent border-accent/30'
+                          : 'bg-surface border-line text-ink hover:bg-surface-hover'
                       }`}
                     >
-                      {preset.label}
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>Filters{activeTaskFilterCount > 0 ? ` (${activeTaskFilterCount})` : ''}</span>
                     </button>
-                  );
-                })}
-              </div>
+                  </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-muted shrink-0" />
-                  <input
-                    type="date"
-                    value={customDateFilter}
-                    onChange={(e) => setCustomDateFilter(e.target.value)}
-                    aria-label="Filter tasks by specific date"
-                    className="px-2.5 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink min-h-[34px] focus:outline-hidden focus:border-accent"
-                  />
+                  {showMobileTaskFilters && (
+                    <div className="absolute right-0 left-0 mt-1.5 z-30 bg-surface border border-line rounded-xl shadow-xl p-3 space-y-3">
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+                          Assignee Scope
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(
+                            [
+                              { key: 'SELF', label: 'My Tasks' },
+                              { key: 'OTHERS', label: 'Others' },
+                              { key: 'ALL', label: 'All Assignees' },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => setTaskAssigneeScope(opt.key)}
+                              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                                taskAssigneeScope === opt.key
+                                  ? 'bg-brand text-white'
+                                  : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+                          Date &amp; Recurrence
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(
+                            [
+                              { key: 'TODAY', label: 'Today' },
+                              { key: 'WEEK', label: 'This Week (7d)' },
+                              { key: 'QUARTER', label: '3 Months (90d)' },
+                              { key: 'DAILY_ONLY', label: 'Daily Only' },
+                              { key: 'ALL', label: 'All Dates' },
+                            ] as Array<{ key: TaskDateFilterPreset; label: string }>
+                          ).map((preset) => {
+                            const isActive = !customDateFilter && dateFilterPreset === preset.key;
+                            return (
+                              <button
+                                key={preset.key}
+                                type="button"
+                                onClick={() => {
+                                  setCustomDateFilter('');
+                                  setDateFilterPreset(preset.key);
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                                  isActive
+                                    ? 'bg-brand text-white'
+                                    : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                                }`}
+                              >
+                                {preset.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-line">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-muted shrink-0" />
+                          <input
+                            type="date"
+                            value={customDateFilter}
+                            onChange={(e) => setCustomDateFilter(e.target.value)}
+                            aria-label="Filter tasks by specific date"
+                            className="px-2 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink min-h-[34px]"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={resetAllTaskFilters}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-accent bg-accent-soft cursor-pointer"
+                        >
+                          Reset Filters
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {(customDateFilter || dateFilterPreset !== 'TODAY') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomDateFilter('');
-                      setDateFilterPreset('TODAY');
-                    }}
-                    className="px-2.5 py-1 rounded-lg text-xs font-semibold text-accent bg-accent-soft hover:opacity-90 cursor-pointer min-h-[34px] whitespace-nowrap"
-                  >
-                    Reset to Today
-                  </button>
+
+                {/* Desktop Inline Toolbar (md+) */}
+                <div className="hidden md:block bg-surface border border-line rounded-xl p-2.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="relative flex-1 max-w-md">
+                      <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={taskSearch}
+                        onChange={(e) => setTaskSearch(e.target.value)}
+                        placeholder="Search tasks by title, description, or assignee..."
+                        className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-line bg-surface-subtle text-xs text-ink placeholder:text-muted min-h-[36px] focus:outline-hidden focus:border-accent"
+                      />
+                      {taskSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setTaskSearch('')}
+                          aria-label="Clear task search"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-semibold text-muted mr-1">Assignee:</span>
+                      {(
+                        [
+                          { key: 'SELF', label: 'My Tasks' },
+                          { key: 'OTHERS', label: 'Others' },
+                          { key: 'ALL', label: 'All Assignees' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => setTaskAssigneeScope(opt.key)}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[34px] ${
+                            taskAssigneeScope === opt.key
+                              ? 'bg-brand text-white shadow-2xs'
+                              : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                      {(
+                        [
+                          { key: 'TODAY', label: 'Today' },
+                          { key: 'WEEK', label: 'This Week (7d)' },
+                          { key: 'QUARTER', label: '3 Months (90d)' },
+                          { key: 'DAILY_ONLY', label: 'Daily Only' },
+                          { key: 'ALL', label: 'All Dates' },
+                        ] as Array<{ key: TaskDateFilterPreset; label: string }>
+                      ).map((preset) => {
+                        const isActive = !customDateFilter && dateFilterPreset === preset.key;
+                        return (
+                          <button
+                            key={preset.key}
+                            type="button"
+                            onClick={() => {
+                              setCustomDateFilter('');
+                              setDateFilterPreset(preset.key);
+                            }}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[34px] ${
+                              isActive
+                                ? 'bg-brand text-white shadow-2xs'
+                                : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-muted shrink-0" />
+                        <input
+                          type="date"
+                          value={customDateFilter}
+                          onChange={(e) => setCustomDateFilter(e.target.value)}
+                          aria-label="Filter tasks by specific date"
+                          className="px-2.5 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink min-h-[34px] focus:outline-hidden focus:border-accent"
+                        />
+                      </div>
+                      {(customDateFilter || dateFilterPreset !== 'TODAY') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomDateFilter('');
+                            setDateFilterPreset('TODAY');
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-xs font-semibold text-accent bg-accent-soft hover:opacity-90 cursor-pointer min-h-[34px] whitespace-nowrap"
+                        >
+                          Reset to Today
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Anti-Confusion Active Filter Banner */}
+                {hasNarrowingTaskFilters && (
+                  <div className="bg-surface-subtle border border-line rounded-xl px-3 py-2 flex items-center justify-between gap-2 flex-wrap text-xs">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-muted font-medium">Active filters:</span>
+                      {taskAssigneeScope !== 'ALL' && (
+                        <span className="px-2 py-0.5 rounded-md bg-accent-soft text-accent font-semibold">
+                          {assigneeScopeLabel}
+                        </span>
+                      )}
+                      {(dateFilterPreset !== 'ALL' || Boolean(customDateFilter)) && (
+                        <span className="px-2 py-0.5 rounded-md bg-accent-soft text-accent font-semibold">
+                          {dateScopeLabel}
+                        </span>
+                      )}
+                      {taskSearch.trim() && (
+                        <span className="px-2 py-0.5 rounded-md bg-surface border border-line text-ink font-medium">
+                          &ldquo;{taskSearch.trim()}&rdquo;
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={resetAllTaskFilters}
+                      className="text-xs font-semibold text-accent hover:underline cursor-pointer shrink-0"
+                    >
+                      Reset / Show All
+                    </button>
+                  </div>
                 )}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="space-y-3.5 sm:space-y-4">
             {project.phases.map((phase) => {
               const completedTasksCount = phase.tasks.filter((t) => t.state === 'Completed').length;
               const totalTasksCount = phase.tasks.length;
               const phasePct = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
-              const isDateFiltered = dateFilterPreset !== 'ALL' || Boolean(customDateFilter);
-              const visibleTasks = phase.tasks.filter((t) =>
-                matchesTaskDateFilter(t, dateFilterPreset, customDateFilter || undefined)
-              );
+              const isTaskListFiltered =
+                taskAssigneeScope !== 'ALL' ||
+                dateFilterPreset !== 'ALL' ||
+                Boolean(customDateFilter) ||
+                Boolean(taskSearch.trim());
+              const searchLower = taskSearch.trim().toLowerCase();
+              const visibleTasks = phase.tasks.filter((t) => {
+                if (taskAssigneeScope === 'SELF') {
+                  if (!currentUser?.id || t.assigneeId !== currentUser.id) return false;
+                } else if (taskAssigneeScope === 'OTHERS') {
+                  if (currentUser?.id && t.assigneeId === currentUser.id) return false;
+                }
+                if (!matchesTaskDateFilter(t, dateFilterPreset, customDateFilter || undefined)) {
+                  return false;
+                }
+                if (searchLower) {
+                  const titleMatch = t.title.toLowerCase().includes(searchLower);
+                  const descMatch = (t.description || '').toLowerCase().includes(searchLower);
+                  const assigneeMatch = (t.assignee?.name || '').toLowerCase().includes(searchLower);
+                  if (!titleMatch && !descMatch && !assigneeMatch) return false;
+                }
+                return true;
+              });
 
               return (
                 <div
@@ -2173,7 +2592,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         </span>
                         <span>&bull;</span>
                         <span>
-                          {isDateFiltered && visibleTasks.length !== totalTasksCount
+                          {isTaskListFiltered && visibleTasks.length !== totalTasksCount
                             ? `Showing ${visibleTasks.length} of ${totalTasksCount} tasks`
                             : `${completedTasksCount}/${totalTasksCount} tasks (${phasePct}%)`}
                         </span>
@@ -2238,8 +2657,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         <button
                           type="button"
                           onClick={() => {
+                            setTaskAssigneeScope('ALL');
                             setCustomDateFilter('');
                             setDateFilterPreset('ALL');
+                            setTaskSearch('');
                           }}
                           className="text-accent font-semibold hover:underline cursor-pointer"
                         >
@@ -2307,13 +2728,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                   )}
                                 </div>
 
-                                {/* Title */}
-                                <div className="font-semibold text-sm sm:text-base text-ink leading-snug break-words">
+                                {/* Title (clickable to toggle detail panel) */}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedTasks((prev) => ({
+                                      ...prev,
+                                      [task.id]: !prev[task.id],
+                                    }))
+                                  }
+                                  className="text-left font-semibold text-[13px] sm:text-base text-ink hover:text-accent leading-snug break-words cursor-pointer transition-colors block w-full"
+                                >
                                   {task.title}
-                                </div>
+                                </button>
 
                                 {/* Meta: Assignee, Hours, Due date */}
-                                <div className="text-xs text-muted flex items-center gap-2 sm:gap-3 flex-wrap pt-0.5">
+                                <div className="text-[11px] sm:text-xs text-muted flex items-center gap-1.5 sm:gap-3 flex-wrap pt-0.5">
                                   <span className="inline-flex items-center gap-1.5 flex-wrap">
                                     <span>
                                       {task.assigneeId && task.createdById && task.createdById === task.assigneeId
@@ -2347,6 +2777,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                   <span>
                                     Due: {new Date(task.plannedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                                   </span>
+                                  {task.description && (
+                                    <span
+                                      className="inline-flex items-center gap-1 text-[11px] font-medium text-muted"
+                                      title="Has task description"
+                                    >
+                                      <FileText className="w-3.5 h-3.5 text-accent" />
+                                      <span>Details</span>
+                                    </span>
+                                  )}
                                   {task.qualityChecks && task.qualityChecks.length > 0 && (
                                     <span className="text-[#526E55] flex items-center gap-1 w-full sm:w-auto mt-0.5 sm:mt-0">
                                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -2362,7 +2801,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                   <>
                                     {task.frequency === 'DAILY' ? (
                                       <label
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${(task.completedDates || []).includes(getTodayDateString())
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold cursor-pointer min-h-[34px] sm:min-h-[40px] transition-colors shrink-0 ${(task.completedDates || []).includes(getTodayDateString())
                                             ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
                                             : 'bg-white border-line-strong text-ink hover:border-accent'
                                           }`}
@@ -2383,7 +2822,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                     ) : (
                                       task.plannedStart?.slice(0, 10) === task.plannedEnd?.slice(0, 10) && (
                                         <label
-                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[44px] transition-colors shrink-0 ${task.state === 'Completed'
+                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold cursor-pointer min-h-[34px] sm:min-h-[40px] transition-colors shrink-0 ${task.state === 'Completed'
                                               ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
                                               : 'bg-white border-line-strong text-ink hover:border-accent'
                                             }`}
@@ -2404,17 +2843,48 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                         </label>
                                       )
                                     )}
-                                    <select
-                                      id={`task-state-select-${task.id}`}
-                                      value={task.state}
-                                      onChange={(e) => handleTaskStateChange(task.id, e.target.value)}
-                                      className="flex-1 sm:flex-none px-2.5 py-1.5 rounded-xl border border-line-strong bg-white text-xs font-semibold text-ink focus:outline-hidden focus:border-accent cursor-pointer min-h-[36px] sm:min-h-[44px]"
-                                    >
-                                      <option value="Not started">Not started</option>
-                                      <option value="In progress">In progress</option>
-                                      <option value="Blocked">Blocked</option>
-                                      <option value="Completed">Completed</option>
-                                    </select>
+                                    <div className="relative flex-1 sm:flex-none" data-task-state-menu>
+                                      <button
+                                        type="button"
+                                        id={`task-state-select-${task.id}`}
+                                        onClick={() =>
+                                          setOpenTaskStateMenuId((prev) => (prev === task.id ? null : task.id))
+                                        }
+                                        className="w-full sm:w-auto px-2.5 py-1.5 rounded-xl border border-line-strong bg-surface text-[11px] sm:text-xs font-semibold text-ink hover:border-accent focus:outline-hidden focus:border-accent cursor-pointer min-h-[34px] sm:min-h-[40px] flex items-center justify-between gap-2"
+                                      >
+                                        <span className="truncate">{task.state}</span>
+                                        <ChevronDown
+                                          className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform ${
+                                            openTaskStateMenuId === task.id ? 'rotate-180' : ''
+                                          }`}
+                                        />
+                                      </button>
+                                      {openTaskStateMenuId === task.id && (
+                                        <div className="absolute left-0 sm:right-0 sm:left-auto mt-1 z-30 min-w-[140px] w-full sm:w-40 bg-surface border border-line rounded-xl shadow-lg overflow-hidden py-1">
+                                          {(['Not started', 'In progress', 'Blocked', 'Completed'] as const).map(
+                                            (stateOpt) => (
+                                              <button
+                                                key={stateOpt}
+                                                type="button"
+                                                onClick={() => {
+                                                  setOpenTaskStateMenuId(null);
+                                                  if (stateOpt !== task.state) {
+                                                    handleTaskStateChange(task.id, stateOpt);
+                                                  }
+                                                }}
+                                                className={`w-full text-left px-3 py-1.5 text-[11px] sm:text-xs font-medium cursor-pointer transition-colors ${
+                                                  task.state === stateOpt
+                                                    ? 'bg-accent-soft text-accent font-semibold'
+                                                    : 'text-ink hover:bg-surface-hover'
+                                                }`}
+                                              >
+                                                {stateOpt}
+                                              </button>
+                                            )
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
 
                                     <button
                                       type="button"
@@ -2472,9 +2942,34 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                               </div>
                             </div>
 
-                            {/* Task Expanded Details: Quality Checks & Dependencies */}
+                            {/* Task Expanded Details: Description, Quality Checks & Dependencies */}
                             {isExpanded && (
-                              <div className="mt-3 pt-3 border-t border-line space-y-3 bg-[#FAF8F2] p-3.5 rounded-xl">
+                              <div className="mt-3 pt-3 border-t border-line space-y-3 bg-surface-subtle p-3.5 rounded-xl">
+                                <div className="p-3 rounded-lg bg-surface border border-line space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-bold text-ink flex items-center gap-1.5">
+                                      <FileText className="w-3.5 h-3.5 text-accent" />
+                                      Description
+                                    </span>
+                                    {canEditTask && (
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditTaskModal(task)}
+                                        className="text-[11px] font-semibold text-accent hover:underline cursor-pointer"
+                                      >
+                                        Edit
+                                      </button>
+                                    )}
+                                  </div>
+                                  {task.description ? (
+                                    <p className="text-xs text-ink whitespace-pre-wrap break-words leading-relaxed">
+                                      {task.description}
+                                    </p>
+                                  ) : (
+                                    <p className="text-xs text-muted italic">No description added.</p>
+                                  )}
+                                </div>
+
                                 {task.riskFlagReason && (
                                   <div className="text-xs text-[#B3261E] bg-[#FEE2E2] p-2 rounded-lg font-medium">
                                     Risk note: {task.riskFlagReason}
@@ -3070,8 +3565,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   return false;
                 }
               }
+              if (issueSearch.trim()) {
+                const q = issueSearch.trim().toLowerCase();
+                const titleMatch = issue.title.toLowerCase().includes(q);
+                const detailMatch = (issue.detail || '').toLowerCase().includes(q);
+                const assigneeMatch = (issue.assignee?.name || '').toLowerCase().includes(q);
+                if (!titleMatch && !detailMatch && !assigneeMatch) return false;
+              }
               return true;
             });
+
+            const activeIssueFilterCount =
+              (issueSubProjectFilter !== 'ALL' ? 1 : 0) +
+              (issueStateFilter !== 'ALL' ? 1 : 0) +
+              (issueSeverityFilter !== 'ALL' ? 1 : 0) +
+              (issueDatePreset !== 'ALL' || Boolean(issueCustomDate) ? 1 : 0) +
+              (issueSearch.trim() ? 1 : 0);
 
             const resetIssueFilters = () => {
               setIssueSubProjectFilter('ALL');
@@ -3079,12 +3588,165 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               setIssueSeverityFilter('ALL');
               setIssueDatePreset('ALL');
               setIssueCustomDate('');
+              setIssueSearch('');
+              setShowMobileIssueFilters(false);
             };
 
             return (
               <>
-                {/* Issues Filter Bar */}
-                <div className="bg-surface border border-line rounded-xl p-2.5 space-y-2">
+                {/* Mobile Issues Compact Toolbar (< md) */}
+                <div ref={mobileIssueFilterRef} className="md:hidden relative space-y-2">
+                  <div className="bg-surface border border-line rounded-xl p-2 flex items-center gap-2">
+                    <div className="relative flex-1 min-w-0">
+                      <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={issueSearch}
+                        onChange={(e) => setIssueSearch(e.target.value)}
+                        placeholder="Search issues..."
+                        className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-line bg-surface-subtle text-xs text-ink placeholder:text-muted min-h-[36px] focus:outline-hidden focus:border-accent"
+                      />
+                      {issueSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setIssueSearch('')}
+                          aria-label="Clear issue search"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowMobileIssueFilters((prev) => !prev)}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 min-h-[36px] shrink-0 cursor-pointer transition-colors ${
+                        activeIssueFilterCount > 0
+                          ? 'bg-accent-soft text-accent border-accent/30'
+                          : 'bg-surface border-line text-ink hover:bg-surface-hover'
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>Filters{activeIssueFilterCount > 0 ? ` (${activeIssueFilterCount})` : ''}</span>
+                    </button>
+                  </div>
+
+                  {showMobileIssueFilters && (
+                    <div className="absolute right-0 left-0 mt-1 z-30 bg-surface border border-line rounded-xl shadow-xl p-3 space-y-3">
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+                          Status
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(
+                            [
+                              { key: 'ALL', label: 'All Status' },
+                              { key: 'OPEN', label: 'Open' },
+                              { key: 'CLOSED', label: 'Closed' },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => setIssueStateFilter(opt.key)}
+                              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                                issueStateFilter === opt.key
+                                  ? 'bg-brand text-white'
+                                  : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+                          Severity
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(
+                            [
+                              { key: 'ALL', label: 'All Severities' },
+                              { key: 'Critical', label: 'Critical' },
+                              { key: 'Major', label: 'Major' },
+                              { key: 'Minor', label: 'Minor' },
+                            ] as const
+                          ).map((sev) => (
+                            <button
+                              key={sev.key}
+                              type="button"
+                              onClick={() => setIssueSeverityFilter(sev.key)}
+                              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                                issueSeverityFilter === sev.key
+                                  ? 'bg-brand text-white'
+                                  : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                              }`}
+                            >
+                              {sev.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+                          Date
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(
+                            [
+                              { key: 'ALL', label: 'All Dates' },
+                              { key: 'TODAY', label: 'Today' },
+                              { key: 'WEEK', label: 'Last 7d' },
+                              { key: 'MONTH', label: 'Last 30d' },
+                            ] as const
+                          ).map((d) => {
+                            const isActive = !issueCustomDate && issueDatePreset === d.key;
+                            return (
+                              <button
+                                key={d.key}
+                                type="button"
+                                onClick={() => {
+                                  setIssueCustomDate('');
+                                  setIssueDatePreset(d.key);
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                                  isActive
+                                    ? 'bg-accent-soft text-accent border border-accent/30'
+                                    : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
+                                }`}
+                              >
+                                {d.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-line">
+                        <input
+                          type="date"
+                          value={issueCustomDate}
+                          onChange={(e) => setIssueCustomDate(e.target.value)}
+                          aria-label="Filter issues by date"
+                          className="px-2 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink min-h-[34px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={resetIssueFilters}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-accent bg-accent-soft cursor-pointer"
+                        >
+                          Reset Filters
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Desktop Issues Filter Bar (md+) */}
+                <div className="hidden md:block bg-surface border border-line rounded-xl p-2.5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {(
@@ -3134,6 +3796,25 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={issueSearch}
+                          onChange={(e) => setIssueSearch(e.target.value)}
+                          placeholder="Search issues..."
+                          className="pl-7 pr-6 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink placeholder:text-muted w-40 focus:outline-hidden focus:border-accent"
+                        />
+                        {issueSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setIssueSearch('')}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                       {(
                         [
                           { key: 'ALL', label: 'All Dates' },
@@ -3168,7 +3849,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         aria-label="Filter issues by date"
                         className="px-2 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink focus:outline-hidden focus:border-accent"
                       />
-                      {hasActiveIssueFilters && (
+                      {(hasActiveIssueFilters || Boolean(issueSearch.trim())) && (
                         <button
                           type="button"
                           onClick={resetIssueFilters}
@@ -3180,7 +3861,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     </div>
                   </div>
 
-                  {hasActiveIssueFilters && (
+                  {(hasActiveIssueFilters || Boolean(issueSearch.trim())) && (
                     <div className="text-[11px] text-muted px-0.5">
                       Showing <strong className="text-ink">{filteredIssues.length}</strong> of{' '}
                       <strong className="text-ink">{project.issues.length}</strong> issues
@@ -3215,41 +3896,38 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     id={`issue-card-${issue.id}`}
                     className="p-4 rounded-2xl bg-white border border-line space-y-2 shadow-xs"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <SeverityBadge severity={issue.severity} />
-                          <span
-                            className={`text-xs font-medium px-2 py-0.5 rounded-full ${isClosed ? 'bg-gray-100 text-gray-600' : 'bg-accent-soft text-accent'
-                              }`}
-                          >
-                            {issue.state}
+                    {/* Row 1 (Header): Badges on left, Action buttons on right */}
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap min-w-0">
+                        <SeverityBadge severity={issue.severity} />
+                        <span
+                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${isClosed ? 'bg-gray-100 text-gray-600' : 'bg-accent-soft text-accent'
+                            }`}
+                        >
+                          {issue.state}
+                        </span>
+                        {issue.subProject && (
+                          <span className="text-[11px] font-semibold text-accent bg-accent-soft border border-accent-border px-2.5 py-0.5 rounded-full">
+                            {issue.subProject.name}
                           </span>
-                          {issue.subProject && (
-                            <span className="text-[11px] font-semibold text-accent bg-accent-soft border border-accent-border px-2.5 py-0.5 rounded-full">
-                              {issue.subProject.name}
-                            </span>
+                        )}
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted bg-surface-subtle border border-line px-2 py-0.5 rounded-full">
+                          {issue.assignee ? (
+                            <>
+                              <img
+                                src={
+                                  issue.assignee.avatarUrl ||
+                                  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(issue.assignee.name)}`
+                                }
+                                alt={issue.assignee.name}
+                                className="w-3.5 h-3.5 rounded-full"
+                              />
+                              <span>{issue.assignee.name}</span>
+                            </>
+                          ) : (
+                            <span className="text-muted">Unassigned</span>
                           )}
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted bg-surface-subtle border border-line px-2 py-0.5 rounded-full">
-                            {issue.assignee ? (
-                              <>
-                                <img
-                                  src={
-                                    issue.assignee.avatarUrl ||
-                                    `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(issue.assignee.name)}`
-                                  }
-                                  alt={issue.assignee.name}
-                                  className="w-3.5 h-3.5 rounded-full"
-                                />
-                                <span>{issue.assignee.name}</span>
-                              </>
-                            ) : (
-                              <span className="text-muted">Unassigned</span>
-                            )}
-                          </span>
-                        </div>
-                        <h4 className="font-bold text-sm text-ink">{issue.title}</h4>
-                        <p className="text-xs text-muted">{issue.detail}</p>
+                        </span>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -3303,6 +3981,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           </button>
                         )}
                       </div>
+                    </div>
+
+                    {/* Row 2 (Body): Full-width Title & Description */}
+                    <div className="w-full mt-2 text-left space-y-1">
+                      <h4 className="font-bold text-sm text-ink break-words">{issue.title}</h4>
+                      <p className="text-xs text-muted whitespace-pre-wrap break-words">{issue.detail}</p>
                     </div>
 
                     {/* Steps to Reproduce */}
@@ -3758,6 +4442,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     required
                     type="date"
                     value={newPhaseEnd}
+                    min={newPhaseStart || undefined}
                     onChange={(e) => setNewPhaseEnd(e.target.value)}
                     className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px]"
                   />
@@ -3865,6 +4550,20 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           onChange={(e) => updateRow({ title: e.target.value, error: null })}
                           placeholder="e.g. Calibrate safety sensors"
                           className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-ink mb-1">
+                          Description <span className="text-muted font-normal">(optional)</span>
+                        </label>
+                        <textarea
+                          rows={2}
+                          maxLength={5000}
+                          value={row.description}
+                          onChange={(e) => updateRow({ description: e.target.value, error: null })}
+                          placeholder="Add task details, steps, or acceptance criteria (optional)..."
+                          className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink resize-y"
                         />
                       </div>
 
@@ -4170,6 +4869,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     setEditTaskForm((prev) => ({ ...prev, title: e.target.value, error: null }))
                   }
                   className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Description <span className="text-muted font-normal">(optional)</span>
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={5000}
+                  value={editTaskForm.description}
+                  onChange={(e) =>
+                    setEditTaskForm((prev) => ({
+                      ...prev,
+                      description: e.target.value,
+                      error: null,
+                    }))
+                  }
+                  placeholder="Add task details, steps, or acceptance criteria (optional)..."
+                  className="w-full p-2.5 rounded-xl border border-line-strong bg-surface text-sm text-ink resize-y"
                 />
               </div>
 

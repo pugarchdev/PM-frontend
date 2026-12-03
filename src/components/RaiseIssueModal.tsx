@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { useProjectSubProjectsQuery, useProjectAssignableMembersQuery } from '../lib/queries.ts';
 import { Issue, IssueAttachment, IssueSeverity } from '../types.ts';
 import { IssueEvidenceViewer } from './IssueEvidenceViewer.tsx';
+import { PdfCanvasViewer } from './PdfCanvasViewer.tsx';
 import {
   BasketballUploader,
   MAX_EVIDENCE_FILES,
@@ -516,10 +517,10 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
           }}
         >
           <div
-            className="w-full max-w-3xl max-h-[85vh] bg-surface border border-line rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-4xl h-[90dvh] bg-surface border border-line rounded-2xl shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-line flex items-center justify-between gap-3">
+            <div className="shrink-0 px-4 py-3 border-b border-line flex items-center justify-between gap-3">
               <span className="text-xs font-semibold text-ink truncate">{previewLocalFile.file.name}</span>
               <button
                 type="button"
@@ -529,19 +530,20 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 bg-surface-subtle p-4 overflow-auto flex items-center justify-center">
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-auto overscroll-contain touch-pan-y bg-surface-subtle"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
               {previewLocalFile.file.type.startsWith('image/') && previewLocalFile.previewUrl ? (
-                <img
-                  src={previewLocalFile.previewUrl}
-                  alt={previewLocalFile.file.name}
-                  className="max-w-full max-h-[70vh] object-contain rounded-lg"
-                />
+                <div className="p-4">
+                  <img
+                    src={previewLocalFile.previewUrl}
+                    alt={previewLocalFile.file.name}
+                    className="max-w-full h-auto block mx-auto rounded-lg"
+                  />
+                </div>
               ) : previewLocalFile.file.type === 'application/pdf' && previewLocalFile.previewUrl ? (
-                <iframe
-                  src={previewLocalFile.previewUrl}
-                  title={previewLocalFile.file.name}
-                  className="w-full h-[70vh] rounded-lg border border-line bg-white"
-                />
+                <PdfCanvasViewer src={previewLocalFile.previewUrl} />
               ) : (
                 <div className="text-center space-y-2 py-8">
                   <FileText className="w-10 h-10 text-accent mx-auto" />
