@@ -749,7 +749,7 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
                           {msg.author?.name || 'Unknown'}
                         </span>
                         <span className="text-[9px] sm:text-[10px] px-1.5 py-0.2 rounded-full bg-surface-hover text-[#554E45]">
-                          {msg.author?.role === 'CTO' ? 'CTO' : msg.author?.role}
+                          {msg.author?.role || 'Member'}
                         </span>
                         <span className="text-muted text-[9px] sm:text-[10px]">
                           {new Date(msg.sentAt).toLocaleTimeString([], {

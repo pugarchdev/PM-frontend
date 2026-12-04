@@ -38,6 +38,9 @@ import {
   TrendingUp,
   Activity,
   BarChart2,
+  IdCard,
+  Receipt,
+  Award,
 } from 'lucide-react';
 
 const leaveStatusStyle = (status: string) => {
@@ -248,7 +251,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] border ${
                     m.isIntern
                       ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF] font-semibold'
-                      : m.role === 'CTO' || m.role === 'CEO'
+                      : (m.roleRank !== undefined && m.roleRank <= 2) || m.isExecutive
                       ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] font-semibold'
                       : 'bg-surface-subtle text-muted border-line'
                   }`}
@@ -462,6 +465,65 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
           <span className="sm:hidden">Refresh</span>
           <span className="hidden sm:inline">Refresh Pulse</span>
         </button>
+      </div>
+
+      {/* Employee Corner Shortcut Card */}
+      <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-accent-soft text-accent border border-line flex items-center justify-center shrink-0">
+            <IdCard className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-display text-sm sm:text-base font-bold text-ink">
+              Employee Corner
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              Access your employment profile, monthly salary slips, attendance, and experience letter.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <button
+            type="button"
+            onClick={() => navigate('/employee-corner?tab=profile')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
+          >
+            <IdCard className="w-3.5 h-3.5 text-accent" />
+            <span>Profile</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/employee-corner?tab=salary-slips')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
+          >
+            <Receipt className="w-3.5 h-3.5 text-accent" />
+            <span>Salary Slips</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/employee-corner?tab=attendance')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
+          >
+            <Calendar className="w-3.5 h-3.5 text-accent" />
+            <span>Attendance</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/employee-corner?tab=experience-letter')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
+          >
+            <Award className="w-3.5 h-3.5 text-accent" />
+            <span>Experience Letter</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/employee-corner')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover text-white cursor-pointer transition-colors"
+          >
+            <span>Open</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Summary KPI Strip */}
@@ -985,7 +1047,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                     <span className="font-semibold text-ink truncate">{t.assignee?.name}</span>
                     <span
                       className={`text-[9px] font-semibold px-1.5 py-0.2 rounded-full border ${
-                        t.assignee?.role === 'Intern' || t.assignee?.roleDefinition?.rank === 4
+                        (t.assignee?.roleDefinition?.rank ?? 3) >= 4
                           ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
                           : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                       }`}
@@ -1081,9 +1143,10 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                                 </span>
                                 <span
                                   className={`text-[9px] font-semibold px-2 py-0.2 rounded-full border ${
-                                    leave.requester?.role === 'Intern'
+                                    (leave.requester?.roleDefinition?.rank ?? 3) >= 4
                                       ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
-                                      : leave.requester?.role === 'CTO' || leave.requester?.role === 'CEO'
+                                      : leave.requester?.roleDefinition?.isExecutive ||
+                                        (leave.requester?.roleDefinition?.rank ?? 3) <= 2
                                       ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
                                       : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                                   }`}

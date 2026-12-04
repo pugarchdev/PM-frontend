@@ -60,9 +60,9 @@ export const UserManagementView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id: routeUserId } = useParams<{ id: string }>();
-  const { currentUser, directory = [], preRegisterUser, isExecutive, canManageUsers, isUnrestricted, roleRank: currentUserRank, hasPermission } = useAuth();
+  const { currentUser, company, directory = [], preRegisterUser, isExecutive, canManageUsers, isUnrestricted, roleRank: currentUserRank, hasPermission } = useAuth();
   const canAddUsers = Boolean(isUnrestricted || hasPermission('add_user'));
-  const isCEOUser = Boolean(isUnrestricted || currentUser?.role === 'CEO' || (currentUser as any)?.roleDefinition?.bypassPermissions);
+  const isCEOUser = Boolean(isUnrestricted || isExecutive);
 
   // Determine active tab based on route pathname
   const isCreateRoute = location.pathname === '/users/register';
@@ -91,11 +91,23 @@ export const UserManagementView: React.FC = () => {
       status: statusFilter !== 'all' ? statusFilter : undefined,
     }
   );
-  const { data: rolesData = [], isLoading: rolesLoading } = useRolesQuery(currentUser?.id, true);
+  const { data: rolesData = [], isLoading: rolesLoading } = useRolesQuery(currentUser?.id, false);
   const { data: allActiveUsers = [] } = useUsersListQuery(currentUser?.id);
 
   const users = usersData as ManagedUser[];
-  const roles = rolesData as RoleDefinition[];
+  const roles = useMemo(
+    () => (rolesData as RoleDefinition[]).filter((r) => !r.isSuperAdmin),
+    [rolesData]
+  );
+  const assignableRoles = useMemo(
+    () =>
+      roles.filter((r) => {
+        if (!r.isActive) return false;
+        if (isUnrestricted) return r.rank >= (currentUserRank ?? 1);
+        return r.rank > (currentUserRank ?? 999) && !r.bypassPermissions;
+      }),
+    [roles, isUnrestricted, currentUserRank]
+  );
   const loading = usersLoading || rolesLoading;
   const [mutationError, setMutationError] = useState<string | null>(null);
   const error = mutationError || (usersErr ? (usersErr as Error).message : null);
@@ -123,8 +135,12 @@ export const UserManagementView: React.FC = () => {
   const [roleFormRank, setRoleFormRank] = useState<number>(3);
   const [roleFormIsExecutive, setRoleFormIsExecutive] = useState(false);
   const [roleFormCanManageUsers, setRoleFormCanManageUsers] = useState(false);
+  const [roleFormBypassPermissions, setRoleFormBypassPermissions] = useState(false);
+  const [roleFormAutoAddToProjects, setRoleFormAutoAddToProjects] = useState(false);
+  const [roleFormIsActive, setRoleFormIsActive] = useState(true);
   const [roleSubmitting, setRoleSubmitting] = useState(false);
   const [roleFeedback, setRoleFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [roleListError, setRoleListError] = useState<string | null>(null);
 
   // User Reassignment Modal State
   const [reassignUser, setReassignUser] = useState<ManagedUser | null>(null);
@@ -159,7 +175,7 @@ export const UserManagementView: React.FC = () => {
       const targetRoleId = reassignUser ? reassignRoleId : formRoleId;
       const targetRole = roles.find((r) => r.id === targetRoleId);
       if (targetRole?.rank !== undefined) {
-        const mgrRank = u.roleDefinition?.rank ?? (u.role === 'CEO' || u.role === 'HR' ? 1 : u.role === 'CTO' ? 2 : u.role === 'Employee' ? 3 : 4);
+        const mgrRank = u.roleDefinition?.rank ?? u.roleRank ?? 3;
         return mgrRank < targetRole.rank;
       }
       return true;
@@ -171,11 +187,13 @@ export const UserManagementView: React.FC = () => {
   };
 
   useEffect(() => {
-    if (roles.length > 0 && !formRoleId) {
-      const defaultRole = roles.find((r: any) => r.name === 'Employee') || roles[roles.length - 1];
+    if (assignableRoles.length > 0 && !formRoleId) {
+      const defaultRole =
+        assignableRoles.find((r) => !r.isExecutive && !r.canManageUsers) ||
+        assignableRoles[assignableRoles.length - 1];
       setFormRoleId(defaultRole.id);
     }
-  }, [roles, formRoleId]);
+  }, [assignableRoles, formRoleId]);
 
   // Sync tab and filter when route changes
   useEffect(() => {
@@ -226,13 +244,13 @@ export const UserManagementView: React.FC = () => {
 
     setSubmitting(true);
     try {
-      const selectedRole = roles.find((r) => r.id === formRoleId);
+      const selectedRole = assignableRoles.find((r) => r.id === formRoleId) || roles.find((r) => r.id === formRoleId);
       const res = await preRegisterUser({
         name: formName.trim(),
         email: formEmail.trim(),
         phone: cleanPhone,
         department: formDept.trim(),
-        role: selectedRole?.name || 'Employee',
+        role: selectedRole?.name || 'Team Member',
         roleId: formRoleId || undefined,
         managerId: formManagerId || undefined,
       });
@@ -263,6 +281,9 @@ export const UserManagementView: React.FC = () => {
     setRoleFormRank(maxRank + 1);
     setRoleFormIsExecutive(false);
     setRoleFormCanManageUsers(false);
+    setRoleFormBypassPermissions(false);
+    setRoleFormAutoAddToProjects(false);
+    setRoleFormIsActive(true);
     setRoleFeedback(null);
     setShowRoleModal(true);
   };
@@ -273,6 +294,9 @@ export const UserManagementView: React.FC = () => {
     setRoleFormRank(role.rank);
     setRoleFormIsExecutive(role.isExecutive);
     setRoleFormCanManageUsers(role.canManageUsers);
+    setRoleFormBypassPermissions(Boolean(role.bypassPermissions));
+    setRoleFormAutoAddToProjects(Boolean(role.autoAddToProjects));
+    setRoleFormIsActive(role.isActive);
     setRoleFeedback(null);
     setShowRoleModal(true);
   };
@@ -297,6 +321,9 @@ export const UserManagementView: React.FC = () => {
             rank: Number(roleFormRank),
             isExecutive: roleFormIsExecutive,
             canManageUsers: roleFormCanManageUsers,
+            bypassPermissions: roleFormBypassPermissions,
+            autoAddToProjects: roleFormAutoAddToProjects,
+            isActive: roleFormIsActive,
           }),
         });
         const data = await res.json();
@@ -312,6 +339,8 @@ export const UserManagementView: React.FC = () => {
             rank: Number(roleFormRank),
             isExecutive: roleFormIsExecutive,
             canManageUsers: roleFormCanManageUsers,
+            bypassPermissions: roleFormBypassPermissions,
+            autoAddToProjects: roleFormAutoAddToProjects,
           }),
         });
         const data = await res.json();
@@ -328,7 +357,9 @@ export const UserManagementView: React.FC = () => {
   };
 
   const handleDeleteRole = async (role: RoleDefinition) => {
-    if (!window.confirm(`Are you sure you want to deactivate or remove role "${role.name}"?`)) {
+    if (role.isSystemRole) return;
+    setRoleListError(null);
+    if (!window.confirm(`Are you sure you want to remove role "${role.name}"?`)) {
       return;
     }
     try {
@@ -337,7 +368,7 @@ export const UserManagementView: React.FC = () => {
       if (!res.ok) throw new Error(data.error || 'Failed to remove role');
       await fetchUsersAndRoles();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete role');
+      setRoleListError(err.message || 'Failed to delete role');
     }
   };
 
@@ -530,7 +561,7 @@ export const UserManagementView: React.FC = () => {
           </button>
           <div>
             <div className="flex items-center gap-2 text-xs text-muted mb-1">
-              <span>Organization</span>
+              <span>{company?.name || 'Organization'}</span>
               <ChevronRight className="w-3 h-3 text-muted" />
               <span className="font-semibold text-ink">Team &amp; Access Control</span>
             </div>
@@ -765,8 +796,8 @@ export const UserManagementView: React.FC = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {paginatedUsers.map((u) => {
-                  const roleRank = u.roleDefinition?.rank ?? u.roleRank ?? (u.role === 'CEO' ? 1 : u.role === 'CTO' ? 2 : u.role === 'Intern' ? 4 : 3);
-                  const isExec = u.roleDefinition?.isExecutive ?? (u.role === 'CEO');
+                  const roleRank = u.roleDefinition?.rank ?? u.roleRank ?? 3;
+                  const isExec = u.roleDefinition?.isExecutive ?? Boolean(u.isExecutive);
 
                   return (
                     <div
@@ -988,9 +1019,11 @@ export const UserManagementView: React.FC = () => {
           <div className="p-4 sm:p-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
               <div>
-                <h2 className="text-base font-bold text-ink">Dynamic Organizational Hierarchy</h2>
+                <h2 className="text-base font-bold text-ink">
+                  Company Roles &mdash; {company?.name || 'Organization'}
+                </h2>
                 <p className="text-xs text-muted mt-0.5">
-                  Hierarchy ranks govern management scopes, reporting lines, and project/workload visibility.
+                  Roles configured here apply strictly to {company?.name || 'your company'} and govern hierarchy scopes and visibility.
                 </p>
               </div>
 
@@ -1010,11 +1043,23 @@ export const UserManagementView: React.FC = () => {
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
                 Configured Role Levels
               </h3>
+              {roleListError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700 flex items-center justify-between gap-2">
+                  <span>{roleListError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setRoleListError(null)}
+                    className="text-red-700 hover:text-red-900 font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-3">
                 {roles
                   .slice()
                   .sort((a, b) => a.rank - b.rank)
-                  .map((r, index) => {
+                  .map((r) => {
                     const assignedUsers = users.filter((u) => u.roleDefinition?.id === r.id || u.role === r.name);
                     return (
                       <div
@@ -1028,18 +1073,28 @@ export const UserManagementView: React.FC = () => {
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
                               <h4 className="text-sm font-bold text-ink">{r.name}</h4>
+                              {r.isSystemRole && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-hover text-muted border border-line">
+                                  System
+                                </span>
+                              )}
                               {r.isExecutive && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent-soft text-brand-hover border border-accent-border">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent-soft text-accent border border-accent-border">
                                   Executive Visibility
                                 </span>
                               )}
                               {r.canManageUsers && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF2EB] text-[#2D5A34] border border-[#C6DEC7]">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                   Can Manage Users
                                 </span>
                               )}
+                              {r.bypassPermissions && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                  Unrestricted
+                                </span>
+                              )}
                               {!r.isActive && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3F4F6] text-[#6B7280]">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
                                   Inactive
                                 </span>
                               )}
@@ -1067,8 +1122,13 @@ export const UserManagementView: React.FC = () => {
                             </button>
                             <button
                               onClick={() => handleDeleteRole(r)}
-                              className="p-2 rounded-xl bg-white border border-line-strong text-[#991B1B] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
-                              title="Deactivate Role"
+                              disabled={Boolean(r.isSystemRole)}
+                              className="p-2 rounded-xl bg-white border border-line-strong text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              title={
+                                r.isSystemRole
+                                  ? 'Default company admin role cannot be deleted'
+                                  : 'Delete Role'
+                              }
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1214,7 +1274,7 @@ export const UserManagementView: React.FC = () => {
                     onChange={(e) => setFormRoleId(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                   >
-                    {roles.map((r) => (
+                    {assignableRoles.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.name} (Rank {r.rank}{r.isExecutive ? ' • Executive' : ''})
                       </option>
@@ -1313,7 +1373,7 @@ export const UserManagementView: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent"
                 />
                 <span className="text-[10px] text-muted mt-0.5 block">
-                  Example: 1 = CEO, 2 = CTO, 2.5 = VP, 3 = Employee, 4 = Intern
+                  Example: 1 = Company Admin, 2 = Project Manager, 3 = Team Member
                 </span>
               </div>
 
@@ -1325,7 +1385,7 @@ export const UserManagementView: React.FC = () => {
                     onChange={(e) => setRoleFormIsExecutive(e.target.checked)}
                     className="rounded border-line-strong text-accent focus:ring-accent"
                   />
-                  <span className="font-semibold">Executive Level (Organization-wide visibility)</span>
+                  <span className="font-semibold">Executive Level (Company-wide visibility)</span>
                 </label>
 
                 <label className="flex items-center gap-2 cursor-pointer text-xs text-ink">
@@ -1337,6 +1397,40 @@ export const UserManagementView: React.FC = () => {
                   />
                   <span className="font-semibold">Can Manage Users &amp; Directory Pre-Registration</span>
                 </label>
+
+                {isUnrestricted && (
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-ink">
+                    <input
+                      type="checkbox"
+                      checked={roleFormBypassPermissions}
+                      onChange={(e) => setRoleFormBypassPermissions(e.target.checked)}
+                      className="rounded border-line-strong text-accent focus:ring-accent"
+                    />
+                    <span className="font-semibold">Bypass Permissions (Full tenant admin access)</span>
+                  </label>
+                )}
+
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-ink">
+                  <input
+                    type="checkbox"
+                    checked={roleFormAutoAddToProjects}
+                    onChange={(e) => setRoleFormAutoAddToProjects(e.target.checked)}
+                    className="rounded border-line-strong text-accent focus:ring-accent"
+                  />
+                  <span className="font-semibold">Auto-Add to New Company Projects</span>
+                </label>
+
+                {editingRoleId && (
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-ink">
+                    <input
+                      type="checkbox"
+                      checked={roleFormIsActive}
+                      onChange={(e) => setRoleFormIsActive(e.target.checked)}
+                      className="rounded border-line-strong text-accent focus:ring-accent"
+                    />
+                    <span className="font-semibold">Active Role</span>
+                  </label>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
@@ -1398,7 +1492,7 @@ export const UserManagementView: React.FC = () => {
                   onChange={(e) => setReassignRoleId(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent"
                 >
-                  {roles.map((r) => (
+                  {assignableRoles.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name} (Rank {r.rank}{r.isExecutive ? ' • Executive' : ''})
                     </option>

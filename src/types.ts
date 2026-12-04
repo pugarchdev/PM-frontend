@@ -8,16 +8,29 @@ export type RiskSeverity = 'Low' | 'Medium' | 'High';
 
 export interface RoleDefinition {
   id: string;
+  companyId?: number | null;
   name: string;
   rank: number;
+  isSuperAdmin?: boolean;
+  isSystemRole?: boolean;
   isExecutive: boolean;
   canManageUsers: boolean;
+  bypassPermissions?: boolean;
+  autoAddToProjects?: boolean;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
   _count?: {
     users: number;
   };
+}
+
+export interface CompanySummary {
+  id: number;
+  name: string;
+  slug: string;
+  status: 'ACTIVE' | 'SUSPENDED' | string;
+  logoUrl?: string | null;
 }
 
 export interface User {
@@ -28,10 +41,13 @@ export interface User {
   role: Role;
   roleId?: string | null;
   roleRank?: number;
+  isSuperAdmin?: boolean;
   isExecutive?: boolean;
   canManageUsers?: boolean;
   bypassPermissions?: boolean;
   permissions?: string[];
+  companyId?: number | null;
+  company?: CompanySummary | null;
   managerId?: string | null;
   manager?: { id: string; name: string; role: Role; avatarUrl?: string | null } | null;
   roleDefinition?: RoleDefinition | null;

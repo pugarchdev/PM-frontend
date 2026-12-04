@@ -38,6 +38,8 @@ export const AuthView: React.FC = () => {
   const {
     currentUser,
     directory,
+    authNotice,
+    clearAuthNotice,
     login,
     sendVerificationCode,
     verifyEmailOtp,
@@ -80,6 +82,13 @@ export const AuthView: React.FC = () => {
       setToastMessage(null);
     }, duration);
   };
+
+  useEffect(() => {
+    if (authNotice) {
+      setError(authNotice);
+      clearAuthNotice();
+    }
+  }, [authNotice, clearAuthNotice]);
 
   useEffect(() => {
     return () => {

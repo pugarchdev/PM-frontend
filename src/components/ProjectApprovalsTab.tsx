@@ -249,7 +249,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
               ? currentUser?.id === req.project.ownerId
               : projectOwnerId
               ? currentUser?.id === projectOwnerId
-              : currentUser?.role === 'CTO';
+              : false;
             const isDesignatedApprover = currentUser?.id === req.approverId;
             const canDecide = !isEmployee && (isCEO || isProjectOwner || isDesignatedApprover) && req.state === 'Pending';
 

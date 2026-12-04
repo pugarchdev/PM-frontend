@@ -1,15 +1,39 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User } from '../types.ts';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { CompanySummary, User } from '../types.ts';
 import { apiFetch, clearAuthToken, setAuthToken } from '../lib/api.ts';
 import { disconnectSocket, getSocket } from '../lib/socket.ts';
 import { queryClient } from '../lib/queryClient.ts';
 import { invalidateUserQueries } from '../lib/queries.ts';
+
+function clearTenantStorage() {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToClear = ['ff_signup_email', 'ff_signup_phone', 'ff_signup_name', 'ff_email_verified'];
+    for (const k of keysToClear) {
+      window.sessionStorage.removeItem(k);
+    }
+    const lsKeys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && (k.startsWith('ff_') || k.startsWith('pm_') || k.startsWith('tenant_'))) {
+        lsKeys.push(k);
+      }
+    }
+    for (const k of lsKeys) {
+      window.localStorage.removeItem(k);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface AuthContextType {
   currentUser: User | null;
   directory: User[];
   isLoading: boolean;
   isInitialLoading: boolean;
+  authNotice: string | null;
+  clearAuthNotice: () => void;
   login: (credentials: {
     identifier?: string;
     email?: string;
@@ -28,6 +52,9 @@ interface AuthContextType {
   logout: () => Promise<void>;
   switchUser: (userId: string) => Promise<void>;
   refreshUser: () => Promise<void>;
+  isSuperAdmin: boolean;
+  companyId: number | null;
+  company: CompanySummary | null;
   isExecutive: boolean;
   canManageUsers: boolean;
   roleRank: number;
@@ -50,22 +77,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [directory, setDirectory] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const lastTenantIdentityRef = useRef<string | null>(null);
 
-  const fetchSession = async () => {
+  const clearAuthNotice = useCallback(() => {
+    setAuthNotice(null);
+  }, []);
+
+  const resetSessionState = useCallback((notice?: string) => {
+    clearAuthToken();
+    disconnectSocket();
+    queryClient.clear();
+    clearTenantStorage();
+    lastTenantIdentityRef.current = null;
+    setCurrentUser(null);
+    setDirectory([]);
+    if (notice) {
+      setAuthNotice(notice);
+    }
+  }, []);
+
+  const fetchSession = useCallback(async () => {
     try {
       const res = await apiFetch('/api/auth/me');
       if (res.ok) {
         const data = await res.json();
-        setCurrentUser(data.currentUser);
+        const user: User | null = data.currentUser || null;
+        const identityKey = user ? `${user.id}:${user.companyId ?? 'superadmin'}` : null;
+        if (lastTenantIdentityRef.current && identityKey && lastTenantIdentityRef.current !== identityKey) {
+          queryClient.clear();
+          clearTenantStorage();
+        }
+        lastTenantIdentityRef.current = identityKey;
+        setCurrentUser(user);
         setDirectory(data.directory || []);
-        if (data.currentUser?.id) {
-          getSocket(data.currentUser.id);
+        if (user?.id && !user.isSuperAdmin) {
+          getSocket(user.id);
         }
       } else if (res.status === 401) {
-        clearAuthToken();
-        disconnectSocket();
-        setCurrentUser(null);
-        setDirectory([]);
+        resetSessionState();
+      } else if (res.status === 403) {
+        const errData = await res.json().catch(() => ({}));
+        resetSessionState(
+          errData?.error || 'Your company account is suspended. Contact platform support.'
+        );
       }
     } catch (err) {
       console.error('Failed to load auth session:', err);
@@ -73,11 +128,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
       setIsInitialLoading(false);
     }
-  };
+  }, [resetSessionState]);
 
   useEffect(() => {
     fetchSession();
-  }, []);
+  }, [fetchSession]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleSuspended = (event: Event) => {
+      const customEvent = event as CustomEvent<{ message?: string }>;
+      resetSessionState(
+        customEvent.detail?.message ||
+          'Your company account is suspended. Contact platform support.'
+      );
+    };
+    window.addEventListener('ff:company-suspended', handleSuspended);
+    return () => {
+      window.removeEventListener('ff:company-suspended', handleSuspended);
+    };
+  }, [resetSessionState]);
 
   const login = async (credentials: {
     identifier?: string;
@@ -97,13 +167,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res.ok) {
         return { success: false, error: data.error || 'Authentication failed' };
       }
+      setAuthNotice(null);
       if (data.token) {
         setAuthToken(data.token);
       }
       queryClient.clear();
-      setCurrentUser(data.user);
-      if (data.user?.id) {
-        getSocket(data.user.id);
+      clearTenantStorage();
+      const loggedInUser: User | null = data.user || null;
+      lastTenantIdentityRef.current = loggedInUser
+        ? `${loggedInUser.id}:${loggedInUser.companyId ?? 'superadmin'}`
+        : null;
+      setCurrentUser(loggedInUser);
+      if (loggedInUser?.id && !loggedInUser.isSuperAdmin) {
+        getSocket(loggedInUser.id);
       }
       await fetchSession();
       return { success: true };
@@ -237,6 +313,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res.ok) {
         return { success: false, error: resData.error || 'Account creation failed' };
       }
+      queryClient.clear();
+      clearTenantStorage();
       if (resData.token) {
         setAuthToken(resData.token);
       }
@@ -354,15 +432,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async (): Promise<void> => {
     try {
       setIsLoading(true);
-      queryClient.clear();
-      clearAuthToken();
-      disconnectSocket();
       await apiFetch('/api/auth/logout', { method: 'POST' });
-      setCurrentUser(null);
-      setDirectory([]);
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
+      resetSessionState();
       setIsLoading(false);
     }
   };
@@ -375,22 +449,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await fetchSession();
   };
 
-  const isExecutive = currentUser?.isExecutive ?? (currentUser?.role === 'CEO');
-  const canManageUsers = currentUser?.canManageUsers ?? isExecutive;
-  const roleRank = currentUser?.roleRank ?? (isExecutive ? 1 : currentUser?.role === 'CTO' ? 2 : currentUser?.role === 'Intern' ? 4 : 3);
+  const isSuperAdmin = Boolean(currentUser?.isSuperAdmin);
+  const companyId = currentUser?.companyId ?? null;
+  const company = currentUser?.company ?? null;
+  const isExecutive = Boolean(currentUser?.isExecutive);
+  const canManageUsers = Boolean(currentUser?.canManageUsers ?? isExecutive);
+  const roleRank = currentUser?.roleRank ?? (isSuperAdmin ? 0 : isExecutive ? 1 : 3);
   const isCEO = isExecutive;
-  const isCTO = roleRank <= 2;
+  const isCTO = !isSuperAdmin && roleRank <= 2;
   const isProjectOwner = isCTO;
-  const isEmployee = roleRank >= 3;
+  const isEmployee = !isSuperAdmin && roleRank >= 3;
   const isUnrestricted = Boolean(currentUser?.bypassPermissions);
   const autoAddToProjects = Boolean((currentUser as any)?.autoAddToProjects ?? (currentUser as any)?.roleDefinition?.autoAddToProjects);
   const permissions = currentUser?.permissions ?? [];
   const hasPermission = (key: string): boolean => {
+    if (isSuperAdmin) return false;
     if (Boolean(currentUser?.bypassPermissions)) return true;
     return Boolean(currentUser?.permissions?.includes(key));
   };
-  const canAccessBudget = Boolean(isUnrestricted || isExecutive || roleRank <= 2 || hasPermission('view_budget'));
-  const canManageOrgCalendar = Boolean(isUnrestricted || isExecutive || hasPermission('manage_calendar'));
+  const canAccessBudget = Boolean(!isSuperAdmin && (isUnrestricted || isExecutive || roleRank <= 2 || hasPermission('view_budget')));
+  const canManageOrgCalendar = Boolean(!isSuperAdmin && (isUnrestricted || isExecutive || hasPermission('manage_calendar')));
 
   return (
     <AuthContext.Provider
@@ -399,6 +477,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         directory,
         isLoading,
         isInitialLoading,
+        authNotice,
+        clearAuthNotice,
         login,
         sendVerificationCode,
         verifyEmailOtp,
@@ -411,6 +491,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         switchUser,
         refreshUser,
+        isSuperAdmin,
+        companyId,
+        company,
         isExecutive,
         canManageUsers,
         roleRank,

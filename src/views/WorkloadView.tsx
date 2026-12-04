@@ -57,8 +57,6 @@ export const WorkloadView: React.FC = () => {
   const isLeadership =
     isCEO ||
     isCTO ||
-    currentUser?.role === 'CEO' ||
-    currentUser?.role === 'CTO' ||
     (currentUser?.roleRank !== undefined && currentUser.roleRank <= 2) ||
     (currentUser?.roleDefinition?.rank !== undefined && currentUser.roleDefinition.rank <= 2);
 
@@ -403,9 +401,10 @@ export const WorkloadView: React.FC = () => {
                             </span>
                             <span
                               className={`text-[9px] font-semibold px-2 py-0.2 rounded-full border ${
-                                leave.requester.role === 'Intern'
+                                (leave.requester.roleDefinition?.rank ?? 3) >= 4
                                   ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
-                                  : leave.requester.role === 'CTO' || leave.requester.role === 'CEO'
+                                  : leave.requester.roleDefinition?.isExecutive ||
+                                    (leave.requester.roleDefinition?.rank ?? 3) <= 2
                                   ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
                                   : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                               }`}
@@ -791,9 +790,10 @@ export const WorkloadView: React.FC = () => {
                         <h4 className="font-bold text-xs sm:text-sm text-ink truncate">{member.user.name}</h4>
                         <span
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                            member.user.role === 'Intern'
+                            (member.user.roleDefinition?.rank ?? 3) >= 4
                               ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
-                              : member.user.role === 'CTO' || member.user.role === 'CEO'
+                              : member.user.roleDefinition?.isExecutive ||
+                                (member.user.roleDefinition?.rank ?? 3) <= 2
                               ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
                               : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                           }`}

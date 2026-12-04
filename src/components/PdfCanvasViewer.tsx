@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { AlertCircle, Loader2, Minus, Plus, RotateCcw } from 'lucide-react';
+import { AlertCircle, ExternalLink, Loader2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { getAuthToken } from '../lib/api.ts';
+import { isSafePdfUrl } from '../services/salarySlipService.ts';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 
@@ -75,8 +76,18 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
 
       try {
         const isBlobUrl = src.startsWith('blob:') || src.startsWith('data:');
+        let isSameOrigin = false;
+        if (!isBlobUrl && typeof window !== 'undefined') {
+          try {
+            const parsed = new URL(src, window.location.href);
+            isSameOrigin = parsed.origin === window.location.origin;
+          } catch {
+            isSameOrigin = false;
+          }
+        }
+
         const headers: Record<string, string> = {};
-        if (!isBlobUrl) {
+        if (!isBlobUrl && isSameOrigin) {
           const token = getAuthToken();
           if (token) {
             headers.Authorization = `Bearer ${token}`;
@@ -84,7 +95,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         }
 
         const res = await fetch(src, {
-          credentials: isBlobUrl ? 'same-origin' : 'include',
+          credentials: !isBlobUrl && isSameOrigin ? 'include' : 'omit',
           headers,
         });
         if (!res.ok) {
@@ -107,7 +118,12 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       } catch (err) {
         if (!cancelled) {
           console.error('[PdfCanvasViewer] Failed to load PDF:', err);
-          setError('Unable to render PDF preview. Use Open or Download in the header above.');
+          const isExternalUrl = !src.startsWith('blob:') && !src.startsWith('data:');
+          setError(
+            isExternalUrl
+              ? "Direct preview is blocked by the external file host's security policy. Use Open in New Tab to view the PDF."
+              : 'Unable to render PDF preview. Use Open or Download in the header above.'
+          );
           onErrorFallback?.();
         }
       } finally {
@@ -280,9 +296,20 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
           <span>Rendering PDF document...</span>
         </div>
       ) : error ? (
-        <div className="max-w-md mx-auto my-8 p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+        <div className="max-w-md mx-auto my-8 p-5 rounded-xl bg-surface border border-line text-center space-y-3 shadow-2xs">
+          <AlertCircle className="w-7 h-7 text-amber-600 mx-auto" />
+          <p className="text-xs sm:text-sm text-ink leading-relaxed">{error}</p>
+          {isSafePdfUrl(src) && (
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Open PDF in New Tab</span>
+            </a>
+          )}
         </div>
       ) : (
         <div className="relative flex-1">
