@@ -13,6 +13,7 @@ import { useProjectSubProjectsQuery, useProjectAssignableMembersQuery } from '..
 import { Issue, IssueAttachment, IssueSeverity } from '../types.ts';
 import { IssueEvidenceViewer } from './IssueEvidenceViewer.tsx';
 import { PdfCanvasViewer } from './PdfCanvasViewer.tsx';
+import { SoftSelect } from './SoftSelect.tsx';
 import {
   BasketballUploader,
   MAX_EVIDENCE_FILES,
@@ -200,7 +201,7 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+        className="w-full max-w-2xl bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile handle indicator */}
@@ -244,22 +245,15 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
               <label htmlFor="issue-project" className="block text-xs font-semibold text-ink mb-1">
                 Project <span className="text-red-500">*</span>
               </label>
-              <select
+              <SoftSelect
                 id="issue-project"
-                required
                 disabled={!!fixedProjectId || isEditMode}
                 value={projectId}
-                onChange={(e) => handleProjectChange(e.target.value)}
-                className={`w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px] bg-white text-ink focus:outline-none focus:border-accent ${
-                  fixedProjectId || isEditMode ? 'bg-canvas text-muted cursor-not-allowed' : ''
-                }`}
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => handleProjectChange(val)}
+                placeholder="Select project..."
+                className="w-full [&>button]:min-h-[44px] [&>button]:text-sm"
+                options={projects.map((p) => ({ value: p.id, label: p.name }))}
+              />
             </div>
 
             {/* Severity field */}
@@ -267,16 +261,17 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
               <label htmlFor="issue-severity" className="block text-xs font-semibold text-ink mb-1">
                 Severity
               </label>
-              <select
+              <SoftSelect
                 id="issue-severity"
                 value={severity}
-                onChange={(e) => setSeverity(e.target.value as IssueSeverity)}
-                className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px] bg-white text-ink focus:outline-none focus:border-accent"
-              >
-                <option value="Minor">Minor (Informational / minor annoyance)</option>
-                <option value="Major">Major (Blocks core feature or team workflow)</option>
-                <option value="Critical">Critical (Immediate alert to CEO &amp; sets project Off Track)</option>
-              </select>
+                onChange={(val) => setSeverity(val as IssueSeverity)}
+                className="w-full [&>button]:min-h-[44px] [&>button]:text-sm"
+                options={[
+                  { value: 'Minor', label: 'Minor (Informational / minor annoyance)' },
+                  { value: 'Major', label: 'Major (Blocks core feature or team workflow)' },
+                  { value: 'Critical', label: 'Critical (Immediate alert to CEO & sets project Off Track)' },
+                ]}
+              />
             </div>
           </div>
 
@@ -286,48 +281,40 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
               <label htmlFor="issue-subproject" className="block text-xs font-semibold text-ink mb-1">
                 Sub-Project / App <span className="text-muted font-normal">(Optional)</span>
               </label>
-              <select
+              <SoftSelect
                 id="issue-subproject"
                 disabled={!projectId || subProjectsLoading || subProjects.length === 0}
                 value={subProjectId}
-                onChange={(e) => setSubProjectId(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px] bg-white text-ink focus:outline-none focus:border-accent disabled:bg-canvas disabled:text-muted disabled:cursor-not-allowed"
-              >
-                {subProjectsLoading ? (
-                  <option value="">Loading sub-projects...</option>
-                ) : subProjects.length === 0 ? (
-                  <option value="">No sub-projects configured</option>
-                ) : (
-                  <>
-                    <option value="">Project-wide / None</option>
-                    {subProjects.map((sp) => (
-                      <option key={sp.id} value={sp.id}>
-                        {sp.name} ({sp.type})
-                      </option>
-                    ))}
-                  </>
-                )}
-              </select>
+                onChange={(val) => setSubProjectId(val)}
+                className="w-full [&>button]:min-h-[44px] [&>button]:text-sm"
+                options={
+                  subProjectsLoading
+                    ? [{ value: '', label: 'Loading sub-projects...' }]
+                    : subProjects.length === 0
+                    ? [{ value: '', label: 'No sub-projects configured' }]
+                    : [
+                        { value: '', label: 'Project-wide / None' },
+                        ...subProjects.map((sp) => ({ value: sp.id, label: `${sp.name} (${sp.type})` })),
+                      ]
+                }
+              />
             </div>
 
             <div>
               <label htmlFor="issue-assignee" className="block text-xs font-semibold text-ink mb-1">
                 Assign To <span className="text-muted font-normal">(Optional)</span>
               </label>
-              <select
+              <SoftSelect
                 id="issue-assignee"
                 disabled={!projectId || membersLoading}
                 value={assigneeId}
-                onChange={(e) => setAssigneeId(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px] bg-white text-ink focus:outline-none focus:border-accent disabled:bg-canvas disabled:text-muted"
-              >
-                <option value="">{membersLoading ? 'Loading members...' : 'Unassigned'}</option>
-                {assignableMembers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} ({m.role})
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setAssigneeId(val)}
+                className="w-full [&>button]:min-h-[44px] [&>button]:text-sm"
+                options={[
+                  { value: '', label: membersLoading ? 'Loading members...' : 'Unassigned' },
+                  ...assignableMembers.map((m) => ({ value: m.id, label: `${m.name} (${m.role})` })),
+                ]}
+              />
             </div>
           </div>
 
@@ -344,7 +331,7 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Critical boiler pressure sensor communication failure"
-              className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px] bg-white text-ink focus:outline-none focus:border-accent"
+              className="w-full p-2.5 rounded-xl border border-line-strong text-sm min-h-[44px] bg-surface text-ink focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -360,7 +347,7 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
               value={detail}
               onChange={(e) => setDetail(e.target.value)}
               placeholder="Describe the issue, what occurred, and the immediate operational consequence..."
-              className="w-full p-2.5 rounded-xl border border-line-strong text-sm bg-white text-ink focus:outline-none focus:border-accent resize-y"
+              className="w-full p-2.5 rounded-xl border border-line-strong text-sm bg-surface text-ink focus:outline-none focus:border-accent resize-y"
             />
           </div>
 
@@ -379,7 +366,7 @@ export const RaiseIssueModal: React.FC<RaiseIssueModalProps> = ({
               value={stepsToReproduce}
               onChange={(e) => setStepsToReproduce(e.target.value)}
               placeholder={`1. Open the project page\n2. Navigate to the affected module\n3. Perform the action that causes the issue\n4. Observe the unexpected result`}
-              className="w-full p-2.5 rounded-xl border border-line-strong text-sm bg-white text-ink font-mono text-[13px] leading-relaxed focus:outline-none focus:border-accent resize-y"
+              className="w-full p-2.5 rounded-xl border border-line-strong text-sm bg-surface text-ink font-mono text-[13px] leading-relaxed focus:outline-none focus:border-accent resize-y"
             />
             <p className="text-[11px] text-muted mt-1">
               Provide exact steps so engineers and team members can independently reproduce and diagnose the bug.

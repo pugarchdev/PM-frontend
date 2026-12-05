@@ -57,9 +57,9 @@ function formatDate(iso: string): string {
 function EmployeeCornerBadge({ enabled }: { enabled: boolean }) {
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${enabled
-        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-        : 'bg-slate-100 text-slate-600 border-slate-200'
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${enabled
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : 'bg-surface-subtle text-muted border-line'
         }`}
     >
       {enabled ? 'Enabled' : 'Restricted'}
@@ -71,13 +71,13 @@ function StatusBadge({ status }: { status: CompanyStatus | string }) {
   const isActive = status === 'ACTIVE';
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${isActive
-        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-        : 'bg-red-50 text-red-700 border-red-200'
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${isActive
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
         }`}
     >
       <span
-        className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-600' : 'bg-red-600'}`}
+        className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-rose-400'}`}
       />
       {isActive ? 'Active' : 'Suspended'}
     </span>
@@ -129,8 +129,9 @@ export const SuperAdminCompaniesView: React.FC = () => {
   const [onboardSubmitting, setOnboardSubmitting] = useState<boolean>(false);
   const [onboardError, setOnboardError] = useState<string | null>(null);
 
-  // Company Detail & Management Modal State
+  // Company Detail & Management Drawer State
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(null);
+  const [drawerTab, setDrawerTab] = useState<'overview' | 'admins'>('overview');
   const [detailData, setDetailData] = useState<SuperAdminCompanyDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState<boolean>(false);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -437,7 +438,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
         <button
           type="button"
           onClick={handleOpenOnboardModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-brand hover:bg-brand-hover text-white transition-colors cursor-pointer shadow-xs min-h-[42px]"
+          className="crest-btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer min-h-[42px]"
         >
           <Plus className="w-4 h-4" />
           <span>Onboard Company</span>
@@ -446,40 +447,40 @@ export const SuperAdminCompaniesView: React.FC = () => {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-surface border border-line space-y-1">
+        <div className="crest-surface p-4 rounded-xl border-t-2 border-t-[#A8245B] space-y-1.5">
           <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>Total Companies</span>
             <Building2 className="w-4 h-4 text-accent" />
           </div>
-          <div className="text-2xl font-bold text-ink tabular-nums">{summary.totalCompanies}</div>
+          <div className="text-2xl font-bold text-ink tabular-nums tracking-tight">{summary.totalCompanies}</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-surface border border-line space-y-1">
+        <div className="crest-surface p-4 rounded-xl border-t-2 border-t-emerald-500/80 space-y-1.5">
           <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>Active Companies</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-bold text-emerald-700 tabular-nums">
+          <div className="text-2xl font-bold text-emerald-300 tabular-nums tracking-tight">
             {summary.activeCompanies}
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-surface border border-line space-y-1">
+        <div className="crest-surface p-4 rounded-xl border-t-2 border-t-rose-500/80 space-y-1.5">
           <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>Suspended</span>
-            <PauseCircle className="w-4 h-4 text-red-600" />
+            <PauseCircle className="w-4 h-4 text-rose-400" />
           </div>
-          <div className="text-2xl font-bold text-red-700 tabular-nums">
+          <div className="text-2xl font-bold text-rose-300 tabular-nums tracking-tight">
             {summary.suspendedCompanies}
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-surface border border-line space-y-1">
+        <div className="crest-surface p-4 rounded-xl border-t-2 border-t-[#D49446] space-y-1.5">
           <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>Users &amp; Projects</span>
             <FolderKanban className="w-4 h-4 text-accent" />
           </div>
-          <div className="text-lg sm:text-xl font-bold text-ink tabular-nums">
+          <div className="text-lg sm:text-xl font-bold text-ink tabular-nums tracking-tight">
             {summary.totalUsers}{' '}
             <span className="text-xs font-medium text-muted">users</span>
             <span className="mx-1.5 text-muted">&bull;</span>
@@ -489,8 +490,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
         </div>
       </div>
 
-      {/* Toolbar */}
-      <div className="p-4 rounded-xl bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Unified Action Toolbar */}
+      <div className="crest-surface p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -498,11 +499,11 @@ export const SuperAdminCompaniesView: React.FC = () => {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by company name, slug, or contact email..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-subtle border border-line text-xs sm:text-sm text-ink placeholder:text-muted focus:outline-hidden focus:border-accent min-h-[38px]"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-surface-subtle border border-line text-xs sm:text-sm text-ink placeholder:text-muted focus:outline-hidden focus:border-brand min-h-[38px]"
           />
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="inline-flex items-center p-1 rounded-xl bg-surface-subtle border border-line gap-1 self-start sm:self-auto">
           {(['ALL', 'ACTIVE', 'SUSPENDED'] as const).map((status) => (
             <button
               key={status}
@@ -511,9 +512,9 @@ export const SuperAdminCompaniesView: React.FC = () => {
                 setStatusFilter(status);
                 setPage(1);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer min-h-[36px] ${statusFilter === status
-                ? 'bg-brand text-white border-brand'
-                : 'bg-surface-subtle text-ink border-line hover:bg-surface-hover'
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${statusFilter === status
+                ? 'bg-accent-soft text-ink border border-[#A8245B]/50'
+                : 'text-muted hover:text-ink border border-transparent'
                 }`}
             >
               {status === 'ALL' ? 'All' : status === 'ACTIVE' ? 'Active' : 'Suspended'}
@@ -586,10 +587,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
       ) : (
         <>
           {/* Desktop Table */}
-          <div className="hidden md:block rounded-xl bg-surface border border-line overflow-hidden">
+          <div className="hidden md:block crest-surface rounded-xl overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-surface-subtle border-b border-line text-[11px] font-bold uppercase tracking-wider text-muted">
+                <tr className="crest-table-header">
                   <th className="py-3 px-4">Company &amp; Slug</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">Employee Corner</th>
@@ -606,6 +607,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
                   const usersCount = company._count?.users ?? 0;
                   const projectsCount = company._count?.projects ?? 0;
                   const rolesCount = company._count?.roles ?? 0;
+                  const seatPct =
+                    company.maxUsers && company.maxUsers > 0
+                      ? Math.min(100, Math.round((usersCount / company.maxUsers) * 100))
+                      : null;
                   return (
                     <tr
                       key={company.id}
@@ -622,11 +627,29 @@ export const SuperAdminCompaniesView: React.FC = () => {
                         <EmployeeCornerBadge enabled={company.employeeCornerEnabled !== false} />
                       </td>
                       <td className="py-3.5 px-4 tabular-nums text-ink">
-                        {usersCount}
-                        <span className="text-muted">
-                          {' '}
-                          / {company.maxUsers != null ? company.maxUsers : '∞'}
-                        </span>
+                        <div className="space-y-1.5 min-w-[110px]">
+                          <div className="text-xs font-medium">
+                            <span className="text-ink font-semibold">{usersCount}</span>
+                            <span className="text-muted">
+                              {' '}
+                              / {company.maxUsers != null ? company.maxUsers : '∞'}
+                            </span>
+                          </div>
+                          {seatPct !== null && (
+                            <div className="h-1.5 w-full rounded-full bg-surface-subtle overflow-hidden border border-line/60">
+                              <div
+                                className={`h-full rounded-full transition-all ${
+                                  seatPct >= 90
+                                    ? 'bg-rose-500'
+                                    : seatPct >= 70
+                                      ? 'bg-[#D49446]'
+                                      : 'bg-gradient-to-r from-[#A8245B] to-[#D84326]'
+                                }`}
+                                style={{ width: `${seatPct}%` }}
+                              />
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 tabular-nums text-ink">{projectsCount}</td>
                       <td className="py-3.5 px-4 tabular-nums text-ink">{rolesCount}</td>
@@ -637,7 +660,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
-                            onClick={() => openCompanyDetail(company.id)}
+                            onClick={() => {
+                              setDrawerTab('overview');
+                              openCompanyDetail(company.id);
+                            }}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
                           >
                             Inspect / Edit
@@ -647,8 +673,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
                             disabled={isBusy}
                             onClick={() => handleToggleCompanyStatus(company)}
                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${company.status === 'ACTIVE'
-                              ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                              ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border-rose-500/30'
+                              : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
                               }`}
                           >
                             {isBusy ? (
@@ -676,10 +702,14 @@ export const SuperAdminCompaniesView: React.FC = () => {
               const usersCount = company._count?.users ?? 0;
               const projectsCount = company._count?.projects ?? 0;
               const rolesCount = company._count?.roles ?? 0;
+              const seatPct =
+                company.maxUsers && company.maxUsers > 0
+                  ? Math.min(100, Math.round((usersCount / company.maxUsers) * 100))
+                  : null;
               return (
                 <div
                   key={company.id}
-                  className="p-4 rounded-xl bg-surface border border-line space-y-3"
+                  className="crest-surface p-4 rounded-xl space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -705,10 +735,28 @@ export const SuperAdminCompaniesView: React.FC = () => {
                     </span>
                   </div>
 
+                  {seatPct !== null && (
+                    <div className="h-1.5 w-full rounded-full bg-surface-subtle overflow-hidden border border-line/60">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          seatPct >= 90
+                            ? 'bg-rose-500'
+                            : seatPct >= 70
+                              ? 'bg-[#D49446]'
+                              : 'bg-gradient-to-r from-[#A8245B] to-[#D84326]'
+                        }`}
+                        style={{ width: `${seatPct}%` }}
+                      />
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => openCompanyDetail(company.id)}
+                      onClick={() => {
+                        setDrawerTab('overview');
+                        openCompanyDetail(company.id);
+                      }}
                       className="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer min-h-[40px]"
                     >
                       Inspect / Edit
@@ -718,8 +766,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       disabled={isBusy}
                       onClick={() => handleToggleCompanyStatus(company)}
                       className={`w-full py-2 px-3 rounded-lg text-xs font-semibold border cursor-pointer min-h-[40px] flex items-center justify-center gap-1.5 ${company.status === 'ACTIVE'
-                        ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                        ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border-rose-500/30'
+                        : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
                         }`}
                     >
                       {isBusy ? (
@@ -1125,22 +1173,25 @@ export const SuperAdminCompaniesView: React.FC = () => {
         </div>
       )}
 
-      {/* Company Detail & Management Modal */}
+      {/* Company Detail & Management Slide-Over Inspector Drawer */}
       {selectedCompanyId && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-end"
           onClick={() => setSelectedCompanyId(null)}
         >
           <div
-            className="w-full max-w-4xl bg-surface border border-line rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
+            className="fixed inset-y-0 right-0 w-full max-w-2xl crest-drawer flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-surface-subtle border-b border-line flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Building2 className="w-5 h-5 text-accent shrink-0" />
+            {/* Sticky Drawer Header */}
+            <div className="shrink-0 px-6 py-4 bg-surface-subtle/90 border-b border-line flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-accent-soft border border-[#A8245B]/45 flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4 text-[#F5B7D0]" />
+                </div>
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-ink truncate">
-                    {detailData?.company.name || 'Company Management'}
+                    {detailData?.company.name || 'Company Inspector'}
                   </h2>
                   {detailData?.company && (
                     <p className="text-xs text-muted font-mono truncate">
@@ -1149,301 +1200,335 @@ export const SuperAdminCompaniesView: React.FC = () => {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0">
                 {detailData?.company && <StatusBadge status={detailData.company.status} />}
                 <button
                   type="button"
                   onClick={() => setSelectedCompanyId(null)}
                   className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-surface-hover cursor-pointer"
+                  aria-label="Close drawer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="p-5 space-y-6 overflow-y-auto">
+            {/* Internal Tab Bar */}
+            <div className="shrink-0 px-6 pt-3 border-b border-line bg-surface flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setDrawerTab('overview')}
+                className={`px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                  drawerTab === 'overview'
+                    ? 'border-[#A8245B] text-ink'
+                    : 'border-transparent text-muted hover:text-ink'
+                }`}
+              >
+                Overview &amp; Access
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrawerTab('admins')}
+                className={`px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  drawerTab === 'admins'
+                    ? 'border-[#A8245B] text-ink'
+                    : 'border-transparent text-muted hover:text-ink'
+                }`}
+              >
+                <span>Company Admins</span>
+                {detailData && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-surface-subtle border border-line text-[10px] tabular-nums text-muted">
+                    {detailData.admins.length}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {detailLoading ? (
-                <div className="py-12 flex items-center justify-center">
+                <div className="py-16 flex items-center justify-center">
                   <Loader2 className="w-6 h-6 animate-spin text-accent" />
                 </div>
               ) : detailError ? (
-                <div className="p-6 rounded-xl bg-red-50 border border-red-200 text-center space-y-2">
-                  <p className="text-sm font-medium text-red-700">{detailError}</p>
+                <div className="p-6 rounded-xl bg-rose-500/10 border border-rose-500/30 text-center space-y-2">
+                  <p className="text-sm font-medium text-rose-300">{detailError}</p>
                   <button
                     type="button"
                     onClick={() => openCompanyDetail(selectedCompanyId)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand text-white cursor-pointer"
+                    className="crest-btn-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
                   >
                     Retry
                   </button>
                 </div>
               ) : detailData ? (
-                <>
-                  {/* Aggregate Metrics */}
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="p-3 rounded-xl bg-surface-subtle border border-line">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                        Total Active Users
+                drawerTab === 'overview' ? (
+                  <>
+                    {/* Aggregate Metrics */}
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3.5 rounded-xl bg-surface-subtle border border-line">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                          Active Users
+                        </div>
+                        <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
+                          {detailData._count?.users ?? detailData.company._count?.users ?? 0}
+                          <span className="text-xs font-medium text-muted">
+                            {' '}
+                            / {detailData.company.maxUsers != null ? detailData.company.maxUsers : '∞'}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
-                        {detailData._count?.users ?? detailData.company._count?.users ?? 0}
-                        <span className="text-xs font-medium text-muted">
-                          {' '}
-                          / {detailData.company.maxUsers != null ? detailData.company.maxUsers : '∞'}
-                        </span>
+                      <div className="p-3.5 rounded-xl bg-surface-subtle border border-line">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                          Projects
+                        </div>
+                        <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
+                          {detailData._count?.projects ?? detailData.projectCount ?? 0}
+                        </div>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-surface-subtle border border-line">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                          Roles
+                        </div>
+                        <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
+                          {detailData._count?.roles ?? detailData.roles.length}
+                        </div>
                       </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-surface-subtle border border-line">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                        Projects
-                      </div>
-                      <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
-                        {detailData._count?.projects ?? detailData.projectCount ?? 0}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-surface-subtle border border-line">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                        Roles
-                      </div>
-                      <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
-                        {detailData._count?.roles ?? detailData.roles.length}
-                      </div>
-                    </div>
-                  </div>
 
-                  {/* Status Control */}
-                  <div className="p-4 rounded-xl bg-surface-subtle border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
+                    {/* Edit Metadata Form */}
+                    <form
+                      id="company-metadata-form"
+                      onSubmit={handleSaveCompanyMetadata}
+                      className="space-y-3"
+                    >
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
-                        Tenant Access Status
+                        Company Metadata
                       </h3>
-                      <p className="text-xs text-muted mt-0.5">
-                        {detailData.company.status === 'ACTIVE'
-                          ? 'Active companies can log in and access their workspace.'
-                          : 'Suspended companies are blocked from logging in or calling tenant APIs.'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={statusUpdatingId === detailData.company.id}
-                      onClick={() => handleToggleCompanyStatus(detailData.company)}
-                      className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition-colors shrink-0 ${detailData.company.status === 'ACTIVE'
-                        ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
-                        }`}
-                    >
-                      {statusUpdatingId === detailData.company.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : detailData.company.status === 'ACTIVE' ? (
-                        <PauseCircle className="w-3.5 h-3.5" />
-                      ) : (
-                        <PlayCircle className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {detailData.company.status === 'ACTIVE'
-                          ? 'Suspend Company'
-                          : 'Activate Company'}
-                      </span>
-                    </button>
-                  </div>
-
-                  {confirmSuspendId === detailData.company.id && (
-                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-start gap-2 text-xs text-amber-900">
-                        <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                        <span>
-                          Suspending immediately blocks all users in this company from logging in or accessing data.
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setConfirmSuspendId(null)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border border-line text-ink cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleCompanyStatus(detailData.company)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer"
-                        >
-                          Confirm Suspend
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Employee Corner Access Control */}
-                  <div className="p-4 rounded-xl bg-surface-subtle border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-ink">
-                          Employee Corner Access
-                        </span>
-                        <EmployeeCornerBadge enabled={detailData.company.employeeCornerEnabled !== false} />
-                      </div>
-                      <p className="text-xs text-muted">
-                        Disabling immediately hides Employee Corner in the UI and blocks all /api/employee-corner/* API routes for this company.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={ecUpdatingId === detailData.company.id}
-                      onClick={() => handleToggleEmployeeCorner(detailData.company)}
-                      className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition-colors shrink-0 disabled:opacity-50 ${detailData.company.employeeCornerEnabled !== false
-                        ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
-                        : 'bg-brand hover:bg-brand-hover text-white border-transparent'
-                        }`}
-                    >
-                      {ecUpdatingId === detailData.company.id && (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      )}
-                      <span>
-                        {detailData.company.employeeCornerEnabled !== false
-                          ? 'Restrict Employee Corner'
-                          : 'Enable Employee Corner'}
-                      </span>
-                    </button>
-                  </div>
-
-                  {/* Edit Metadata Form */}
-                  <form onSubmit={handleSaveCompanyMetadata} className="space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
-                      Company Metadata
-                    </h3>
-                    {editMessage && (
-                      <div
-                        className={`p-3 rounded-lg text-xs font-medium border ${editMessage.type === 'success'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-red-50 text-red-700 border-red-200'
+                      {editMessage && (
+                        <div
+                          className={`p-3 rounded-xl text-xs font-medium border ${
+                            editMessage.type === 'success'
+                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                              : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
                           }`}
-                      >
-                        {editMessage.text}
+                        >
+                          {editMessage.text}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">Name</label>
+                          <input
+                            type="text"
+                            required
+                            value={editForm.name}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, name: e.target.value }))
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">Slug</label>
+                          <input
+                            type="text"
+                            required
+                            value={editForm.slug}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({
+                                ...prev,
+                                slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
+                              }))
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-surface-subtle border border-line text-sm font-mono text-ink focus:outline-hidden focus:border-brand"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">
+                            Contact Email
+                          </label>
+                          <input
+                            type="email"
+                            value={editForm.contactEmail}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, contactEmail: e.target.value }))
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">
+                            Contact Phone
+                          </label>
+                          <input
+                            type="text"
+                            value={editForm.contactPhone}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, contactPhone: e.target.value }))
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">Address</label>
+                          <input
+                            type="text"
+                            value={editForm.address}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, address: e.target.value }))
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">
+                            Max Users Seat Limit
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={editForm.maxUsers}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, maxUsers: e.target.value }))
+                            }
+                            placeholder="Unlimited"
+                            className="w-full px-3 py-2 rounded-xl bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
+                          />
+                        </div>
                       </div>
-                    )}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">Name</label>
-                        <input
-                          type="text"
-                          required
-                          value={editForm.name}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, name: e.target.value }))
-                          }
-                          className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
-                        />
+                    </form>
+
+                    {/* Employee Corner Access Control */}
+                    <div className="p-4 rounded-xl bg-surface-subtle border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-ink">
+                            Employee Corner Access
+                          </span>
+                          <EmployeeCornerBadge enabled={detailData.company.employeeCornerEnabled !== false} />
+                        </div>
+                        <p className="text-xs text-muted">
+                          Disabling immediately hides Employee Corner in the UI and blocks all /api/employee-corner/* API routes for this company.
+                        </p>
                       </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">Slug</label>
-                        <input
-                          type="text"
-                          required
-                          value={editForm.slug}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({
-                              ...prev,
-                              slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
-                            }))
-                          }
-                          className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm font-mono text-ink focus:outline-hidden focus:border-accent"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">
-                          Contact Email
-                        </label>
-                        <input
-                          type="email"
-                          value={editForm.contactEmail}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, contactEmail: e.target.value }))
-                          }
-                          className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">
-                          Contact Phone
-                        </label>
-                        <input
-                          type="text"
-                          value={editForm.contactPhone}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, contactPhone: e.target.value }))
-                          }
-                          className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">Address</label>
-                        <input
-                          type="text"
-                          value={editForm.address}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, address: e.target.value }))
-                          }
-                          className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">
-                          Max Users Seat Limit
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          value={editForm.maxUsers}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, maxUsers: e.target.value }))
-                          }
-                          placeholder="Unlimited"
-                          className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
-                        />
-                      </div>
-                    </div>
-                    <div className="flex justify-end">
                       <button
-                        type="submit"
-                        disabled={editSaving}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover text-white disabled:opacity-50 cursor-pointer"
+                        type="button"
+                        disabled={ecUpdatingId === detailData.company.id}
+                        onClick={() => handleToggleEmployeeCorner(detailData.company)}
+                        className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors shrink-0 disabled:opacity-50 ${
+                          detailData.company.employeeCornerEnabled !== false
+                            ? 'bg-surface hover:bg-surface-hover text-ink border-line'
+                            : 'crest-btn-primary border-transparent'
+                        }`}
                       >
-                        {editSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                        <span>Save Metadata</span>
+                        {ecUpdatingId === detailData.company.id && (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        )}
+                        <span>
+                          {detailData.company.employeeCornerEnabled !== false
+                            ? 'Restrict Employee Corner'
+                            : 'Enable Employee Corner'}
+                        </span>
                       </button>
                     </div>
-                  </form>
 
-                  {/* Provisioned Roles Overview */}
-                  <div className="space-y-2.5 pt-4 border-t border-line">
-                    <div className="flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-accent" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
-                        Provisioned Roles ({detailData.roles.length})
-                      </h3>
+                    {/* Provisioned Roles Overview */}
+                    <div className="space-y-2.5 pt-2 border-t border-line">
+                      <div className="flex items-center gap-2">
+                        <Shield className="w-4 h-4 text-accent" />
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+                          Provisioned Roles ({detailData.roles.length})
+                        </h3>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {detailData.roles.map((r) => (
+                          <div
+                            key={r.id}
+                            className="px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs flex items-center gap-2"
+                          >
+                            <span className="font-semibold text-ink">{r.name}</span>
+                            <span className="text-muted tabular-nums">Rank {r.rank}</span>
+                            {r.isSystemRole && (
+                              <span className="px-1.5 py-0.5 rounded bg-accent-soft text-[#F5B7D0] text-[10px] font-semibold">
+                                System
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {detailData.roles.map((r) => (
-                        <div
-                          key={r.id}
-                          className="px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs flex items-center gap-2"
-                        >
-                          <span className="font-semibold text-ink">{r.name}</span>
-                          <span className="text-muted tabular-nums">Rank {r.rank}</span>
-                          {r.isSystemRole && (
-                            <span className="px-1.5 py-0.5 rounded bg-accent-soft text-accent text-[10px] font-semibold">
-                              System
-                            </span>
-                          )}
+
+                    {/* Danger Zone: Tenant Access Status */}
+                    <div className="space-y-3 pt-2 border-t border-line">
+                      <div className="p-4 rounded-xl bg-rose-500/5 border border-rose-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-xs font-bold uppercase tracking-wider text-rose-300">
+                            Tenant Access Status
+                          </h3>
+                          <p className="text-xs text-muted mt-0.5">
+                            {detailData.company.status === 'ACTIVE'
+                              ? 'Active companies can log in and access their workspace.'
+                              : 'Suspended companies are blocked from logging in or calling tenant APIs.'}
+                          </p>
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                        <button
+                          type="button"
+                          disabled={statusUpdatingId === detailData.company.id}
+                          onClick={() => handleToggleCompanyStatus(detailData.company)}
+                          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors shrink-0 ${
+                            detailData.company.status === 'ACTIVE'
+                              ? 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/35'
+                              : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/35'
+                          }`}
+                        >
+                          {statusUpdatingId === detailData.company.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : detailData.company.status === 'ACTIVE' ? (
+                            <PauseCircle className="w-3.5 h-3.5" />
+                          ) : (
+                            <PlayCircle className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {detailData.company.status === 'ACTIVE'
+                              ? 'Suspend Company'
+                              : 'Activate Company'}
+                          </span>
+                        </button>
+                      </div>
 
-                  {/* Company Admins & Add Company Admin */}
-                  <div className="space-y-3 pt-4 border-t border-line">
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      {confirmSuspendId === detailData.company.id && (
+                        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-start gap-2 text-xs text-amber-200">
+                            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                            <span>
+                              Suspending immediately blocks all users in this company from logging in or accessing data.
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmSuspendId(null)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border border-line text-ink cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleCompanyStatus(detailData.company)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+                            >
+                              Confirm Suspend
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  /* Tab 2: Company Admins */
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>
                         <div className="flex items-center gap-2">
                           <Users className="w-4 h-4 text-accent" />
@@ -1451,7 +1536,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                             Company Admins ({detailData.admins.length})
                           </h3>
                         </div>
-                        <p className="text-[11px] text-muted mt-1">
+                        <p className="text-xs text-muted mt-1">
                           Only Company Admins are visible at the platform level. Regular employee directories remain isolated inside the company workspace.
                         </p>
                       </div>
@@ -1461,7 +1546,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                           setShowAddAdminForm((v) => !v);
                           setAddAdminMessage(null);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent-soft text-accent hover:bg-accent-soft/80 cursor-pointer"
+                        className="crest-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>Add Company Admin</span>
@@ -1470,10 +1555,11 @@ export const SuperAdminCompaniesView: React.FC = () => {
 
                     {addAdminMessage && (
                       <div
-                        className={`p-3 rounded-lg text-xs font-medium border ${addAdminMessage.type === 'success'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-red-50 text-red-700 border-red-200'
-                          }`}
+                        className={`p-3 rounded-xl text-xs font-medium border ${
+                          addAdminMessage.type === 'success'
+                            ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                            : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+                        }`}
                       >
                         {addAdminMessage.text}
                       </div>
@@ -1493,7 +1579,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                               setAddAdminForm((prev) => ({ ...prev, name: e.target.value }))
                             }
                             placeholder="Admin Full Name *"
-                            className="px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
+                            className="px-3 py-2 rounded-xl bg-surface border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
                           />
                           <input
                             type="email"
@@ -1503,7 +1589,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                               setAddAdminForm((prev) => ({ ...prev, email: e.target.value }))
                             }
                             placeholder="Admin Email *"
-                            className="px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
+                            className="px-3 py-2 rounded-xl bg-surface border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
                           />
                           <input
                             type="text"
@@ -1512,7 +1598,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                               setAddAdminForm((prev) => ({ ...prev, phone: e.target.value }))
                             }
                             placeholder="Phone (optional)"
-                            className="px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
+                            className="px-3 py-2 rounded-xl bg-surface border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
                           />
                           <div className="relative">
                             <input
@@ -1523,7 +1609,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                                 setAddAdminForm((prev) => ({ ...prev, password: e.target.value }))
                               }
                               placeholder="Password (min 12 chars) *"
-                              className="w-full pl-3 pr-9 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
+                              className="w-full pl-3 pr-9 py-2 rounded-xl bg-surface border border-line text-sm text-ink focus:outline-hidden focus:border-brand"
                             />
                             <button
                               type="button"
@@ -1549,7 +1635,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                           <button
                             type="submit"
                             disabled={addAdminSubmitting}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover text-white disabled:opacity-50 cursor-pointer"
+                            className="crest-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50 cursor-pointer"
                           >
                             {addAdminSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                             <span>Create Admin</span>
@@ -1558,10 +1644,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       </form>
                     )}
 
-                    <div className="rounded-xl border border-line overflow-hidden">
+                    <div className="rounded-xl border border-line overflow-hidden bg-surface-subtle/50">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-surface-subtle border-b border-line text-muted uppercase tracking-wider">
+                          <tr className="crest-table-header">
                             <th className="py-2.5 px-3">Name</th>
                             <th className="py-2.5 px-3">Email</th>
                             <th className="py-2.5 px-3">Role</th>
@@ -1571,13 +1657,13 @@ export const SuperAdminCompaniesView: React.FC = () => {
                         <tbody className="divide-y divide-line">
                           {detailData.admins.length === 0 ? (
                             <tr>
-                              <td colSpan={4} className="py-4 px-3 text-center text-muted">
+                              <td colSpan={4} className="py-6 px-3 text-center text-muted">
                                 No designated Company Admins yet.
                               </td>
                             </tr>
                           ) : (
                             detailData.admins.map((admin) => (
-                              <tr key={admin.id}>
+                              <tr key={admin.id} className="hover:bg-surface-hover/40">
                                 <td className="py-2.5 px-3 font-semibold text-ink">{admin.name}</td>
                                 <td className="py-2.5 px-3 text-muted">{admin.email}</td>
                                 <td className="py-2.5 px-3 text-ink">
@@ -1585,10 +1671,11 @@ export const SuperAdminCompaniesView: React.FC = () => {
                                 </td>
                                 <td className="py-2.5 px-3">
                                   <span
-                                    className={`inline-flex px-2 py-0.5 rounded text-[11px] font-semibold ${admin.isSignupCompleted
-                                      ? 'bg-emerald-50 text-emerald-700'
-                                      : 'bg-amber-50 text-amber-700'
-                                      }`}
+                                    className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                      admin.isSignupCompleted
+                                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                        : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                                    }`}
                                   >
                                     {admin.isSignupCompleted ? 'Active' : 'Pending'}
                                   </span>
@@ -1600,8 +1687,30 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       </table>
                     </div>
                   </div>
-                </>
+                )
               ) : null}
+            </div>
+
+            {/* Sticky Drawer Footer */}
+            <div className="shrink-0 px-6 py-4 bg-surface-subtle/90 border-t border-line flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedCompanyId(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface hover:bg-surface-hover text-muted hover:text-ink border border-line cursor-pointer"
+              >
+                Close
+              </button>
+              {drawerTab === 'overview' && detailData && (
+                <button
+                  type="submit"
+                  form="company-metadata-form"
+                  disabled={editSaving}
+                  className="crest-btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                >
+                  {editSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Metadata</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

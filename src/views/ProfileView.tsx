@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 export const ProfileView: React.FC = () => {
-  const { currentUser, logout, isCEO, updateProfile } = useAuth();
+  const { currentUser, company, logout, isCEO, updateProfile } = useAuth();
   const navigate = useNavigate();
 
   // Edit mode state
@@ -62,11 +62,11 @@ export const ProfileView: React.FC = () => {
   const getRoleBadgeStyle = (role?: string) => {
     switch (role) {
       case 'CEO':
-        return 'bg-accent-soft text-brand-hover border border-accent-border font-semibold';
+        return 'bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/45 font-semibold';
       case 'CTO':
-        return 'bg-[#EBF2EB] text-[#2D5A34] border border-[#C6DEC7] font-semibold';
+        return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-semibold';
       default:
-        return 'bg-surface-hover text-[#554E45] border border-line-strong';
+        return 'bg-surface-subtle text-ink border border-line';
     }
   };
 
@@ -218,482 +218,362 @@ export const ProfileView: React.FC = () => {
     }
   };
 
-  return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-12">
-      {/* Header & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="p-2 rounded-xl bg-white border border-line-strong text-muted hover:text-ink transition-colors cursor-pointer"
-            title="Back to Dashboard"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="font-display text-2xl font-bold text-ink">Account Profile</h1>
-            <p className="text-xs text-muted">View and manage your identity credentials and workspace access</p>
-          </div>
-        </div>
+  const initials = (currentUser?.name || currentUser?.email || 'U')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'U';
 
-        {/* Header Action Buttons */}
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          {!isEditing ? (
-            <>
-              <button
-                type="button"
-                onClick={handleStartEditing}
-                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                Edit Profile
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await logout();
-                  navigate('/login');
-                }}
-                className="px-4 py-2 rounded-xl bg-accent-soft hover:bg-[#F7D6CC] text-[#8C3A27] text-xs font-semibold flex items-center gap-1.5 border border-accent-border transition-colors cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Sign Out
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-white hover:bg-surface-subtle text-muted text-xs font-semibold flex items-center gap-1.5 border border-line-strong transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <X className="w-3.5 h-3.5" />
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    Save Changes
-                  </>
-                )}
-              </button>
-            </>
+  return (
+    <div className="max-w-5xl mx-auto pb-14 space-y-6">
+      {/* Top Breadcrumb / Utility Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-line text-xs font-medium text-muted hover:text-ink hover:bg-surface-hover transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back
+        </button>
+
+        <div className="flex items-center gap-2.5">
+          {!isEditing && (
+            <button
+              type="button"
+              onClick={handleStartEditing}
+              className="crest-btn-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              Edit Profile
+            </button>
           )}
+          <button
+            type="button"
+            onClick={logout}
+            className="px-3.5 py-2 rounded-xl bg-surface hover:bg-rose-500/10 text-muted hover:text-rose-300 border border-line hover:border-rose-500/35 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign Out
+          </button>
         </div>
       </div>
 
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`p-4 rounded-2xl flex items-center justify-between text-xs font-medium transition-all ${
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-xs font-medium ${
             feedback.type === 'success'
-              ? 'bg-[#EAF5EA] border border-[#C2E4C3] text-[#1D5E25]'
-              : 'bg-[#FDF0ED] border border-[#F6C6BA] text-brand-hover'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
           }`}
         >
-          <div className="flex items-center gap-2">
-            {feedback.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#2D5A34]" />
-            ) : (
-              <AlertCircle className="w-4 h-4 shrink-0 text-accent" />
-            )}
-            <span>{feedback.message}</span>
-          </div>
-          <button
-            onClick={() => setFeedback(null)}
-            className="p-1 rounded-lg hover:bg-black/5 transition-colors cursor-pointer"
-            title="Dismiss notice"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          {feedback.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
+          <span>{feedback.message}</span>
         </div>
       )}
 
-      {/* Main Identity Banner Card */}
-      <div className="bg-white rounded-3xl border border-line shadow-xs p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-          {/* Visual Initials Avatar (Read-only, no upload) */}
-          <div className="w-20 h-20 rounded-2xl bg-[#F5EFEB] border-2 border-line flex items-center justify-center text-2xl font-display font-bold text-[#8C3A27] shrink-0 shadow-xs">
-            {currentUser?.name
-              ? currentUser.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase()
-              : 'U'}
+      {/* Profile Header Strip */}
+      <div className="crest-surface rounded-xl overflow-hidden">
+        <div
+          className="h-1.5 w-full"
+          style={{
+            background: 'linear-gradient(90deg, #4B0E3A 0%, #A8245B 48%, #D84326 82%, #D49446 100%)',
+          }}
+        />
+        <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-16 h-16 rounded-2xl p-[1.5px] bg-gradient-to-br from-[#A8245B] via-[#D84326] to-[#D49446] shrink-0 shadow-lg">
+              <div className="w-full h-full rounded-[14px] bg-surface-subtle flex items-center justify-center text-lg font-bold text-ink tracking-tight">
+                {initials}
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl font-bold text-ink tracking-tight truncate">
+                  {currentUser?.name || 'User Account'}
+                </h1>
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] ${getRoleBadgeStyle(
+                    currentUser?.role,
+                  )}`}
+                >
+                  <Shield className="w-3 h-3" />
+                  {currentUser?.role || 'Member'}
+                </span>
+              </div>
+              <p className="text-xs text-muted mt-1 truncate">{currentUser?.email || 'No email'}</p>
+            </div>
           </div>
 
-          <div className="space-y-1.5 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-ink">{currentUser?.name}</h2>
-              <span
-                className={`text-xs px-2.5 py-0.5 rounded-full ${getRoleBadgeStyle(currentUser?.role)}`}
-              >
-                {currentUser?.role}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs text-ink font-medium">
+              <Building2 className="w-3.5 h-3.5 text-accent" />
+              {company?.name || (currentUser?.isSuperAdmin ? 'Platform Control' : 'Workspace')}
+            </span>
+            {currentUser?.department && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs text-muted">
+                {currentUser.department}
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E6F4EA] text-[#137333] border border-[#C6DEC7]">
-                <CheckCircle2 className="w-3 h-3" />
-                Active Account
-              </span>
-            </div>
-            <p className="text-xs text-muted">
-              {currentUser?.department || 'Operations Team'} &bull; PugArch Cloud Enterprise
-            </p>
+            )}
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* SECTION A: PERSONAL INFORMATION */}
-        <div className="bg-white rounded-3xl border border-line shadow-xs p-6 sm:p-8 space-y-5">
-          <div className="pb-3 border-b border-line">
-            <h2 className="text-base font-bold text-ink flex items-center gap-2">
+      {/* Structured Two-Column Settings Rows */}
+      <form onSubmit={handleSave} className="divide-y divide-line">
+        {/* Row 1: Account Identity */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6">
+          <div className="lg:col-span-4 space-y-1.5">
+            <h2 className="text-sm font-semibold text-ink tracking-tight flex items-center gap-2">
               <UserIcon className="w-4 h-4 text-accent" />
-              Personal Information
+              Account Identity
             </h2>
-            <p className="text-xs text-muted mt-0.5">
-              Your personal identity and contact details within the organization
+            <p className="text-xs text-muted leading-relaxed">
+              Your primary display name, login email address, and direct contact number visible across your workspace.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Full Name (Editable) */}
-            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
-                  <UserIcon className="w-3.5 h-3.5 text-accent" />
-                  Full Name {isEditing && <span className="text-accent">*</span>}
-                </label>
-                <span className="text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
-                  {isEditing ? 'Editing' : 'Editable'}
-                </span>
-              </div>
-
-              {!isEditing ? (
-                <div className="text-sm font-bold text-ink pt-0.5">{currentUser?.name}</div>
-              ) : (
-                <div className="space-y-1">
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (nameError) validateName(e.target.value);
-                    }}
-                    placeholder="Enter your full name"
-                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-ink placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
-                      nameError
-                        ? 'border-red-400 focus:ring-red-400'
-                        : 'border-line-strong focus:border-accent focus:ring-accent'
-                    }`}
-                    autoFocus
-                  />
-                  {nameError && (
-                    <p className="text-[11px] text-red-600 font-medium flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
-                      {nameError}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Email Address (Editable) */}
-            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-accent" />
-                  Email Address {isEditing && <span className="text-accent">*</span>}
-                </label>
-                <span className="text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
-                  {isEditing ? 'Editing' : 'Editable'}
-                </span>
-              </div>
-
-              {!isEditing ? (
-                <>
-                  <div className="text-sm font-bold text-ink pt-0.5">{currentUser?.email}</div>
-                  <p className="text-[11px] text-muted pt-0.5">
-                    Primary login credential and project notification address.
-                  </p>
-                </>
-              ) : (
-                <div className="space-y-1">
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (emailError) validateEmail(e.target.value);
-                    }}
-                    placeholder="Enter email address"
-                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-ink placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
-                      emailError
-                        ? 'border-red-400 focus:ring-red-400'
-                        : 'border-line-strong focus:border-accent focus:ring-accent'
-                    }`}
-                  />
-                  {emailError && (
-                    <p className="text-[11px] text-red-600 font-medium flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
-                      {emailError}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Mobile Phone (Editable) */}
-            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-accent" />
-                  Mobile Phone
-                </label>
-                <span className="text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
-                  {isEditing ? 'Editing' : 'Editable'}
-                </span>
-              </div>
-
-              {!isEditing ? (
-                <>
-                  <div className="text-sm font-bold text-ink pt-0.5">
-                    {currentUser?.phone || 'Not registered'}
-                  </div>
-                  <p className="text-[11px] text-muted pt-0.5">
-                    Used for SMS alerts, two-factor verification, and recovery.
-                  </p>
-                </>
-              ) : (
-                <div className="space-y-1">
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      if (phoneError) validatePhone(e.target.value);
-                    }}
-                    placeholder="e.g. +442079460991"
-                    className={`w-full px-3 py-2 text-sm rounded-xl bg-white border text-ink placeholder-[#9E9589] focus:outline-hidden focus:ring-1 transition-colors ${
-                      phoneError
-                        ? 'border-red-400 focus:ring-red-400'
-                        : 'border-line-strong focus:border-accent focus:ring-accent'
-                    }`}
-                  />
-                  {phoneError && (
-                    <p className="text-[11px] text-red-600 font-medium flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
-                      {phoneError}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Department (Editable for CEO, Read-only for others) */}
-            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-accent" />
-                  Department
-                </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
-                  {isCEO ? (
-                    isEditing ? 'Editing' : 'Executive Control'
-                  ) : (
+          <div className="lg:col-span-8">
+            <div className="crest-surface rounded-xl p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Full Name */}
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                    Full Name
+                  </label>
+                  {isEditing ? (
                     <>
-                      <Lock className="w-2.5 h-2.5 text-muted" />
-                      Read-Only
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (nameError) validateName(e.target.value);
+                        }}
+                        onBlur={(e) => validateName(e.target.value)}
+                        placeholder="Enter full name"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-brand transition-colors"
+                      />
+                      {nameError && <p className="mt-1.5 text-xs text-rose-400">{nameError}</p>}
                     </>
+                  ) : (
+                    <div className="px-3.5 py-2.5 rounded-xl bg-surface-subtle/60 border border-line/70 text-sm text-ink">
+                      {currentUser?.name || 'Not set'}
+                    </div>
                   )}
-                </span>
+                </div>
+
+                {/* Email */}
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                    Email Address
+                  </label>
+                  {isEditing ? (
+                    <>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            if (emailError) validateEmail(e.target.value);
+                          }}
+                          onBlur={(e) => validateEmail(e.target.value)}
+                          placeholder="name@company.com"
+                          className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-brand transition-colors"
+                        />
+                      </div>
+                      {emailError && <p className="mt-1.5 text-xs text-rose-400">{emailError}</p>}
+                    </>
+                  ) : (
+                    <div className="px-3.5 py-2.5 rounded-xl bg-surface-subtle/60 border border-line/70 text-sm text-ink flex items-center gap-2 truncate">
+                      <Mail className="w-3.5 h-3.5 text-muted shrink-0" />
+                      <span className="truncate">{currentUser?.email || 'Not set'}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Phone */}
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                    Phone Number
+                  </label>
+                  {isEditing ? (
+                    <>
+                      <div className="relative">
+                        <Phone className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => {
+                            setPhone(e.target.value);
+                            if (phoneError) validatePhone(e.target.value);
+                          }}
+                          onBlur={(e) => validatePhone(e.target.value)}
+                          placeholder="+1 (555) 000-0000"
+                          className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-brand transition-colors"
+                        />
+                      </div>
+                      {phoneError && <p className="mt-1.5 text-xs text-rose-400">{phoneError}</p>}
+                    </>
+                  ) : (
+                    <div className="px-3.5 py-2.5 rounded-xl bg-surface-subtle/60 border border-line/70 text-sm text-ink flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-muted shrink-0" />
+                      <span>{currentUser?.phone || 'Not provided'}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Row 2: Organization & Role */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6">
+          <div className="lg:col-span-4 space-y-1.5">
+            <h2 className="text-sm font-semibold text-ink tracking-tight flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-accent" />
+              Organization & Role
+            </h2>
+            <p className="text-xs text-muted leading-relaxed">
+              Your assigned workspace role and department. Role permissions are enforced server-side.
+            </p>
+          </div>
+
+          <div className="lg:col-span-8">
+            <div className="crest-surface rounded-xl p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Role (Read-only) */}
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                    Assigned Role
+                  </label>
+                  <div className="px-3.5 py-2.5 rounded-xl bg-surface-subtle/60 border border-line/70 text-sm text-ink flex items-center justify-between gap-2">
+                    <span className="font-medium">{currentUser?.role || 'Member'}</span>
+                    <Lock className="w-3.5 h-3.5 text-muted shrink-0" />
+                  </div>
+                </div>
+
+                {/* Department (Editable only for CEO) */}
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                    Department
+                  </label>
+                  {isEditing && isCEO ? (
+                    <input
+                      type="text"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      placeholder="e.g. Executive, Engineering"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-brand transition-colors"
+                    />
+                  ) : (
+                    <div className="px-3.5 py-2.5 rounded-xl bg-surface-subtle/60 border border-line/70 text-sm text-ink flex items-center justify-between gap-2">
+                      <span>{currentUser?.department || 'Not assigned'}</span>
+                      {!isCEO && <Lock className="w-3.5 h-3.5 text-muted shrink-0" />}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {!isEditing || !isCEO ? (
-                <>
-                  <div className="text-sm font-bold text-ink">
-                    {currentUser?.department || 'Operations Team'}
-                  </div>
-                  <p className="text-[11px] text-muted pt-0.5">
-                    {isCEO
-                      ? 'Executive department designation.'
-                      : 'Assigned by Executive Management / HR.'}
-                  </p>
-                </>
-              ) : (
-                <div className="space-y-1">
-                  <input
-                    type="text"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    placeholder="Enter department name"
-                    className="w-full px-3 py-2 text-sm rounded-xl bg-white border border-line-strong text-ink placeholder-[#9E9589] focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
-                  />
-                  <p className="text-[11px] text-muted">
-                    CEO authority permitted to update organizational designation.
-                  </p>
+              {!isCEO && (
+                <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-subtle/70 border border-line text-xs text-muted">
+                  <Info className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                  <span>
+                    Role and department assignments are managed by your organization administrator.
+                  </span>
                 </div>
               )}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* SECTION B: ACCOUNT INFORMATION (All Read-only) */}
-        <div className="bg-white rounded-3xl border border-line shadow-xs p-6 sm:p-8 space-y-5">
-          <div className="pb-3 border-b border-line">
-            <h2 className="text-base font-bold text-ink flex items-center gap-2">
-              <Shield className="w-4 h-4 text-accent" />
-              Account Information
+        {/* Row 3: Session & Audit Metadata */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6">
+          <div className="lg:col-span-4 space-y-1.5">
+            <h2 className="text-sm font-semibold text-ink tracking-tight flex items-center gap-2">
+              <Clock className="w-4 h-4 text-accent" />
+              Account Activity
             </h2>
-            <p className="text-xs text-muted mt-0.5">
-              System access credentials, privileges, and account timestamp logs
+            <p className="text-xs text-muted leading-relaxed">
+              Creation date, most recent profile sync, and active session protection status.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* User Role */}
-            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-accent" />
-                  System Role
-                </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
-                  <Lock className="w-2.5 h-2.5 text-muted" />
-                  Read-Only
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span
-                  className={`text-xs px-2.5 py-0.5 rounded-full ${getRoleBadgeStyle(currentUser?.role)}`}
-                >
-                  {currentUser?.role}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted">
-                Determines workspace permissions. Role changes are restricted to executive management.
-              </p>
-            </div>
+          <div className="lg:col-span-8">
+            <div className="crest-surface rounded-xl p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-3.5 rounded-xl bg-surface-subtle/60 border border-line/70">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <Calendar className="w-3.5 h-3.5 text-accent" />
+                    Member Since
+                  </div>
+                  <p className="mt-1.5 text-xs font-semibold text-ink">
+                    {formatDate(currentUser?.createdAt)}
+                  </p>
+                </div>
 
-            {/* Account Creation Date */}
-            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-accent" />
-                  Account Created
-                </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
-                  <Lock className="w-2.5 h-2.5 text-muted" />
-                  Read-Only
-                </span>
-              </div>
-              <div className="text-sm font-bold text-ink">
-                {formatDate(currentUser?.createdAt)}
-              </div>
-              <p className="text-[11px] text-muted">
-                Timestamp when your account profile was initially provisioned.
-              </p>
-            </div>
+                <div className="p-3.5 rounded-xl bg-surface-subtle/60 border border-line/70">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <Clock className="w-3.5 h-3.5 text-accent" />
+                    Last Updated
+                  </div>
+                  <p className="mt-1.5 text-xs font-semibold text-ink">
+                    {formatDateTime(currentUser?.updatedAt || currentUser?.createdAt)}
+                  </p>
+                </div>
 
-            {/* Last Updated */}
-            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-accent" />
-                  Last Updated
-                </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
-                  <Lock className="w-2.5 h-2.5 text-muted" />
-                  Read-Only
-                </span>
+                <div className="p-3.5 rounded-xl bg-surface-subtle/60 border border-line/70">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                    Security Session
+                  </div>
+                  <p className="mt-1.5 text-xs font-semibold text-emerald-300">
+                    Cryptographic HTTP-Only
+                  </p>
+                </div>
               </div>
-              <div className="text-sm font-bold text-ink">
-                {formatDateTime(currentUser?.updatedAt || currentUser?.createdAt)}
-              </div>
-              <p className="text-[11px] text-muted">
-                Last recorded database modification to your profile attributes.
-              </p>
-            </div>
-
-            {/* Session Security */}
-            <div className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-accent" />
-                  Security Session
-                </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted bg-white px-2 py-0.5 rounded-md border border-line">
-                  <CheckCircle2 className="w-2.5 h-2.5 text-[#137333]" />
-                  Secure
-                </span>
-              </div>
-              <div className="text-sm font-bold text-ink">Cryptographic HTTP-Only</div>
-              <p className="text-[11px] text-muted">
-                Protected with SameSite cookie policy &amp; salted scrypt hashing.
-              </p>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Governance & Policy Advisory */}
-        <div className="p-4 rounded-2xl bg-surface-subtle border border-line flex items-start gap-3 text-xs text-muted">
-          <Info className="w-5 h-5 text-[#8C3A27] shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <div className="font-semibold text-ink">Enterprise Security &amp; Policy Control</div>
-            <p className="leading-relaxed">
-              Profile changes are logged and synchronized in real-time across project memberships and workspace directories. Sensitive identity credentials (work email, mobile phone, system role) are governed by executive management policies to preserve institutional audit trails.
-            </p>
-          </div>
-        </div>
-
-        {/* Bottom Floating/Fixed Save Bar when in Edit Mode */}
+        {/* Sticky/Bottom Edit Action Bar */}
         {isEditing && (
-          <div className="p-4 rounded-2xl bg-white border border-line shadow-xs flex items-center justify-between">
-            <div className="text-xs text-muted">
-              Unsaved changes will be discarded if you navigate away or click Cancel.
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-white hover:bg-surface-subtle text-muted text-xs font-semibold flex items-center gap-1.5 border border-line-strong transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <X className="w-3.5 h-3.5" />
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover hover:bg-[#B34D28] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    Save Changes
-                  </>
-                )}
-              </button>
-            </div>
+          <div className="pt-6 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={isSaving}
+              className="px-4 py-2.5 rounded-xl bg-surface hover:bg-surface-hover text-muted hover:text-ink text-xs font-semibold flex items-center gap-1.5 border border-line transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <X className="w-3.5 h-3.5" />
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="crest-btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  Save Changes
+                </>
+              )}
+            </button>
           </div>
         )}
       </form>

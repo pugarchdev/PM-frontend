@@ -159,6 +159,7 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Signature & Stamp asset state
+  const [assetsExpanded, setAssetsExpanded] = useState(true);
   const [assetsStatus, setAssetsStatus] = useState<ExperienceLetterAssetsStatus>({
     hasSignature: false,
     hasStamp: false,
@@ -624,8 +625,12 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
         className="hidden"
       />
 
-      <div className="p-4 rounded-xl bg-surface border border-line space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+      <div className="crest-surface rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setAssetsExpanded((v) => !v)}
+          className="w-full px-4 py-3.5 bg-surface-subtle/70 border-b border-line flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-surface-hover/50 transition-colors"
+        >
           <div>
             <h3 className="text-xs sm:text-sm font-bold text-ink">
               Signatory Signature &amp; Company Stamp (Auto-Generated PDFs)
@@ -634,9 +639,13 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
               Upload PNG/JPG images to embed automatically in all system-generated Experience Letters.
             </p>
           </div>
-        </div>
+          <span className="text-[11px] font-semibold text-accent shrink-0">
+            {assetsExpanded ? 'Collapse' : 'Expand'}
+          </span>
+        </button>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {assetsExpanded && (
+        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Signature Card */}
           <div className="p-3 rounded-xl bg-surface-subtle border border-line flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -678,7 +687,7 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
                   type="button"
                   disabled={Boolean(assetBusy)}
                   onClick={() => handleAssetDelete('signature')}
-                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 cursor-pointer disabled:opacity-50"
+                  className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer disabled:opacity-50"
                   title="Remove signature"
                   aria-label="Remove signature"
                 >
@@ -729,7 +738,7 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
                   type="button"
                   disabled={Boolean(assetBusy)}
                   onClick={() => handleAssetDelete('stamp')}
-                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 cursor-pointer disabled:opacity-50"
+                  className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer disabled:opacity-50"
                   title="Remove company stamp"
                   aria-label="Remove company stamp"
                 >
@@ -739,6 +748,7 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* Employee List */}
@@ -772,10 +782,10 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
       ) : (
         <>
           {/* Desktop Table (md+) */}
-          <div className="hidden md:block rounded-xl bg-surface border border-line overflow-hidden">
+          <div className="hidden md:block crest-surface rounded-xl overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-surface-subtle border-b border-line text-[11px] font-bold uppercase tracking-wider text-muted">
+                <tr className="crest-table-header">
                   <th className="py-3 px-4">Employee</th>
                   <th className="py-3 px-4">Employee ID</th>
                   <th className="py-3 px-4">Status</th>
@@ -909,20 +919,20 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
         </>
       )}
 
-      {/* Manage / Issue Experience Letter Modal */}
+      {/* Manage / Issue Experience Letter Slide-Over Drawer */}
       {selectedUser && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-hidden animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-end"
           onClick={closeManageModal}
         >
           <div
-            className="relative flex flex-col w-full max-w-2xl max-h-[92dvh] bg-surface border border-line rounded-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150"
+            className="fixed inset-y-0 right-0 w-full max-w-2xl crest-drawer flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header */}
-            <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-surface-subtle border-b border-line">
+            {/* Sticky Drawer Header */}
+            <div className="shrink-0 flex items-center justify-between gap-3 px-6 py-4 bg-surface-subtle/90 border-b border-line">
               <div className="min-w-0">
-                <h3 className="font-display text-base sm:text-lg font-bold text-ink truncate">
+                <h3 className="text-base sm:text-lg font-bold text-ink truncate">
                   Manage Experience Letter
                 </h3>
                 <p className="text-xs text-muted truncate">
@@ -932,20 +942,21 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
               <button
                 type="button"
                 onClick={closeManageModal}
-                className="p-1.5 rounded-xl text-muted hover:text-ink hover:bg-surface-hover cursor-pointer shrink-0"
-                aria-label="Close modal"
+                className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-surface-hover cursor-pointer shrink-0"
+                aria-label="Close drawer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Modal Scrollable Body */}
+            {/* Scrollable Body */}
             <form
+              id="manage-letter-drawer-form"
               onSubmit={handleSave}
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 space-y-5"
             >
               {modalError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{modalError}</span>
                 </div>
@@ -1352,26 +1363,28 @@ export const AdminExperienceLettersPanel: React.FC<AdminExperienceLettersPanelPr
                 )}
               </div>
 
-              {/* Modal Footer */}
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-line">
-                <button
-                  type="button"
-                  onClick={closeManageModal}
-                  disabled={saving || uploading || deletingPdf}
-                  className="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer min-h-[40px]"
-                >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving || uploading || deletingPdf}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-brand hover:bg-brand-hover text-white cursor-pointer min-h-[40px] disabled:opacity-50"
-                >
-                  {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{saving ? 'Saving...' : 'Save Changes'}</span>
-                </button>
-              </div>
             </form>
+
+            {/* Sticky Drawer Footer */}
+            <div className="shrink-0 flex items-center justify-end gap-2.5 px-6 py-4 bg-surface-subtle/90 border-t border-line">
+              <button
+                type="button"
+                onClick={closeManageModal}
+                disabled={saving || uploading || deletingPdf}
+                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-surface hover:bg-surface-hover text-muted hover:text-ink border border-line cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="submit"
+                form="manage-letter-drawer-form"
+                disabled={saving || uploading || deletingPdf}
+                className="crest-btn-primary inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

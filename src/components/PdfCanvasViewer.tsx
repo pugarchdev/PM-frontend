@@ -185,7 +185,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
           canvas.style.width = `${Math.floor(logicalViewport.width)}px`;
           canvas.style.height = `${Math.floor(logicalViewport.height)}px`;
           canvas.className =
-            'block bg-white rounded-lg border border-line shadow-xs max-w-none';
+            'block bg-white rounded-lg border border-white/10 shadow-xl max-w-none';
 
           const wrapper = document.createElement('div');
           wrapper.className = 'flex flex-col items-center gap-1';
@@ -241,9 +241,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
   }, [numPages, containerWidth, zoom]);
 
   return (
-    <div ref={outerRef} className="w-full min-h-full flex flex-col">
+    <div ref={outerRef} className="w-full min-h-full flex flex-col bg-[#0E0B11]">
       {/* Sticky Zoom & Page Count Sub-bar */}
-      <div className="sticky top-0 z-10 bg-surface-subtle border-b border-line px-3 py-2 flex items-center justify-between gap-2">
+      <div className="sticky top-0 z-10 bg-surface-subtle/95 backdrop-blur-sm border-b border-line px-3 py-2 flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted">
           {numPages > 0 ? `${numPages} ${numPages === 1 ? 'page' : 'pages'}` : 'PDF'}
         </span>

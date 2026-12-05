@@ -188,12 +188,12 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
         className="w-full max-w-lg bg-canvas rounded-t-3xl sm:rounded-2xl shadow-2xl border-t sm:border border-line overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
       >
         {/* Mobile handle */}
-        <div className="pt-3 pb-1 bg-white sm:hidden">
+        <div className="pt-3 pb-1 bg-surface sm:hidden">
           <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto" />
         </div>
 
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-white border-b border-line flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-surface border-b border-line flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-accent-soft flex items-center justify-center text-accent shrink-0">
               <Bell className="w-5 h-5" />
@@ -238,7 +238,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             onClick={() => setFilter('all')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center ${
               filter === 'all'
-                ? 'bg-white text-ink shadow-xs'
+                ? 'bg-surface text-ink shadow-xs'
                 : 'text-muted hover:text-ink'
             }`}
           >
@@ -248,7 +248,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             onClick={() => setFilter('unread')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center ${
               filter === 'unread'
-                ? 'bg-white text-ink shadow-xs'
+                ? 'bg-surface text-ink shadow-xs'
                 : 'text-muted hover:text-ink'
             }`}
           >
@@ -273,8 +273,8 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 key={item.id}
                 className={`p-3 sm:p-3.5 rounded-xl border transition-all flex items-start gap-2.5 sm:gap-3 ${
                   item.isRead
-                    ? 'bg-white/70 border-line text-muted'
-                    : 'bg-white border-accent/40 shadow-xs'
+                    ? 'bg-surface/70 border-line text-muted'
+                    : 'bg-surface border-accent/40 shadow-xs'
                 }`}
               >
                 <div className="mt-0.5 p-2 rounded-lg bg-surface-subtle shrink-0">

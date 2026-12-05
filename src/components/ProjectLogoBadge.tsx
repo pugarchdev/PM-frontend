@@ -78,7 +78,7 @@ export const ProjectLogoBadge: React.FC<ProjectLogoBadgeProps> = ({
       <div
         className={`${imageContainerClass} ${roundedClass} shrink-0 inline-flex items-center justify-center overflow-hidden border shadow-2xs transition-colors ${
           isLightLogo
-            ? 'bg-ink border-line'
+            ? 'bg-[#0E0B11] border-line'
             : 'bg-surface-subtle border-line'
         }`}
       >

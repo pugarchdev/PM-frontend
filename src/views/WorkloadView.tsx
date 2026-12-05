@@ -33,6 +33,7 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { UserManagementModal } from '../components/UserManagementModal.tsx';
+import { SoftSelect } from '../components/SoftSelect.tsx';
 
 const LEAVE_TYPES: LeaveType[] = ['Annual Leave', 'Sick Leave', 'Personal Leave', 'Unpaid Leave', 'Other'];
 
@@ -234,27 +235,27 @@ export const WorkloadView: React.FC = () => {
   return (
     <div className="space-y-5 sm:space-y-6 pb-20 sm:pb-24 max-w-full overflow-hidden sm:overflow-visible">
       {toast && (
-        <div className="fixed top-16 right-4 left-4 sm:left-auto z-50 p-4 rounded-2xl bg-ink text-white text-xs font-semibold shadow-xl animate-in fade-in">
+        <div className="fixed top-16 right-4 left-4 sm:left-auto z-50 px-4 py-3 rounded-xl crest-surface border-[#A8245B]/50 text-ink text-xs font-semibold shadow-xl">
           {toast}
         </div>
       )}
 
       {/* Header — title + week */}
-      <div className="flex items-start sm:items-center justify-between gap-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-ink tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
             Workload
           </h1>
-          <p className="text-xs lg:text-sm text-muted mt-0.5 break-words">
+          <p className="text-xs sm:text-sm text-muted mt-0.5">
             Capacity allocation vs 37-hour standard reference for the active week.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Leave button */}
           <button
             id="btn-request-leave"
             onClick={() => setShowLeaveModal(true)}
-            className="px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer min-h-[36px] sm:min-h-[44px]"
+            className="crest-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             title={isCEO ? 'I am on leave' : 'Request Leave'}
           >
             <Plane className="w-3.5 h-3.5" />
@@ -266,16 +267,16 @@ export const WorkloadView: React.FC = () => {
             <button
               id="btn-pre-register-user"
               onClick={() => setShowUserMgmtModal(true)}
-              className="px-3.5 py-2 rounded-full bg-[#EBF2EB] hover:bg-surface-hover text-[#2D5A34] border border-[#C6DEC7] text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-all active:scale-95 cursor-pointer min-h-[36px] sm:min-h-[44px]"
+              className="px-3.5 py-2 rounded-xl bg-surface hover:bg-surface-hover text-ink border border-line text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Pre-Register User"
             >
-              <UserPlus className="w-3.5 h-3.5" />
+              <UserPlus className="w-3.5 h-3.5 text-accent" />
               <span className="hidden sm:inline">Pre-Register User</span>
               <span className="sm:hidden">Pre-Register</span>
             </button>
           )}
 
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted bg-surface-subtle px-3.5 py-1.5 rounded-full border border-line shrink-0 shadow-2xs">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted bg-surface-subtle px-3 py-2 rounded-xl border border-line">
             <Calendar className="w-3.5 h-3.5 text-accent" />
             <span>Week of Sep 14, 2026</span>
           </div>
@@ -283,7 +284,7 @@ export const WorkloadView: React.FC = () => {
       </div>
 
       {/* LEAVE RECORDS SECTION — visible to all users with Current & Past tabs */}
-      <div className="bg-white border border-line rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-surface border border-line rounded-2xl shadow-xs overflow-hidden">
         <button
           onClick={() => setShowMyLeave(!showMyLeave)}
           className="w-full flex items-center justify-between px-4 sm:px-5 py-3.5 cursor-pointer hover:bg-surface-subtle transition-colors"
@@ -518,7 +519,7 @@ export const WorkloadView: React.FC = () => {
           return (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="p-4 rounded-2xl bg-white border border-line shadow-xs animate-pulse h-24" />
+                <div key={i} className="p-4 rounded-2xl bg-surface border border-line shadow-xs animate-pulse h-24" />
               ))}
             </div>
           );
@@ -535,119 +536,113 @@ export const WorkloadView: React.FC = () => {
 
         return !showTeamView ? (
           /* Personal Capacity Strip for Individual Contributors (Employees / Interns) */
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between">
-              <span className="text-[10px] sm:text-xs uppercase font-bold text-muted tracking-wider block truncate">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="crest-surface p-4 rounded-xl border-t-2 border-t-[#A8245B] flex flex-col justify-between">
+              <span className="text-[11px] uppercase font-semibold text-muted tracking-wider block truncate">
                 Your Allocated Load
               </span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-display text-ink">
+              <div className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
                 {data?.workload?.[0]?.allocatedHours ?? 0} hrs
               </div>
-              <span className="text-[10px] sm:text-[11px] text-muted truncate">
+              <span className="text-[11px] text-muted truncate tabular-nums">
                 {data?.workload?.[0]?.workloadPercentage ?? 0}% capacity
               </span>
             </div>
 
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between">
-              <span className="text-[10px] sm:text-xs uppercase font-bold text-muted tracking-wider block truncate">
+            <div className="crest-surface p-4 rounded-xl border-t-2 border-t-[#D49446] flex flex-col justify-between">
+              <span className="text-[11px] uppercase font-semibold text-muted tracking-wider block truncate">
                 Weekly Reference
               </span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-display text-ink">
+              <div className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
                 37 hrs
               </div>
-              <span className="text-[10px] sm:text-[11px] text-muted truncate">Full-time standard</span>
+              <span className="text-[11px] text-muted truncate">Full-time standard</span>
             </div>
 
-            <div className={`p-3.5 sm:p-4 rounded-2xl bg-white border shadow-xs flex flex-col justify-between ${
-              data?.workload?.[0]?.status === 'OVER'
-                ? 'border-[#FECACA]'
-                : data?.workload?.[0]?.status === 'BALANCED'
-                ? 'border-[#FDE68A]'
-                : 'border-[#C6DEC7]'
-            }`}>
-              <span className="text-[10px] sm:text-xs uppercase font-bold tracking-wider block truncate text-muted">
+            <div className="crest-surface p-4 rounded-xl border-t-2 border-t-emerald-500/80 flex flex-col justify-between">
+              <span className="text-[11px] uppercase font-semibold tracking-wider block truncate text-muted">
                 Capacity Status
               </span>
-              <div className={`mt-1 text-xl sm:text-2xl font-bold font-display ${
+              <div className={`mt-1.5 text-2xl font-bold ${
                 data?.workload?.[0]?.status === 'OVER'
-                  ? 'text-[#991B1B]'
+                  ? 'text-rose-300'
                   : data?.workload?.[0]?.status === 'BALANCED'
-                  ? 'text-[#92400E]'
-                  : 'text-[#2D5A34]'
+                  ? 'text-amber-300'
+                  : 'text-emerald-300'
               }`}>
                 {data?.workload?.[0]?.statusLabel ?? 'Available'}
               </div>
-              <span className="text-[10px] sm:text-[11px] text-muted truncate">Standard reference</span>
+              <span className="text-[11px] text-muted truncate">Standard reference</span>
             </div>
 
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between">
-              <span className="text-[10px] sm:text-xs uppercase font-bold text-muted tracking-wider block truncate">
+            <div className="crest-surface p-4 rounded-xl border-t-2 border-t-sky-500/80 flex flex-col justify-between">
+              <span className="text-[11px] uppercase font-semibold text-muted tracking-wider block truncate">
                 Active Tasks
               </span>
-              <div className="mt-1 text-xl sm:text-2xl font-bold font-display text-ink">
+              <div className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
                 {data?.workload?.[0]?.activeTasksCount ?? 0}
               </div>
-              <span className="text-[10px] sm:text-[11px] text-muted truncate">
+              <span className="text-[11px] text-muted truncate">
                 In authorized projects
               </span>
             </div>
           </div>
         ) : (
           /* Team Workload Summary Strip for CEO and Managers */
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-xs flex flex-col justify-between">
-                <span className="text-[10px] sm:text-xs uppercase font-bold text-muted tracking-wider block truncate">
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="crest-surface p-4 rounded-xl border-t-2 border-t-[#A8245B] flex flex-col justify-between">
+                <span className="text-[11px] uppercase font-semibold text-muted tracking-wider block truncate">
                   Active Team
                 </span>
-                <div className="mt-1 text-xl sm:text-2xl font-bold font-display text-ink">
+                <div className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
                   {activeSummary.totalTeam}
                 </div>
-                <span className="text-[10px] sm:text-[11px] text-muted truncate">Staff members</span>
+                <span className="text-[11px] text-muted truncate">Staff members</span>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#FECACA] shadow-xs flex flex-col justify-between">
-                <span className="text-[10px] sm:text-xs uppercase font-bold text-[#991B1B] tracking-wider block truncate">
+              <div className="crest-surface p-4 rounded-xl border-t-2 border-t-rose-500/80 flex flex-col justify-between">
+                <span className="text-[11px] uppercase font-semibold text-rose-300 tracking-wider block truncate">
                   Overallocated
                 </span>
-                <div className="mt-1 text-xl sm:text-2xl font-bold font-display text-[#991B1B]">
+                <div className="mt-1.5 text-2xl font-bold text-rose-300 tabular-nums">
                   {activeSummary.overallocatedCount}
                 </div>
-                <span className="text-[10px] sm:text-[11px] text-[#991B1B] truncate">&gt; 100% capacity</span>
+                <span className="text-[11px] text-rose-300/80 truncate">&gt; 100% capacity</span>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#FDE68A] shadow-xs flex flex-col justify-between">
-                <span className="text-[10px] sm:text-xs uppercase font-bold text-[#92400E] tracking-wider block truncate">
+              <div className="crest-surface p-4 rounded-xl border-t-2 border-t-amber-500/80 flex flex-col justify-between">
+                <span className="text-[11px] uppercase font-semibold text-amber-300 tracking-wider block truncate">
                   Balanced
                 </span>
-                <div className="mt-1 text-xl sm:text-2xl font-bold font-display text-[#92400E]">
+                <div className="mt-1.5 text-2xl font-bold text-amber-300 tabular-nums">
                   {activeSummary.balancedCount}
                 </div>
-                <span className="text-[10px] sm:text-[11px] text-[#92400E] truncate">70% – 100% load</span>
+                <span className="text-[11px] text-amber-300/80 truncate">70% – 100% load</span>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#C6DEC7] shadow-xs flex flex-col justify-between">
-                <span className="text-[10px] sm:text-xs uppercase font-bold text-[#2D5A34] tracking-wider block truncate">
+              <div className="crest-surface p-4 rounded-xl border-t-2 border-t-emerald-500/80 flex flex-col justify-between">
+                <span className="text-[11px] uppercase font-semibold text-emerald-300 tracking-wider block truncate">
                   Available
                 </span>
-                <div className="mt-1 text-xl sm:text-2xl font-bold font-display text-[#2D5A34]">
+                <div className="mt-1.5 text-2xl font-bold text-emerald-300 tabular-nums">
                   {activeSummary.availableCount}
                 </div>
-                <span className="text-[10px] sm:text-[11px] text-[#2D5A34] truncate">&lt; 70% capacity</span>
+                <span className="text-[11px] text-emerald-300/80 truncate">&lt; 70% capacity</span>
               </div>
             </div>
 
             {(activeSummary.teamOnLeaveCount !== undefined && (activeSummary.teamOnLeaveCount > 0 || (activeSummary.schedulingConflictsCount ?? 0) > 0)) && (
-              <div className="flex flex-wrap items-center gap-2.5 p-3 bg-white border border-line rounded-2xl shadow-xs text-xs">
+              <div className="crest-surface flex flex-wrap items-center gap-2.5 p-3 rounded-xl text-xs">
                 {activeSummary.teamOnLeaveCount > 0 && (
-                  <span className="flex items-center gap-1.5 font-semibold text-[#2D5A34] bg-[#EBF2EB] px-3 py-1 rounded-xl border border-[#C6DEC7]">
-                    <Plane className="w-3.5 h-3.5 text-[#2D5A34]" />
+                  <span className="flex items-center gap-1.5 font-semibold text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-lg border border-emerald-500/30">
+                    <Plane className="w-3.5 h-3.5 text-emerald-400" />
                     {activeSummary.teamOnLeaveCount} member(s) with approved leave this week
                   </span>
                 )}
                 {(activeSummary.schedulingConflictsCount ?? 0) > 0 && (
-                  <span className="flex items-center gap-1.5 font-semibold text-[#991B1B] bg-[#FEE2E2] px-3 py-1 rounded-xl border border-[#FECACA]">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#991B1B]" />
+                  <span className="flex items-center gap-1.5 font-semibold text-rose-300 bg-rose-500/15 px-3 py-1 rounded-lg border border-rose-500/30">
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
                     {activeSummary.schedulingConflictsCount} scheduling conflict(s) detected with active tasks
                   </span>
                 )}
@@ -658,7 +653,7 @@ export const WorkloadView: React.FC = () => {
       })()}
 
       {/* Search and Filters Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 bg-white rounded-2xl border border-line shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 bg-surface rounded-2xl border border-line shadow-xs">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -667,7 +662,7 @@ export const WorkloadView: React.FC = () => {
             placeholder="Search by member name, email, or department..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-subtle border border-line-strong text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent focus:bg-white transition-all"
+            className="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-subtle border border-line-strong text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent focus:bg-surface transition-all"
           />
           {searchQuery && (
             <button
@@ -679,33 +674,37 @@ export const WorkloadView: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <select
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
+          <SoftSelect
             id="workload-status-filter"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-surface-subtle border border-line-strong text-xs font-semibold text-ink focus:outline-hidden focus:border-accent cursor-pointer"
-          >
-            <option value="ALL">All Workload Statuses</option>
-            <option value="OVER">Overallocated (&gt; 100%)</option>
-            <option value="BALANCED">Balanced (70% – 100%)</option>
-            <option value="AVAILABLE">Available (&lt; 70%)</option>
-            <option value="ON_LEAVE">On Approved Leave</option>
-          </select>
+            onChange={(val) => setStatusFilter(val)}
+            className="flex-1 sm:flex-none min-w-0"
+            aria-label="Filter by workload status"
+            options={[
+              { value: 'ALL', label: 'All Workload Statuses' },
+              { value: 'OVER', label: 'Overallocated (> 100%)' },
+              { value: 'BALANCED', label: 'Balanced (70% – 100%)' },
+              { value: 'AVAILABLE', label: 'Available (< 70%)' },
+              { value: 'ON_LEAVE', label: 'On Approved Leave' },
+            ]}
+          />
 
-          <select
+          <SoftSelect
             id="workload-page-size-select"
-            value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value));
+            value={String(pageSize)}
+            onChange={(val) => {
+              setPageSize(Number(val));
               setPage(1);
             }}
-            className="px-2.5 py-2 rounded-xl bg-surface-subtle border border-line-strong text-xs font-semibold text-ink focus:outline-hidden focus:border-accent cursor-pointer"
-          >
-            <option value={10}>10 / page</option>
-            <option value={25}>25 / page</option>
-            <option value={50}>50 / page</option>
-          </select>
+            className="shrink-0"
+            aria-label="Members per page"
+            options={[
+              { value: '10', label: '10 / page' },
+              { value: '25', label: '25 / page' },
+              { value: '50', label: '50 / page' },
+            ]}
+          />
         </div>
       </div>
 
@@ -715,7 +714,7 @@ export const WorkloadView: React.FC = () => {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="p-5 rounded-2xl bg-white/70 border border-line animate-pulse space-y-3"
+              className="p-5 rounded-2xl bg-surface/70 border border-line animate-pulse space-y-3"
             >
               <div className="h-4 w-1/3 bg-surface-hover rounded-md" />
               <div className="h-3 w-3/4 bg-surface-hover rounded-md" />
@@ -728,7 +727,7 @@ export const WorkloadView: React.FC = () => {
       {error && (
         <div className="p-4 rounded-2xl bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B] text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => fetchWorkload()} className="px-3 py-1 bg-white rounded-lg text-xs font-semibold">
+          <button onClick={() => fetchWorkload()} className="px-3 py-1 bg-surface rounded-lg text-xs font-semibold">
             Retry
           </button>
         </div>
@@ -736,7 +735,7 @@ export const WorkloadView: React.FC = () => {
 
       {/* Empty State */}
       {!loading && !error && data?.workload && data.workload.length === 0 && (
-        <div className="p-8 rounded-2xl bg-white border border-line text-center space-y-2">
+        <div className="p-8 rounded-2xl bg-surface border border-line text-center space-y-2">
           <Users className="w-8 h-8 text-line-strong mx-auto" />
           <p className="text-xs text-muted">No workload members match the selected criteria.</p>
           {(searchQuery || statusFilter !== 'ALL') && (
@@ -753,166 +752,219 @@ export const WorkloadView: React.FC = () => {
         </div>
       )}
 
-      {/* Workload Team Cards */}
+      {/* Workload Sticky-Column Matrix (md+) & Mobile Cards (< md) */}
       {!loading && !error && data?.workload && data.workload.length > 0 && (
-        <div className="space-y-3.5 sm:space-y-4">
-          {data.workload.map((member) => {
-            const isOver = member.status === 'OVER';
-            const isBalanced = member.status === 'BALANCED';
+        <div className="space-y-4">
+          {/* Desktop Sticky-Column Allocation Matrix */}
+          <div className="hidden md:block crest-surface rounded-xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[780px]">
+                <thead>
+                  <tr className="crest-table-header">
+                    <th className="py-3 px-4 sticky left-0 z-10 bg-surface-subtle border-r border-line min-w-[230px]">
+                      Team Member
+                    </th>
+                    <th className="py-3 px-4">Load %</th>
+                    <th className="py-3 px-4">Allocated / Ref</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Assigned Projects</th>
+                    {(isCEO || isProjectOwner) && (
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line text-xs">
+                  {data.workload.map((member) => {
+                    const isOver = member.status === 'OVER';
+                    const isBalanced = member.status === 'BALANCED';
+                    const statusPillClass = isOver
+                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 font-bold'
+                      : isBalanced
+                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/30 font-semibold'
+                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                    const barColor = isOver
+                      ? 'bg-rose-500'
+                      : isBalanced
+                      ? 'bg-[#D49446]'
+                      : 'bg-emerald-500';
 
-            let statusPillClass = 'bg-[#EBF2EB] text-[#2D5A34] border-[#C4D9C5]';
-            let barColor = 'bg-[#526E55]';
+                    return (
+                      <tr
+                        key={member.user.id}
+                        id={`workload-card-${member.user.id}`}
+                        className="hover:bg-surface-hover/50 transition-colors"
+                      >
+                        {/* Sticky Left User Column */}
+                        <td className="py-3 px-4 sticky left-0 z-10 bg-surface border-r border-line">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={
+                                member.user.avatarUrl ||
+                                `https://api.dicebear.com/7.x/initials/svg?seed=${member.user.name}`
+                              }
+                              alt={member.user.name}
+                              className="w-8 h-8 rounded-full border border-line shrink-0"
+                              referrerPolicy="no-referrer"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-semibold text-ink truncate">
+                                {member.user.name}
+                              </div>
+                              <div className="text-[11px] text-muted truncate">
+                                {member.user.role}
+                                {member.user.department ? ` • ${member.user.department}` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
 
-            if (isOver) {
-              statusPillClass = 'bg-[#FEE2E2] text-[#991B1B] border-[#FECACA] font-bold';
-              barColor = 'bg-[#B3261E]';
-            } else if (isBalanced) {
-              statusPillClass = 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A] font-semibold';
-              barColor = 'bg-[#D97706]';
-            }
+                        {/* Load % Bar */}
+                        <td className="py-3 px-4 tabular-nums min-w-[140px]">
+                          <div className="space-y-1">
+                            <div className="font-bold text-ink">{member.workloadPercentage}%</div>
+                            <div className="h-1.5 w-full rounded-full bg-surface-subtle overflow-hidden border border-line">
+                              <div
+                                className={`h-full rounded-full ${barColor}`}
+                                style={{ width: `${Math.min(100, member.workloadPercentage)}%` }}
+                              />
+                            </div>
+                          </div>
+                        </td>
 
-            return (
-              <div
-                key={member.user.id}
-                id={`workload-card-${member.user.id}`}
-                className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-xs space-y-3"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={member.user.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${member.user.name}`}
-                      alt={member.user.name}
-                      className="w-10 h-10 rounded-full border border-white shadow-2xs shrink-0"
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="font-bold text-xs sm:text-sm text-ink truncate">{member.user.name}</h4>
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                            (member.user.roleDefinition?.rank ?? 3) >= 4
-                              ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
-                              : member.user.roleDefinition?.isExecutive ||
-                                (member.user.roleDefinition?.rank ?? 3) <= 2
-                              ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
-                              : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                          }`}
-                        >
-                          {member.user.role}
-                        </span>
-                        {member.user.department && (
-                          <span className="text-[10px] text-muted bg-surface-subtle px-2 py-0.5 rounded-full">
-                            {member.user.department}
+                        {/* Hours */}
+                        <td className="py-3 px-4 tabular-nums text-ink whitespace-nowrap">
+                          <span className="font-semibold">{member.allocatedHours}h</span>
+                          <span className="text-muted">
+                            {' '}
+                            / {member.effectiveReferenceHours ?? member.referenceHours}h
                           </span>
+                          {member.leaveDeductionHours ? (
+                            <div className="text-[10px] text-emerald-300">
+                              -{member.leaveDeductionHours}h leave
+                            </div>
+                          ) : null}
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] border ${statusPillClass}`}>
+                            {member.statusLabel}
+                          </span>
+                        </td>
+
+                        {/* Assigned Projects */}
+                        <td className="py-3 px-4">
+                          {member.projects.length === 0 ? (
+                            <span className="text-muted italic">No hours assigned</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {member.projects.map((p) => (
+                                <span
+                                  key={p.id}
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-[11px]"
+                                >
+                                  <span className="text-ink truncate max-w-[120px]">{p.name}</span>
+                                  <span className="text-accent font-bold tabular-nums">{p.hours}h</span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+
+                        {/* Actions */}
+                        {(isCEO || isProjectOwner) && (
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <button
+                              onClick={() => {
+                                setSelectedUser(member);
+                                setShowAllocateModal(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink border border-line cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5 text-accent" />
+                              Allocate
+                            </button>
+                          </td>
                         )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Mobile Cards */}
+          <div className="md:hidden space-y-3">
+            {data.workload.map((member) => {
+              const isOver = member.status === 'OVER';
+              const isBalanced = member.status === 'BALANCED';
+              const statusPillClass = isOver
+                ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 font-bold'
+                : isBalanced
+                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30 font-semibold'
+                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+              const barColor = isOver
+                ? 'bg-rose-500'
+                : isBalanced
+                ? 'bg-[#D49446]'
+                : 'bg-emerald-500';
+
+              return (
+                <div
+                  key={member.user.id}
+                  className="crest-surface p-4 rounded-xl space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={
+                          member.user.avatarUrl ||
+                          `https://api.dicebear.com/7.x/initials/svg?seed=${member.user.name}`
+                        }
+                        alt={member.user.name}
+                        className="w-9 h-9 rounded-full border border-line shrink-0"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-xs text-ink truncate">{member.user.name}</h4>
+                        <div className="text-[11px] text-muted truncate">{member.user.role}</div>
                       </div>
-                      <div className="text-[11px] text-muted truncate">{member.user.email}</div>
                     </div>
+                    <span className={`text-[10px] px-2.5 py-0.5 rounded-full border ${statusPillClass}`}>
+                      {member.workloadPercentage}%
+                    </span>
                   </div>
 
-                  <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-                    <span className={`text-xs px-3 py-1 rounded-full border ${statusPillClass}`}>
-                      {member.statusLabel} ({member.workloadPercentage}%)
-                    </span>
+                  <div className="h-1.5 w-full rounded-full bg-surface-subtle overflow-hidden border border-line">
+                    <div
+                      className={`h-full rounded-full ${barColor}`}
+                      style={{ width: `${Math.min(100, member.workloadPercentage)}%` }}
+                    />
+                  </div>
 
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    <span className="text-muted">
+                      <strong className="text-ink">{member.allocatedHours}h</strong> /{' '}
+                      {member.effectiveReferenceHours ?? member.referenceHours}h
+                    </span>
                     {(isCEO || isProjectOwner) && (
                       <button
                         onClick={() => {
                           setSelectedUser(member);
                           setShowAllocateModal(true);
                         }}
-                        className="px-3.5 py-1.5 rounded-full bg-surface-subtle hover:bg-[#ECE5D6] text-xs font-semibold text-muted border border-line-strong flex items-center gap-1 min-h-[44px] cursor-pointer active:scale-95 transition-all"
-                        title="Adjust project hours allocation"
+                        className="px-3 py-1 rounded-lg bg-surface-subtle border border-line text-xs font-semibold text-ink flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5 text-accent" />
+                        <Plus className="w-3 h-3 text-accent" />
                         Allocate
                       </button>
                     )}
                   </div>
                 </div>
-
-                {/* Approved Leave Badge */}
-                {member.approvedLeaves && member.approvedLeaves.length > 0 && (
-                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#2D5A34] bg-[#EBF2EB] border border-[#C6DEC7] px-3 py-1.5 rounded-xl">
-                    <Plane className="w-3.5 h-3.5 text-[#2D5A34] shrink-0" />
-                    <span className="truncate">
-                      Approved Absence: {member.approvedLeaves.map((l) => `${l.leaveType} (${fmt(l.startDate)}${l.startDate !== l.endDate ? ` – ${fmt(l.endDate)}` : ''})`).join(', ')}
-                    </span>
-                    {member.leaveDeductionHours ? (
-                      <span className="shrink-0 text-[10px] bg-white/80 text-[#2D5A34] font-bold px-1.5 py-0.5 rounded-md">
-                        -{member.leaveDeductionHours}h load deduction
-                      </span>
-                    ) : null}
-                  </div>
-                )}
-
-                {/* Scheduling Conflicts Alert */}
-                {member.hasSchedulingConflict && member.schedulingConflicts && member.schedulingConflicts.length > 0 && (
-                  <div className="flex items-start gap-2 text-[11px] text-[#991B1B] bg-[#FEE2E2] border border-[#FECACA] px-3 py-2 rounded-xl">
-                    <AlertTriangle className="w-4 h-4 text-[#991B1B] shrink-0 mt-0.5" />
-                    <div className="space-y-0.5">
-                      <span className="font-bold">Workload / Scheduling Conflict:</span>
-                      <ul className="list-disc list-inside space-y-0.5 text-[10px] sm:text-[11px]">
-                        {member.schedulingConflicts.map((c, i) => (
-                          <li key={i}>{c}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
-
-                {/* Progress Visual Bar */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-ink">
-                      {member.allocatedHours} hrs allocated
-                    </span>
-                    <span className="text-muted">
-                      Ref: <strong>{member.effectiveReferenceHours ?? member.referenceHours} hrs / wk</strong>
-                      {member.leaveDeductionHours ? (
-                        <span className="text-[10px] text-[#2D5A34] ml-1 font-semibold">
-                          (-{member.leaveDeductionHours}h approved leave)
-                        </span>
-                      ) : null}
-                    </span>
-                  </div>
-
-                  <div className="w-full h-2.5 rounded-full bg-surface-hover overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${barColor}`}
-                      style={{ width: `${Math.min(100, member.workloadPercentage)}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Associated Projects Breakdown */}
-                <div className="pt-2 border-t border-line space-y-1">
-                  <span className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider block">
-                    Assigned Projects:
-                  </span>
-                  {member.projects.length === 0 ? (
-                    <div className="text-xs text-muted italic">
-                      No specific project hours assigned this week.
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {member.projects.map((p) => (
-                        <div
-                          key={p.id}
-                          className="px-2.5 py-1 rounded-xl bg-[#FAF8F2] border border-line text-xs flex items-center gap-2"
-                        >
-                          <span className="font-semibold text-ink truncate max-w-[150px]">{p.name}</span>
-                          <span className="text-[10px] font-bold text-accent bg-[#FDECE5] px-1.5 py-0.2 rounded-md shrink-0">
-                            {p.hours}h
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
 
           {/* Pagination Controls */}
           {data?.pagination && data.pagination.totalPages > 1 && (
@@ -927,7 +979,7 @@ export const WorkloadView: React.FC = () => {
                   id="workload-prev-page-btn"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="px-3 py-1.5 rounded-xl border border-line-strong bg-white text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-line-strong bg-surface text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
@@ -938,7 +990,7 @@ export const WorkloadView: React.FC = () => {
                   id="workload-next-page-btn"
                   onClick={() => setPage((p) => Math.min(data.pagination!.totalPages, p + 1))}
                   disabled={page >= data.pagination.totalPages}
-                  className="px-3 py-1.5 rounded-xl border border-line-strong bg-white text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-line-strong bg-surface text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -955,7 +1007,7 @@ export const WorkloadView: React.FC = () => {
           onClick={() => setShowAllocateModal(false)}
         >
           <div 
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
@@ -1035,7 +1087,7 @@ export const WorkloadView: React.FC = () => {
           onClick={() => setShowLeaveModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />

@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Bell,
+  Building2,
   Check,
   CheckCircle2,
   Eye,
@@ -19,7 +20,7 @@ import {
 
 export const SettingsView: React.FC = () => {
   const navigate = useNavigate();
-  const { currentUser, isSuperAdmin } = useAuth();
+  const { currentUser, company, isSuperAdmin } = useAuth();
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [pushAlerts, setPushAlerts] = useState(true);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -141,275 +142,377 @@ export const SettingsView: React.FC = () => {
 
   const backTarget = isSuperAdmin ? '/super-admin/companies' : '/dashboard';
 
+  const initials = (currentUser?.name || currentUser?.email || 'U')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'U';
+
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-16">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-line">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate(backTarget)}
-            className="p-2 rounded-xl bg-white border border-line-strong text-muted hover:text-ink transition-colors cursor-pointer"
-            title={isSuperAdmin ? 'Back to Companies' : 'Back to Dashboard'}
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="font-display text-2xl font-bold text-ink">
-              {isSuperAdmin ? 'SuperAdmin Settings' : 'User Settings'}
-            </h1>
-            <p className="text-xs text-muted">
-              {isSuperAdmin
-                ? 'Manage platform account security and password'
-                : 'Manage preferences, notifications, and security'}
-            </p>
+    <div className="max-w-5xl mx-auto pb-16 space-y-6">
+      {/* Top Bar */}
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => navigate(backTarget)}
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-line text-xs font-medium text-muted hover:text-ink hover:bg-surface-hover transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to {isSuperAdmin ? 'Companies' : 'Dashboard'}
+        </button>
+
+        {savedNotice && (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Preferences saved
+          </span>
+        )}
+      </div>
+
+      {/* Profile Header Strip */}
+      <div className="crest-surface rounded-xl overflow-hidden">
+        <div
+          className="h-1.5 w-full"
+          style={{
+            background: 'linear-gradient(90deg, #4B0E3A 0%, #A8245B 48%, #D84326 82%, #D49446 100%)',
+          }}
+        />
+        <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-14 h-14 rounded-2xl p-[1.5px] bg-gradient-to-br from-[#A8245B] via-[#D84326] to-[#D49446] shrink-0 shadow-lg">
+              <div className="w-full h-full rounded-[14px] bg-surface-subtle flex items-center justify-center text-base font-bold text-ink tracking-tight">
+                {initials}
+              </div>
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl font-bold text-ink tracking-tight truncate">
+                  {currentUser?.name || 'Account Settings'}
+                </h1>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/45">
+                  <Shield className="w-3 h-3" />
+                  {isSuperAdmin ? 'Platform SuperAdmin' : currentUser?.role || 'Member'}
+                </span>
+              </div>
+              <p className="text-xs text-muted mt-1 truncate">{currentUser?.email || ''}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs text-ink font-medium">
+              <Building2 className="w-3.5 h-3.5 text-accent" />
+              {isSuperAdmin ? 'Platform Control Plane' : company?.name || 'Workspace'}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Account & Security Card */}
-      <div className="bg-white rounded-3xl border border-line shadow-xs p-6 sm:p-8 space-y-6">
-        {/* Notifications Section (Tenant users only) */}
+      {/* Two-Column Setting Rows */}
+      <div className="divide-y divide-line">
+        {/* Row 1: Notification Preferences (Tenant Users Only) */}
         {!isSuperAdmin && (
-          <div className="space-y-4">
-            <h2 className="text-sm font-bold text-ink flex items-center gap-2">
-              <Bell className="w-4 h-4 text-accent" />
-              Notification Preferences
-            </h2>
-            <div className="space-y-3">
-              <label className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-subtle border border-line cursor-pointer">
-                <div>
-                  <div className="text-xs font-semibold text-ink">Email Notifications</div>
-                  <div className="text-[11px] text-muted">
-                    Receive email alerts for project risks, blockers, and approvals
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={emailAlerts}
-                  onChange={(e) => setEmailAlerts(e.target.checked)}
-                  className="w-4 h-4 accent-accent rounded cursor-pointer"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-subtle border border-line cursor-pointer">
-                <div>
-                  <div className="text-xs font-semibold text-ink">Push Notifications</div>
-                  <div className="text-[11px] text-muted">
-                    Real-time mobile &amp; browser alerts via WebSocket
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={pushAlerts}
-                  onChange={(e) => setPushAlerts(e.target.checked)}
-                  className="w-4 h-4 accent-accent rounded cursor-pointer"
-                />
-              </label>
-            </div>
-
-            <div className="pt-1 flex items-center justify-between">
-              {savedNotice ? (
-                <span className="text-xs text-[#15803D] font-semibold flex items-center gap-1">
-                  <Check className="w-4 h-4" /> Preferences saved!
-                </span>
-              ) : (
-                <span />
-              )}
-              <button
-                onClick={handleSave}
-                className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold shadow-xs cursor-pointer"
-              >
-                Save Preferences
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Security & Access Section */}
-        <div className={`${!isSuperAdmin ? 'pt-4 border-t border-line' : ''} space-y-4`}>
-          <h2 className="text-sm font-bold text-ink flex items-center gap-2">
-            <Shield className="w-4 h-4 text-accent" />
-            Authentication &amp; Access Controls
-          </h2>
-          <div className="p-4 rounded-2xl bg-surface-subtle border border-line text-xs text-muted space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-ink">Primary Identifier:</span>
-              <span className="font-mono break-all">{currentUser?.email}</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-ink">Mobile Phone:</span>
-              <span className="font-mono">{currentUser?.phone || 'Not set'}</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-ink">Role Authorization:</span>
-              <span className="font-semibold text-accent">{currentUser?.role}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Change Password with 6-Digit Email OTP */}
-        <div className="pt-4 border-t border-line space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-ink flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-accent" />
-                Change Password
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6">
+            <div className="lg:col-span-4 space-y-1.5">
+              <h2 className="text-sm font-semibold text-ink tracking-tight flex items-center gap-2">
+                <Bell className="w-4 h-4 text-accent" />
+                Notification Preferences
               </h2>
-              <p className="text-xs text-muted mt-0.5">
-                Verify your email with a 6-digit OTP before setting a new password.
+              <p className="text-xs text-muted leading-relaxed">
+                Control how you receive project activity alerts, mentions, and real-time workspace updates.
               </p>
             </div>
-            <button
-              type="button"
-              disabled={sendingOtp || resendCooldown > 0}
-              onClick={handleSendOtp}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-accent-soft text-accent hover:bg-accent-soft/80 border border-line disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
-            >
-              {sendingOtp ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Mail className="w-3.5 h-3.5" />
-              )}
-              <span>
-                {resendCooldown > 0
-                  ? `Resend OTP (${resendCooldown}s)`
-                  : otpSent
-                  ? 'Resend 6-Digit OTP'
-                  : 'Send 6-Digit OTP to Email'}
-              </span>
-            </button>
+
+            <div className="lg:col-span-8">
+              <div className="crest-surface rounded-xl p-6 space-y-5">
+                {/* Email Alerts Toggle */}
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-ink">Email Notifications</p>
+                    <p className="text-xs text-muted mt-0.5">
+                      Receive summaries for assigned tasks, issue escalations, and approvals.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={emailAlerts}
+                    onClick={() => setEmailAlerts((v) => !v)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors ${
+                      emailAlerts
+                        ? 'bg-brand border-[#C22B69]'
+                        : 'bg-surface-subtle border-line'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                        emailAlerts ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="border-t border-line/70" />
+
+                {/* Push Alerts Toggle */}
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-ink">In-App Live Alerts</p>
+                    <p className="text-xs text-muted mt-0.5">
+                      Show instant toast notifications and unread badge updates in your workspace.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={pushAlerts}
+                    onClick={() => setPushAlerts((v) => !v)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors ${
+                      pushAlerts
+                        ? 'bg-brand border-[#C22B69]'
+                        : 'bg-surface-subtle border-line'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                        pushAlerts ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleSave}
+                    className="crest-btn-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Save Preferences
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Row 2: Authentication & Access Controls */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6">
+          <div className="lg:col-span-4 space-y-1.5">
+            <h2 className="text-sm font-semibold text-ink tracking-tight flex items-center gap-2">
+              <Shield className="w-4 h-4 text-accent" />
+              Authentication & Access
+            </h2>
+            <p className="text-xs text-muted leading-relaxed">
+              Server-enforced RBAC policy and verified email identity governing your current session.
+            </p>
           </div>
 
-          {pwFeedback && (
-            <div
-              className={`p-3 rounded-xl text-xs font-medium border flex items-start gap-2 ${
-                pwFeedback.type === 'success'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-red-50 text-red-700 border-red-200'
-              }`}
-            >
-              {pwFeedback.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              )}
-              <span>{pwFeedback.text}</span>
-            </div>
-          )}
-
-          {otpSent && (
-            <form
-              onSubmit={handleChangePassword}
-              className="p-4 rounded-2xl bg-surface-subtle border border-line space-y-4"
-            >
-              <div>
-                <label
-                  htmlFor="settings-otp-code"
-                  className="block text-xs font-semibold text-ink mb-1"
-                >
-                  6-Digit Email Verification OTP <span className="text-red-600">*</span>
-                </label>
-                <input
-                  id="settings-otp-code"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="Enter 6-digit code"
-                  className="w-full sm:w-56 px-3.5 py-2 rounded-xl bg-white border border-line text-sm font-mono tracking-widest text-ink focus:outline-hidden focus:border-accent"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label
-                    htmlFor="settings-new-password"
-                    className="block text-xs font-semibold text-ink mb-1"
-                  >
-                    New Password <span className="text-red-600">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="settings-new-password"
-                      type={showNewPassword ? 'text' : 'password'}
-                      required
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Enter strong password"
-                      className="w-full pl-3.5 pr-9 py-2 rounded-xl bg-white border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
-                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showNewPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="settings-confirm-password"
-                    className="block text-xs font-semibold text-ink mb-1"
-                  >
-                    Confirm New Password <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="settings-confirm-password"
-                    type={showNewPassword ? 'text' : 'password'}
-                    required
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter new password"
-                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
-                  />
-                </div>
-              </div>
-
-              {newPassword.length > 0 && (
-                <div className="p-3 rounded-xl bg-white border border-line space-y-1.5">
-                  <div className="text-[11px] font-semibold text-ink">
-                    Strength: <span className="text-accent">{passwordState.strengthLabel}</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-                    {passwordState.rules.map((r) => (
-                      <div
-                        key={r.id}
-                        className={`text-[11px] flex items-center gap-1.5 ${
-                          r.satisfied ? 'text-emerald-700' : 'text-muted'
-                        }`}
-                      >
-                        <Check className="w-3 h-3 shrink-0" />
-                        <span>{r.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex justify-end">
-                <button
-                  type="submit"
-                  disabled={updatingPassword}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
-                >
-                  {updatingPassword && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>
-                    {updatingPassword ? 'Updating...' : 'Verify OTP & Update Password'}
+          <div className="lg:col-span-8">
+            <div className="crest-surface rounded-xl p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3.5 rounded-xl bg-surface-subtle/70 border border-line">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    Access Enforcement
                   </span>
+                  <p className="mt-1 text-xs font-semibold text-emerald-300">
+                    Server-Verified HTTP-Only JWT
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-surface-subtle/70 border border-line">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    Verified Email
+                  </span>
+                  <p className="mt-1 text-xs font-semibold text-ink truncate">
+                    {currentUser?.email || 'Not configured'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Row 3: Security & 6-Digit Email OTP Password Change */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6">
+          <div className="lg:col-span-4 space-y-1.5">
+            <h2 className="text-sm font-semibold text-ink tracking-tight flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-accent" />
+              Security & OTP Password Change
+            </h2>
+            <p className="text-xs text-muted leading-relaxed">
+              Update your account password. For security, you must first verify your email with a 6-digit one-time code.
+            </p>
+          </div>
+
+          <div className="lg:col-span-8">
+            <div className="crest-surface rounded-xl p-6 space-y-5">
+              {pwFeedback && (
+                <div
+                  className={`flex items-start gap-2.5 px-4 py-3 rounded-xl border text-xs font-medium ${
+                    pwFeedback.type === 'success'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                      : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                  }`}
+                >
+                  {pwFeedback.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  )}
+                  <span>{pwFeedback.text}</span>
+                </div>
+              )}
+
+              {/* Step 1: Send 6-Digit Email OTP */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-surface-subtle/80 border border-line">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-accent-soft border border-[#A8245B]/40 flex items-center justify-center shrink-0">
+                    <Mail className="w-4 h-4 text-[#F5B7D0]" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-ink">
+                      Step 1: Verify Email Ownership
+                    </p>
+                    <p className="text-[11px] text-muted mt-0.5">
+                      Send a 6-digit OTP to <span className="text-ink font-medium">{currentUser?.email}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSendOtp}
+                  disabled={sendingOtp || resendCooldown > 0}
+                  className="px-4 py-2 rounded-xl bg-surface hover:bg-surface-hover border border-line text-xs font-semibold text-ink transition-colors cursor-pointer disabled:opacity-50 shrink-0 flex items-center justify-center gap-1.5"
+                >
+                  {sendingOtp ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Sending...
+                    </>
+                  ) : resendCooldown > 0 ? (
+                    `Resend in ${resendCooldown}s`
+                  ) : otpSent ? (
+                    'Resend Code'
+                  ) : (
+                    'Send 6-Digit Code'
+                  )}
                 </button>
               </div>
-            </form>
-          )}
-        </div>
+
+              {/* Step 2: Enter OTP & New Password */}
+              <form onSubmit={handleChangePassword} className="space-y-4">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                    6-Digit Verification Code
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    className="w-full px-4 py-2.5 rounded-xl bg-surface-subtle border border-line text-sm text-ink placeholder:text-muted/50 font-mono tracking-[0.25em] tabular-nums focus:outline-none focus:border-brand transition-colors"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                      New Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Create strong password"
+                        className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-surface-subtle border border-line text-sm text-ink placeholder:text-muted/50 focus:outline-none focus:border-brand transition-colors"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
+                        aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                      Confirm New Password
+                    </label>
+                    <input
+                      type={showNewPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Repeat new password"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-sm text-ink placeholder:text-muted/50 focus:outline-none focus:border-brand transition-colors"
+                    />
+                  </div>
+                </div>
+
+                {/* Password Rules Checklist */}
+                {newPassword.length > 0 && (
+                  <div className="p-3.5 rounded-xl bg-surface-subtle/60 border border-line space-y-2">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold uppercase tracking-wider text-muted">
+                        Password Strength
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          passwordState.allSatisfied ? 'text-emerald-300' : 'text-accent'
+                        }`}
+                      >
+                        {passwordState.strengthLabel}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {passwordState.rules.map((r) => (
+                        <div
+                          key={r.id}
+                          className={`flex items-center gap-1.5 text-[11px] ${
+                            r.satisfied ? 'text-emerald-300' : 'text-muted'
+                          }`}
+                        >
+                          <CheckCircle2
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              r.satisfied ? 'text-emerald-400' : 'text-muted/40'
+                            }`}
+                          />
+                          <span>{r.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={updatingPassword}
+                    className="crest-btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {updatingPassword ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Updating Password...
+                      </>
+                    ) : (
+                      <>
+                        <KeyRound className="w-3.5 h-3.5" />
+                        Verify & Update Password
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

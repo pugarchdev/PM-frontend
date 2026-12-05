@@ -28,7 +28,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       label: 'Dashboard',
       icon: Bell,
       badge: alertsCount > 0 ? alertsCount : null,
-      badgeColor: 'bg-accent text-white',
+      badgeColor: 'bg-brand text-white',
     },
     {
       id: 'projects' as NavTab,
@@ -40,7 +40,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       label: 'Issues',
       icon: AlertCircle,
       badge: criticalIssuesCount > 0 ? criticalIssuesCount : null,
-      badgeColor: 'bg-[#991B1B] text-white',
+      badgeColor: 'bg-[#C8223A] text-white',
     },
     {
       id: 'workload' as NavTab,
@@ -67,7 +67,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       id="bottom-nav-bar"
-      className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:py-2 transition-all shadow-sm"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:py-2 transition-all shadow-lg"
     >
       <div className="max-w-lg mx-auto flex items-center justify-around">
         {tabs.map((tab) => {

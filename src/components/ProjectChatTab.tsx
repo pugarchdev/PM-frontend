@@ -445,25 +445,24 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
 
   return (
     <div
-      className="bg-white rounded-2xl border border-line shadow-xs overflow-hidden flex flex-col"
-      style={{ height: 'min(calc(100dvh - 220px), 720px)', minHeight: '440px' }}
+      className="crest-surface rounded-xl overflow-hidden flex flex-col h-[65vh] min-h-[440px]"
     >
       {/* Top Channel Navigation Bar: Group Discussion vs Direct Messages */}
-      <div className="px-3 sm:px-4 py-2.5 bg-canvas border-b border-line flex items-center justify-between gap-2 shrink-0">
+      <div className="px-3 sm:px-4 py-2.5 bg-surface-subtle border-b border-line flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
           {/* Group Chat Tab */}
           <button
             onClick={() => setActiveTab('group')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === 'group'
-                ? 'bg-white text-accent shadow-2xs border border-accent/30 ring-1 ring-accent/10'
-                : 'text-muted hover:text-ink hover:bg-white/60'
+                ? 'bg-accent-soft text-ink border border-[#A8245B]/50'
+                : 'text-muted hover:text-ink hover:bg-surface-hover border border-transparent'
             }`}
           >
-            <Hash className="w-3.5 h-3.5" />
+            <Hash className="w-3.5 h-3.5 text-accent" />
             <span>Group Chat</span>
             {groupUnread > 0 && (
-              <span className="px-1.5 py-0.2 text-[10px] font-bold bg-accent text-white rounded-full">
+              <span className="px-1.5 py-0.2 text-[10px] font-bold bg-brand text-white rounded-full">
                 {groupUnread}
               </span>
             )}
@@ -474,14 +473,14 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
             onClick={() => setActiveTab('direct')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === 'direct'
-                ? 'bg-white text-accent shadow-2xs border border-accent/30 ring-1 ring-accent/10'
-                : 'text-muted hover:text-ink hover:bg-white/60'
+                ? 'bg-accent-soft text-ink border border-[#A8245B]/50'
+                : 'text-muted hover:text-ink hover:bg-surface-hover border border-transparent'
             }`}
           >
-            <UserIcon className="w-3.5 h-3.5" />
+            <UserIcon className="w-3.5 h-3.5 text-accent" />
             <span>Direct Messages</span>
             {directTotalUnread > 0 && (
-              <span className="px-1.5 py-0.2 text-[10px] font-bold bg-accent text-white rounded-full">
+              <span className="px-1.5 py-0.2 text-[10px] font-bold bg-brand text-white rounded-full">
                 {directTotalUnread}
               </span>
             )}
@@ -494,7 +493,7 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
             setMemberSearchQuery('');
             setShowNewDirectModal(true);
           }}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-surface-subtle hover:bg-[#EFE9DC] text-ink-secondary text-[11px] sm:text-xs font-semibold transition-all border border-line-strong cursor-pointer shrink-0"
+          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-surface hover:bg-surface-hover text-ink text-[11px] sm:text-xs font-semibold transition-all border border-line cursor-pointer shrink-0"
           title="Start private direct message with a project member"
         >
           <UserPlus className="w-3.5 h-3.5 text-accent" />
@@ -548,8 +547,8 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
                       onClick={() => setSelectedDirectConvId(conv.id)}
                       className={`w-full text-left p-2 sm:p-2.5 rounded-xl border transition-all flex items-center gap-2.5 cursor-pointer ${
                         isSelected
-                          ? 'bg-white border-accent/40 shadow-2xs ring-1 ring-accent/20'
-                          : 'border-transparent hover:bg-white hover:border-line'
+                          ? 'bg-surface border-accent/40 shadow-2xs ring-1 ring-accent/20'
+                          : 'border-transparent hover:bg-surface hover:border-line'
                       }`}
                     >
                       <img
@@ -588,12 +587,12 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
 
         {/* Conversation Canvas */}
         <div
-          className={`flex-1 flex flex-col min-h-0 bg-white ${
+          className={`flex-1 flex flex-col min-h-0 bg-surface ${
             activeTab === 'direct' && !selectedDirectConvId ? 'hidden md:flex' : 'flex'
           }`}
         >
           {/* Active Conversation Header */}
-          <div className="px-3.5 sm:px-4 py-2.5 bg-white border-b border-line flex items-center justify-between gap-2 shrink-0">
+          <div className="px-3.5 sm:px-4 py-2.5 bg-surface-subtle/60 border-b border-line flex items-center justify-between gap-2 shrink-0">
             <div className="min-w-0 flex items-center gap-2">
               {/* Back button on mobile when viewing a direct chat */}
               {activeTab === 'direct' && (
@@ -762,10 +761,10 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
                       <div
                         className={`p-3 sm:p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed break-words shadow-2xs ${
                           isMe
-                            ? 'bg-accent text-white rounded-tr-xs'
+                            ? 'bg-accent-soft text-ink border border-[#A8245B]/45 rounded-tr-xs'
                             : isMentioned
-                            ? 'bg-[#FEF6F3] text-ink border border-accent-border rounded-tl-xs'
-                            : 'bg-white text-ink border border-line rounded-tl-xs'
+                            ? 'bg-amber-500/10 text-ink border border-amber-500/35 rounded-tl-xs'
+                            : 'bg-surface-subtle text-ink border border-line rounded-tl-xs'
                         }`}
                       >
                         {msg.body}
@@ -788,7 +787,7 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
 
           {/* Mention Auto-Suggest Dropdown */}
           {showMentionSuggestions && filteredMentionMembers.length > 0 && (
-            <div className="bg-white border-t border-line max-h-40 overflow-y-auto p-2 shadow-md shrink-0">
+            <div className="bg-surface border-t border-line max-h-40 overflow-y-auto p-2 shadow-md shrink-0">
               <div className="text-[10px] font-bold text-muted uppercase px-2 py-1">
                 Mention Member
               </div>
@@ -818,7 +817,7 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
           {activeConversation ? (
             <form
               onSubmit={handleSendMessage}
-              className="p-2.5 sm:p-3 bg-white border-t border-line flex gap-2 items-end shrink-0"
+              className="p-2.5 sm:p-3 bg-surface-subtle/80 border-t border-line flex gap-2 items-end shrink-0"
             >
               <textarea
                 ref={textareaRef}
@@ -837,14 +836,14 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
                     : `Message ${activeConversation.otherUser?.name || 'privately'}...`
                 }
                 rows={2}
-                className="flex-1 bg-canvas border border-line-strong rounded-xl px-3 py-2 text-xs sm:text-sm text-ink focus:outline-hidden focus:ring-1 focus:ring-accent resize-none min-h-[44px]"
+                className="flex-1 bg-canvas border border-line rounded-xl px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-muted/60 focus:outline-hidden focus:border-brand resize-none min-h-[44px]"
               />
 
               <button
                 type="submit"
                 id="chat-send-button"
                 disabled={!inputText.trim() || sending}
-                className="p-3 rounded-xl bg-brand text-white hover:bg-brand-hover active:scale-95 disabled:opacity-40 transition-all shadow-xs shrink-0 cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+                className="crest-btn-primary p-3 rounded-xl disabled:opacity-40 transition-all shrink-0 cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
                 title="Send message"
               >
                 <Send className="w-4 h-4" />
@@ -861,7 +860,7 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
       {/* MODAL: Start New Direct Message (Member Picker) */}
       {showNewDirectModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-line shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-surface rounded-2xl border border-line shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="px-5 py-4 bg-canvas border-b border-line flex items-center justify-between">
               <div>
@@ -874,14 +873,14 @@ export const ProjectChatTab: React.FC<ProjectChatTabProps> = ({
               </div>
               <button
                 onClick={() => setShowNewDirectModal(false)}
-                className="p-1 rounded-lg text-muted hover:text-ink hover:bg-white transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-muted hover:text-ink hover:bg-surface transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Member Search Input */}
-            <div className="p-3 border-b border-line bg-white">
+            <div className="p-3 border-b border-line bg-surface">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <input

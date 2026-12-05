@@ -145,7 +145,7 @@ export const GlobalReminderPopup: React.FC = () => {
           )}
         </div>
 
-        <div className="p-4 space-y-2.5 bg-white">
+        <div className="p-4 space-y-2.5 bg-surface">
           <h4 className="font-display font-bold text-base text-ink leading-snug">
             {currentReminder.title}
           </h4>

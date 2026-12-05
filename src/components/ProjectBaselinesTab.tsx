@@ -120,7 +120,7 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
       {loading ? (
         <div className="py-20 text-center text-xs text-muted">Loading baseline analytics...</div>
       ) : !comparison?.hasBaseline ? (
-        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-line text-center space-y-4">
+        <div className="p-6 sm:p-8 rounded-2xl bg-surface border border-line text-center space-y-4">
           <Layers className="w-12 h-12 text-line-strong mx-auto" />
           <h4 className="font-display font-bold text-base text-ink">No Baseline Established Yet</h4>
           <p className="text-xs text-muted max-w-md mx-auto leading-relaxed">
@@ -165,7 +165,7 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
                 <select
                   value={selectedVersion || comparison.baseline?.version}
                   onChange={(e) => setSelectedVersion(Number(e.target.value))}
-                  className="bg-white border border-line-strong rounded-xl px-3 py-2 text-xs text-ink font-semibold min-h-[44px]"
+                  className="bg-surface border border-line-strong rounded-xl px-3 py-2 text-xs text-ink font-semibold min-h-[44px]"
                 >
                   {baselines.map((bl) => (
                     <option key={bl.id} value={bl.version}>
@@ -179,7 +179,7 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
 
           {/* Variance Summary Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs">
               <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase">Milestones Slipped</div>
               <div className="text-lg sm:text-xl font-display font-bold text-accent mt-1">
                 {comparison.milestones.filter((m) => m.isSlipped).length} / {comparison.milestones.length}
@@ -189,7 +189,7 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
               </div>
             </div>
 
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs">
               <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase">Unbaselined Tasks</div>
               <div
                 className={`text-lg sm:text-xl font-display font-bold mt-1 ${
@@ -203,7 +203,7 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
               </div>
             </div>
 
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs">
               <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase">Planned Hours Variance</div>
               <div
                 className={`text-lg sm:text-xl font-display font-bold mt-1 ${
@@ -220,7 +220,7 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
           </div>
 
           {/* Milestone Slippage Comparison */}
-          <div className="bg-white rounded-2xl border border-line shadow-2xs overflow-hidden">
+          <div className="bg-surface rounded-2xl border border-line shadow-2xs overflow-hidden">
             <div className="px-4 sm:px-5 py-3 sm:py-3.5 bg-canvas border-b border-line">
               <h4 className="font-display font-bold text-xs sm:text-sm text-ink">Milestone Slippage Analysis</h4>
               <p className="text-[10px] sm:text-[11px] text-muted">
@@ -262,7 +262,7 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
 
           {/* Unbaselined Tasks (Scope Creep Guard) */}
           {comparison.unbaselinedTasksCount > 0 && (
-            <div className="bg-white rounded-2xl border border-line shadow-2xs overflow-hidden">
+            <div className="bg-surface rounded-2xl border border-line shadow-2xs overflow-hidden">
               <div className="px-4 sm:px-5 py-3 sm:py-3.5 bg-[#FFF8E6] border-b border-[#FEE29A]">
                 <h4 className="font-display font-bold text-xs sm:text-sm text-[#92400E]">
                   Unbaselined Tasks ({comparison.unbaselinedTasksCount})
@@ -295,7 +295,7 @@ export const ProjectBaselinesTab: React.FC<ProjectBaselinesTabProps> = ({ projec
       {/* Establish Baseline Modal / Bottom Sheet */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>

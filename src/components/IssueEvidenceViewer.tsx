@@ -84,7 +84,7 @@ export const IssueEvidenceViewer: React.FC<IssueEvidenceViewerProps> = ({
             <a
               href={downloadUrl}
               download={attachment.fileName}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover flex items-center gap-1.5 min-h-[36px] transition-colors shadow-2xs"
+              className="crest-btn-primary px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 min-h-[36px] transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Download</span>
@@ -100,7 +100,7 @@ export const IssueEvidenceViewer: React.FC<IssueEvidenceViewerProps> = ({
                     await onDeleteAttachment(issueId, attachment.id);
                   }
                 }}
-                className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 flex items-center gap-1.5 min-h-[36px] transition-colors cursor-pointer"
+                className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 flex items-center gap-1.5 min-h-[36px] transition-colors cursor-pointer"
                 title="Delete this attachment from Cloudinary"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -119,7 +119,7 @@ export const IssueEvidenceViewer: React.FC<IssueEvidenceViewerProps> = ({
 
         {/* Content Viewer */}
         <div
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-auto overscroll-contain touch-pan-y bg-surface-subtle"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-auto overscroll-contain touch-pan-y bg-[#0E0B11]"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {isImage ? (

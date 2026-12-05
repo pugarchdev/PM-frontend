@@ -89,6 +89,7 @@ export interface Task {
   state: TaskState;
   dependsOn: string | null;
   isBaselined: boolean;
+  isPrivate?: boolean;
   hasRiskFlag: boolean;
   riskFlagReason: string | null;
   assignee?: {

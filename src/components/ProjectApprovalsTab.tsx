@@ -234,7 +234,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
       {loading ? (
         <div className="py-20 text-center text-xs text-muted">Loading approval requests...</div>
       ) : approvals.length === 0 ? (
-        <div className="py-16 text-center space-y-2 bg-white rounded-2xl border border-line p-6">
+        <div className="py-16 text-center space-y-2 bg-surface rounded-2xl border border-line p-6">
           <FileCheck className="w-10 h-10 text-line-strong mx-auto" />
           <p className="font-display text-sm font-bold text-ink">No approval requests logged</p>
           <p className="text-xs text-muted max-w-sm mx-auto">
@@ -256,7 +256,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
             return (
               <div
                 key={req.id}
-                className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs space-y-3"
+                className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -363,7 +363,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
       {/* New Request Modal / Bottom Sheet */}
       {showNewModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="w-full max-w-lg bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>
@@ -492,7 +492,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
       {/* Decision Modal / Bottom Sheet */}
       {decidingRequest && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>
@@ -556,7 +556,7 @@ export const ProjectApprovalsTab: React.FC<ProjectApprovalsTabProps> = ({ projec
       {/* Revision Modal / Bottom Sheet */}
       {revisingRequest && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="w-full max-w-lg bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>

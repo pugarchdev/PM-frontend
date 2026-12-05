@@ -186,7 +186,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
       <div
         id="user-management-modal"
-        className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-line flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-3xl bg-surface rounded-3xl shadow-2xl border border-line flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-150"
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between p-4 sm:p-6 border-b border-line bg-canvas">
@@ -256,7 +256,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                     placeholder="Search by name, email, phone, or department..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-line-strong bg-white text-ink placeholder-muted focus:outline-hidden focus:border-accent"
+                    className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-line-strong bg-surface text-ink placeholder-muted focus:outline-hidden focus:border-accent"
                   />
                 </div>
 
@@ -265,7 +265,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                     onClick={() => setStatusFilter('all')}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
                       statusFilter === 'all'
-                        ? 'bg-white text-ink shadow-2xs'
+                        ? 'bg-surface text-ink shadow-2xs'
                         : 'text-muted hover:text-ink'
                     }`}
                   >
@@ -275,7 +275,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                     onClick={() => setStatusFilter('pending')}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
                       statusFilter === 'pending'
-                        ? 'bg-white text-[#B45309] shadow-2xs font-bold'
+                        ? 'bg-surface text-[#B45309] shadow-2xs font-bold'
                         : 'text-muted hover:text-ink'
                     }`}
                   >
@@ -285,7 +285,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                     onClick={() => setStatusFilter('completed')}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
                       statusFilter === 'completed'
-                        ? 'bg-white text-[#2D5A34] shadow-2xs font-bold'
+                        ? 'bg-surface text-[#2D5A34] shadow-2xs font-bold'
                         : 'text-muted hover:text-ink'
                     }`}
                   >
@@ -307,7 +307,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   No matching users found.
                 </div>
               ) : (
-                <div className="divide-y divide-line border border-line rounded-2xl overflow-hidden bg-white">
+                <div className="divide-y divide-line border border-line rounded-2xl overflow-hidden bg-surface">
                   {filteredUsers.map((u) => (
                     <div
                       key={u.id}
@@ -423,7 +423,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   placeholder="e.g. Jordan Reed"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
@@ -437,7 +437,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   placeholder="e.g. jordan.reed@fernandfoley.internal"
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
@@ -475,7 +475,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                     const digits = text.replace(/\D/g, '').slice(0, 10);
                     setFormPhone(digits);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
@@ -487,7 +487,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   <select
                     value={formDept}
                     onChange={(e) => setFormDept(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                    className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                   >
                     <option value="Executive Leadership">Executive Leadership</option>
                     <option value="Operations">Operations</option>
@@ -504,7 +504,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                   <select
                     value={formRoleId}
                     onChange={(e) => setFormRoleId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                    className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                   >
                     {roles.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -522,7 +522,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                 <select
                   value={formManagerId}
                   onChange={(e) => setFormManagerId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                  className="w-full px-3 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                 >
                   <option value="">None (Top-Level / Self-Managed)</option>
                   {eligibleManagers.map((u) => (

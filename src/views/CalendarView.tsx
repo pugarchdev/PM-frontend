@@ -79,6 +79,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
   const { currentUser, canManageOrgCalendar } = useAuth();
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedAgendaDate, setSelectedAgendaDate] = useState<Date>(() => new Date());
   const [showReminderModal, setShowReminderModal] = useState(false);
   const [showOrgEventModal, setShowOrgEventModal] = useState(false);
   const [orgEventForm, setOrgEventForm] = useState<OrgEventFormData>(() => ({
@@ -423,24 +424,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       );
       if (nonWorking) return 'bg-amber-100/70';
       const companyEvent = orgEvents.find((e) => e.extendedProps.eventType === 'COMPANY_EVENT');
-      if (companyEvent) return 'bg-blue-100/70';
-      return 'bg-red-100/70';
+      if (companyEvent) return 'bg-sky-500/10';
+      return 'bg-rose-500/10';
     }
-    return isToday ? 'bg-accent-soft' : 'bg-white';
+    return isToday ? 'bg-accent-soft ring-1 ring-inset ring-brand' : 'bg-surface';
   };
 
   const getEventTypeColor = (type: string, eventType?: string) => {
     if (type === 'holiday' || type === 'org_event') {
-      if (eventType === 'COMPANY_EVENT') return 'bg-blue-100 text-blue-800 border-blue-200';
+      if (eventType === 'COMPANY_EVENT') return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
       if (eventType === 'NON_WORKING' || eventType === 'NON_WORKING_DAY') {
-        return 'bg-amber-100 text-amber-800 border-amber-200';
+        return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
       }
-      return 'bg-red-100 text-red-800 border-red-200';
+      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
     }
     switch (type) {
-      case 'task': return 'bg-sky-100 text-sky-800 border-sky-200';
-      case 'reminder': return 'bg-purple-100 text-purple-800 border-purple-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'task': return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      case 'reminder': return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+      default: return 'bg-surface-subtle text-ink border-line';
     }
   };
 
@@ -522,11 +523,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           const dayEvents = events.filter(event => eventMatchesDayKey(event, currentDay));
           
           const isToday = currentDay.toDateString() === new Date().toDateString();
+          const isSelectedDay = currentDay.toDateString() === selectedAgendaDate.toDateString();
           
           days.push(
             <div 
               key={day} 
-              className={`h-20 sm:h-32 p-1 sm:p-1.5 border border-line transition-colors ${getDayCellBgClass(dayEvents, isToday)}`}
+              onClick={() => setSelectedAgendaDate(currentDay)}
+              className={`h-20 sm:h-28 p-1 sm:p-1.5 border border-line transition-colors cursor-pointer hover:bg-surface-hover/50 ${getDayCellBgClass(dayEvents, isToday)} ${
+                isSelectedDay && !isToday ? 'ring-1 ring-inset ring-[#D49446]/80' : ''
+              }`}
             >
               <div className="flex justify-between items-center mb-0.5 sm:mb-1">
                 <span className={`text-[9px] sm:text-xs font-semibold ${isToday ? 'text-accent' : 'text-muted'}`}>
@@ -641,7 +646,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                           e.stopPropagation();
                           handleCompleteReminder(event.extendedProps.reminderId);
                         }}
-                        className="text-[10px] px-2 py-1 rounded-lg bg-white border border-green-200 text-green-700 hover:bg-green-50 font-medium active:scale-95"
+                        className="text-[10px] px-2 py-1 rounded-lg bg-surface border border-green-200 text-green-700 hover:bg-green-50 font-medium active:scale-95"
                       >
                         <Check className="w-3 h-3 inline mr-0.5" />
                         Done
@@ -651,7 +656,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                           e.stopPropagation();
                           handleDeleteReminder(event.extendedProps.reminderId);
                         }}
-                        className="text-[10px] px-2 py-1 rounded-lg bg-white border border-red-200 text-red-700 hover:bg-red-50 font-medium active:scale-95"
+                        className="text-[10px] px-2 py-1 rounded-lg bg-surface border border-red-200 text-red-700 hover:bg-red-50 font-medium active:scale-95"
                       >
                         <Trash2 className="w-3 h-3 inline mr-0.5" />
                         Delete
@@ -687,7 +692,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
     const hours = Array.from({ length: 24 }, (_, i) => i);
 
     return (
-      <div className="border border-line rounded-2xl overflow-hidden bg-white">
+      <div className="border border-line rounded-2xl overflow-hidden bg-surface">
         <div className={`p-4 border-b border-line ${isToday ? 'bg-accent-soft' : 'bg-surface-subtle'}`}>
           <div className="text-xs font-semibold text-muted">
             {currentDay.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase()}
@@ -777,7 +782,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                                 e.stopPropagation();
                                 handleCompleteReminder(event.extendedProps.reminderId);
                               }}
-                              className="text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-white border border-green-200 text-green-700 hover:bg-green-50 font-medium active:scale-95"
+                              className="text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-surface border border-green-200 text-green-700 hover:bg-green-50 font-medium active:scale-95"
                             >
                               <Check className="w-3 h-3 inline mr-1" />
                               Done
@@ -787,7 +792,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                                 e.stopPropagation();
                                 handleDeleteReminder(event.extendedProps.reminderId);
                               }}
-                              className="text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-white border border-red-200 text-red-700 hover:bg-red-50 font-medium active:scale-95"
+                              className="text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-surface border border-red-200 text-red-700 hover:bg-red-50 font-medium active:scale-95"
                             >
                               <Trash2 className="w-3 h-3 inline mr-1" />
                               Delete
@@ -812,7 +817,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="p-4 rounded-2xl bg-white/70 border border-line animate-pulse space-y-2.5"
+            className="p-4 rounded-2xl bg-surface/70 border border-line animate-pulse space-y-2.5"
           >
             <div className="h-4 w-1/3 bg-surface-hover rounded-md" />
             <div className="h-3 w-3/4 bg-surface-hover rounded-md" />
@@ -855,16 +860,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           {canManageOrgCalendar && (
             <button
               onClick={openCreateOrgEventModal}
-              className="shrink-0 px-3 py-2 sm:px-4 lg:py-2 rounded-xl border border-accent bg-white hover:bg-surface-subtle active:scale-95 text-accent text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
+              className="shrink-0 px-3 py-2 sm:px-4 rounded-xl border border-line bg-surface hover:bg-surface-hover text-ink text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 text-accent" />
               <span className="hidden sm:inline">Add Holiday / Event</span>
               <span className="sm:hidden">Holiday</span>
             </button>
           )}
           <button
             onClick={() => setShowReminderModal(true)}
-            className="shrink-0 px-3.5 py-2 sm:px-4 lg:py-2 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer min-h-[36px] sm:min-h-[44px]"
+            className="crest-btn-primary shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs lg:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add Reminder</span>
@@ -872,112 +877,237 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
         </div>
       </div>
 
-      {/* Calendar Controls */}
-      <div className="bg-white border border-line rounded-2xl p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => navigateDate('prev')}
-                className="px-3 py-2.5 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-xs font-semibold text-ink cursor-pointer min-h-[44px] flex items-center justify-center"
-              >
-                ← Prev
-              </button>
-              
-              <button
-                onClick={() => navigateDate('today')}
-                className="px-3 py-2.5 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-xs font-semibold text-ink cursor-pointer min-h-[44px] flex items-center justify-center"
-              >
-                Today
-              </button>
-              
-              <button
-                onClick={() => navigateDate('next')}
-                className="px-3 py-2.5 rounded-xl border border-line hover:bg-surface-subtle active:scale-95 text-xs font-semibold text-ink cursor-pointer min-h-[44px] flex items-center justify-center"
-              >
-                Next →
-              </button>
-            </div>
-            
-            <div className="text-sm sm:text-base font-bold font-display text-ink sm:ml-3 truncate">
-              {getDateRangeText()}
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-1 bg-surface-subtle p-1 rounded-xl border border-line">
-            {(['month', 'week', 'day'] as const).map((v) => (
-              <button
-                key={v}
-                onClick={() => setView(v)}
-                className={`flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-semibold capitalize cursor-pointer transition-all active:scale-95 text-center min-h-[44px] flex items-center justify-center ${
-                  view === v
-                    ? 'bg-accent text-white shadow-2xs'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        </div>
+      {/* 70/30 Calendar + Agenda Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Calendar Grid & Controls (8 cols) */}
+        <div className="lg:col-span-8 space-y-4 min-w-0">
+          <div className="crest-surface rounded-xl p-3.5 sm:p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center justify-between sm:justify-start gap-2">
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => navigateDate('prev')}
+                    className="px-3 py-1.5 rounded-lg border border-line bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink cursor-pointer"
+                  >
+                    ← Prev
+                  </button>
+                  <button
+                    onClick={() => navigateDate('today')}
+                    className="px-3 py-1.5 rounded-lg border border-line bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink cursor-pointer"
+                  >
+                    Today
+                  </button>
+                  <button
+                    onClick={() => navigateDate('next')}
+                    className="px-3 py-1.5 rounded-lg border border-line bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink cursor-pointer"
+                  >
+                    Next →
+                  </button>
+                </div>
 
-        {/* Error state */}
-        {error && (
-          <div className="p-3.5 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B] text-xs flex items-center justify-between">
-            <span>{error}</span>
-            <button
-              onClick={() => fetchEvents()}
-              className="px-3 py-1 rounded-lg bg-white border border-[#F87171] text-xs font-semibold"
-            >
-              Retry
-            </button>
-          </div>
-        )}
+                <div className="text-sm sm:text-base font-bold text-ink sm:ml-2 truncate">
+                  {getDateRangeText()}
+                </div>
+              </div>
 
-        {/* Legend */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5">
-          {[
-            { label: 'My Tasks', dotClass: 'bg-sky-200' },
-            { label: 'My Reminders', dotClass: 'bg-purple-200' },
-            { label: 'Holidays', dotClass: 'bg-red-200' },
-            { label: 'Company Events', dotClass: 'bg-blue-200' },
-            { label: 'Non-Working Days', dotClass: 'bg-amber-200' },
-          ].map((item) => (
-            <div key={item.label} className="flex items-center gap-1.5 shrink-0 bg-surface-subtle px-2 py-1 rounded-lg border border-line">
-              <div className={`w-2.5 h-2.5 rounded-full ${item.dotClass}`} />
-              <span className="text-[11px] font-medium text-muted">{item.label}</span>
+              <div className="inline-flex items-center gap-1 bg-surface-subtle p-1 rounded-xl border border-line">
+                {(['month', 'week', 'day'] as const).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setView(v)}
+                    className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer transition-colors ${
+                      view === v
+                        ? 'bg-accent-soft text-ink border border-[#A8245B]/50'
+                        : 'text-muted hover:text-ink border border-transparent'
+                    }`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* Calendar View */}
-      <div className="bg-white border border-line rounded-2xl overflow-hidden shadow-2xs">
-        {view === 'month' && (
-          <>
-            {/* Weekday headers */}
-            <div className="grid grid-cols-7 gap-0 border-b border-line">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                <div key={day} className="py-2 text-center text-[10px] sm:text-xs font-bold text-muted bg-surface-subtle">
-                  {day}
+            {error && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
+                <span>{error}</span>
+                <button
+                  onClick={() => fetchEvents()}
+                  className="px-3 py-1 rounded-lg bg-surface border border-line text-ink text-xs font-semibold cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+              {[
+                { label: 'My Tasks', dotClass: 'bg-sky-400' },
+                { label: 'My Reminders', dotClass: 'bg-purple-400' },
+                { label: 'Holidays', dotClass: 'bg-rose-400' },
+                { label: 'Company Events', dotClass: 'bg-sky-300' },
+                { label: 'Non-Working Days', dotClass: 'bg-amber-400' },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center gap-1.5 shrink-0 bg-surface-subtle px-2.5 py-1 rounded-lg border border-line">
+                  <div className={`w-2 h-2 rounded-full ${item.dotClass}`} />
+                  <span className="text-[11px] font-medium text-muted">{item.label}</span>
                 </div>
               ))}
             </div>
-            
-            {/* Month grid */}
-            <div className="divide-y divide-line">
-              {renderMonthView()}
+          </div>
+
+          <div className="crest-surface rounded-xl overflow-hidden">
+            {view === 'month' && (
+              <>
+                <div className="grid grid-cols-7 gap-0 border-b border-line">
+                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+                    <div key={day} className="py-2 text-center text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted bg-surface-subtle">
+                      {day}
+                    </div>
+                  ))}
+                </div>
+                <div className="divide-y divide-line">
+                  {renderMonthView()}
+                </div>
+              </>
+            )}
+            {view === 'week' && renderWeekView()}
+            {view === 'day' && renderDayView()}
+          </div>
+        </div>
+
+        {/* Right: Sticky Selected Day Agenda & Reminders (4 cols) */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-4 space-y-4">
+          <div className="crest-surface rounded-xl overflow-hidden">
+            <div className="px-4 py-3.5 bg-surface-subtle/80 border-b border-line flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-accent">
+                  Selected Day Agenda
+                </div>
+                <h3 className="text-sm font-bold text-ink truncate">
+                  {selectedAgendaDate.toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setReminderForm((prev) => ({
+                    ...prev,
+                    reminderDate: toLocalDateKey(selectedAgendaDate),
+                  }));
+                  setShowReminderModal(true);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-accent-soft hover:bg-accent-soft/80 border border-[#A8245B]/40 text-[#F5B7D0] text-[11px] font-semibold flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <Plus className="w-3 h-3" />
+                Reminder
+              </button>
             </div>
-          </>
-        )}
-        
-        {view === 'week' && renderWeekView()}
-        {view === 'day' && renderDayView()}
+
+            <div className="p-4 space-y-2.5 max-h-[420px] overflow-y-auto">
+              {(() => {
+                const agendaEvents = events.filter((event) =>
+                  eventMatchesDayKey(event, selectedAgendaDate)
+                );
+                if (agendaEvents.length === 0) {
+                  return (
+                    <div className="py-8 text-center space-y-1.5">
+                      <Calendar className="w-7 h-7 text-muted mx-auto" />
+                      <p className="text-xs font-medium text-ink">No events scheduled</p>
+                      <p className="text-[11px] text-muted">
+                        Click a day on the calendar or add a reminder.
+                      </p>
+                    </div>
+                  );
+                }
+                return agendaEvents.map((event) => {
+                  const isReminder = event.extendedProps.type === 'reminder';
+                  return (
+                    <div
+                      key={event.id}
+                      onClick={() => handleEventClick(event)}
+                      className={`p-3 rounded-xl border transition-colors cursor-pointer space-y-1 ${getEventTypeColor(
+                        event.extendedProps.type,
+                        event.extendedProps.eventType
+                      )}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-bold leading-snug">{event.title}</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider opacity-80 shrink-0">
+                          {getEventTypeLabel(event.extendedProps.type, event.extendedProps.eventType)}
+                        </span>
+                      </div>
+                      {event.extendedProps.projectName && (
+                        <div className="text-[11px] opacity-80 truncate">
+                          {event.extendedProps.projectName}
+                        </div>
+                      )}
+                      {isReminder && event.extendedProps.reminderId && (
+                        <div
+                          className="flex items-center gap-1.5 pt-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleCompleteReminder(event.extendedProps.reminderId!)}
+                            className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 text-[10px] font-semibold cursor-pointer"
+                          >
+                            Done
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteReminder(event.extendedProps.reminderId!)}
+                            className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 text-[10px] font-semibold cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          </div>
+
+          <div className="crest-surface rounded-xl p-4 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted">Month Summary</h3>
+            <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
+              <div className="p-2.5 rounded-lg bg-surface-subtle border border-line">
+                <div className="text-base font-bold text-sky-300">
+                  {events.filter((e) => e.extendedProps.type === 'task').length}
+                </div>
+                <div className="text-[10px] text-muted">Tasks</div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-surface-subtle border border-line">
+                <div className="text-base font-bold text-purple-300">
+                  {events.filter((e) => e.extendedProps.type === 'reminder').length}
+                </div>
+                <div className="text-[10px] text-muted">Reminders</div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-surface-subtle border border-line">
+                <div className="text-base font-bold text-rose-300">
+                  {
+                    events.filter(
+                      (e) =>
+                        e.extendedProps.type === 'holiday' ||
+                        e.extendedProps.type === ('org_event' as any)
+                    ).length
+                  }
+                </div>
+                <div className="text-[10px] text-muted">Org Events</div>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
 
-      {/* Event Type Summary */}
-      <div className="bg-white border border-line rounded-2xl p-4">
-        <h3 className="font-display text-base sm:text-lg font-bold text-ink mb-3">Event Summary</h3>
+      {/* Event Type Summary (hidden legacy block replaced by right rail) */}
+      <div className="hidden">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {[
             {
@@ -1012,7 +1142,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       {/* Reminder Modal / Bottom Sheet */}
       {showReminderModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             
             <div className="flex items-center justify-between">
@@ -1117,7 +1247,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       {/* CEO & HR Organization Holiday / Event Modal */}
       {showOrgEventModal && canManageOrgCalendar && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div className="flex items-center justify-between">
@@ -1164,7 +1294,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                   onChange={(e) =>
                     setOrgEventForm({ ...orgEventForm, eventType: e.target.value as OrgEventFormData['eventType'] })
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-surface text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent min-h-[44px]"
                 >
                   <option value="HOLIDAY">Holiday</option>
                   <option value="COMPANY_EVENT">Company Event</option>
@@ -1268,7 +1398,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
           onClick={() => setReadOnlyOrgEvent(null)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />

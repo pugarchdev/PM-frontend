@@ -86,7 +86,7 @@ export const ProjectChangeLogTab: React.FC<ProjectChangeLogTabProps> = ({ projec
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all active:scale-95 shrink-0 cursor-pointer min-h-[44px] flex items-center justify-center ${
                 categoryFilter === pill.id
                   ? 'bg-ink text-white border-ink shadow-2xs'
-                  : 'bg-white text-muted border-line-strong hover:bg-surface-subtle'
+                  : 'bg-surface text-muted border-line-strong hover:bg-surface-subtle'
               }`}
             >
               {pill.label}
@@ -102,7 +102,7 @@ export const ProjectChangeLogTab: React.FC<ProjectChangeLogTabProps> = ({ projec
           {error}
         </div>
       ) : filteredEntries.length === 0 ? (
-        <div className="p-8 sm:p-12 rounded-2xl bg-white border border-line text-center space-y-2">
+        <div className="p-8 sm:p-12 rounded-2xl bg-surface border border-line text-center space-y-2">
           <History className="w-10 h-10 text-line-strong mx-auto" />
           <h4 className="font-display font-bold text-sm text-ink">No audit events found</h4>
           <p className="text-xs text-muted">
@@ -122,7 +122,7 @@ export const ProjectChangeLogTab: React.FC<ProjectChangeLogTabProps> = ({ projec
                 {/* Timeline node */}
                 <span className="absolute -left-[27px] sm:-left-[31px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-white bg-accent shadow-xs" />
 
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs space-y-2">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs space-y-2">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <div className="flex items-center gap-1.5 sm:gap-2">
                       <span

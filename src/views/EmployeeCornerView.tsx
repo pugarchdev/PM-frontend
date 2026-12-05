@@ -402,23 +402,54 @@ export const EmployeeCornerView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-5 sm:space-y-6 pb-20 sm:pb-24 max-w-full">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-ink tracking-tight flex items-center gap-2.5">
-            <IdCard className="w-6 h-6 sm:w-7 sm:h-7 text-accent shrink-0" />
-            <span>Employee Corner</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-muted mt-1">
-            View your employment profile, salary slips, and experience letter.
-          </p>
+    <div className="space-y-6 pb-20 sm:pb-24 max-w-full">
+      {/* Top Identity Banner */}
+      <div className="crest-surface bg-crest-ambient rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          {profile?.profilePhotoUrl ? (
+            <img
+              src={profile.profilePhotoUrl}
+              alt={profile.fullName}
+              className="w-14 h-14 rounded-2xl object-cover border border-line shrink-0"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="w-14 h-14 rounded-2xl p-[1.5px] bg-gradient-to-br from-[#A8245B] via-[#D84326] to-[#D49446] shrink-0">
+              <div className="w-full h-full rounded-[14px] bg-surface-subtle flex items-center justify-center text-base font-bold text-ink">
+                {getInitials(profile?.fullName || currentUser?.name || 'Employee')}
+              </div>
+            </div>
+          )}
+
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-bold text-ink tracking-tight truncate">
+                {profile?.fullName || currentUser?.name || 'Employee Corner'}
+              </h1>
+              {profile?.employeeId && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/45 tabular-nums">
+                  {profile.employeeId}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted truncate">
+              {profile?.designation || currentUser?.role || 'Team Member'} &bull;{' '}
+              {profile?.department || currentUser?.department || 'Workspace'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs text-muted">
+            <ShieldCheck className="w-3.5 h-3.5 text-accent" />
+            Self-Service Hub
+          </span>
         </div>
       </div>
 
-      {/* Section Tabs */}
-      <div className="overflow-x-auto -mx-1 px-1 pb-1">
-        <div className="inline-flex sm:flex items-center gap-1.5 p-1 rounded-xl bg-surface border border-line min-w-max sm:min-w-0 w-full sm:w-fit">
+      {/* Mobile Tab Strip (lg:hidden) */}
+      <div className="lg:hidden overflow-x-auto no-scrollbar pb-1">
+        <div className="inline-flex items-center gap-1.5">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -427,13 +458,13 @@ export const EmployeeCornerView: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => handleSelectTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap min-h-[40px] ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-brand text-white shadow-2xs'
-                    : 'text-muted hover:text-ink hover:bg-surface-hover'
+                    ? 'crest-btn-primary'
+                    : 'bg-surface border border-line text-muted hover:text-ink'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -443,7 +474,7 @@ export const EmployeeCornerView: React.FC = () => {
 
       {/* Shared Action Error Alert */}
       {actionError && (
-        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span className="truncate sm:whitespace-normal">{actionError}</span>
@@ -451,7 +482,7 @@ export const EmployeeCornerView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="p-1 rounded-lg hover:bg-red-100 shrink-0 cursor-pointer"
+            className="p-1 rounded-lg hover:bg-rose-500/20 shrink-0 cursor-pointer"
             aria-label="Dismiss error"
           >
             <X className="w-4 h-4" />
@@ -459,206 +490,176 @@ export const EmployeeCornerView: React.FC = () => {
         </div>
       )}
 
+      {/* Two-Column Layout */}
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        {/* Left Vertical Sub-Nav (lg+) */}
+        <aside className="hidden lg:flex lg:w-56 shrink-0 flex-col gap-1 crest-surface rounded-xl p-2.5 sticky top-4 self-start">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            const isAdminTab = tab.id === 'manage-letters';
+            return (
+              <React.Fragment key={tab.id}>
+                {isAdminTab && <div className="my-1.5 border-t border-line" />}
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab(tab.id)}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-accent-soft text-ink border-l-2 border-brand'
+                      : 'text-muted hover:text-ink hover:bg-surface-subtle border-l-2 border-transparent'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-accent' : 'text-muted'}`} />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </aside>
+
+        {/* Right Content Area */}
+        <div className="flex-1 min-w-0 w-full">
+
       {/* TAB 1: EMPLOYEE PROFILE */}
       {activeTab === 'profile' && (
         <div className="space-y-4">
           {profileLoading ? (
             <div className="space-y-4 animate-pulse">
-              <div className="h-32 rounded-xl bg-surface border border-line" />
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="h-64 rounded-xl bg-surface border border-line" />
-                <div className="h-64 rounded-xl bg-surface border border-line" />
+                <div className="h-56 rounded-xl crest-surface" />
+                <div className="h-56 rounded-xl crest-surface" />
               </div>
             </div>
           ) : profileError ? (
-            <div className="p-6 rounded-xl bg-surface border border-line text-center space-y-3">
-              <AlertCircle className="w-8 h-8 text-red-600 mx-auto" />
+            <div className="crest-surface p-6 rounded-xl text-center space-y-3">
+              <AlertCircle className="w-8 h-8 text-rose-400 mx-auto" />
               <p className="text-sm font-medium text-ink">{profileError}</p>
               <button
                 type="button"
                 onClick={loadProfile}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover cursor-pointer"
+                className="crest-btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Retry
               </button>
             </div>
           ) : profile ? (
-            <>
-              {/* Top Identity Banner Card */}
-              <div className="p-5 sm:p-6 rounded-xl bg-surface border border-line space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-4 min-w-0">
-                    {profile.profilePhotoUrl ? (
-                      <img
-                        src={profile.profilePhotoUrl}
-                        alt={profile.fullName}
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-line shrink-0"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-accent-soft text-accent border border-line flex items-center justify-center font-display text-xl sm:text-2xl font-bold shrink-0">
-                        {getInitials(profile.fullName)}
-                      </div>
-                    )}
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="font-display text-lg sm:text-xl font-bold text-ink truncate">
-                          {profile.fullName}
-                        </h2>
-                        <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-surface-subtle border border-line text-ink tabular-nums">
-                          {profile.employeeId}
-                        </span>
-                      </div>
-                      <p className="text-xs sm:text-sm text-muted">
-                        {profile.designation} &bull; {profile.department}
-                      </p>
-                      <div className="flex items-center gap-2 flex-wrap pt-0.5">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-semibold border ${getEmploymentStatusBadge(
-                            profile.employmentStatus
-                          )}`}
-                        >
-                          {profile.employmentStatus}
-                        </span>
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-surface-subtle border border-line text-ink">
-                          {profile.employmentType}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                    {profile.isMockData && (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 w-fit">
-                        Sample Data &bull; Pending HR Portal API
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                      <ShieldCheck className="w-3.5 h-3.5 text-accent" />
-                      Read-only HR Record
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* 2-Column Profile Detail Grid (All 13 fields represented) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Employment Details */}
-                <div className="p-5 rounded-xl bg-surface border border-line space-y-4">
-                  <h3 className="font-display text-sm sm:text-base font-bold text-ink flex items-center gap-2 pb-2 border-b border-line">
-                    <Briefcase className="w-4 h-4 text-accent" />
-                    Employment Details
-                  </h3>
-                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Employee ID
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink tabular-nums">
-                        {profile.employeeId}
-                      </dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Department
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-muted shrink-0" />
-                        <span className="truncate">{profile.department}</span>
-                      </dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Designation
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink">{profile.designation}</dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Reporting Manager
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink flex items-center gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-muted shrink-0" />
-                        <span className="truncate">{profile.reportingManager}</span>
-                      </dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Date of Joining
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-muted shrink-0" />
-                        <span>{formatDisplayDate(profile.dateOfJoining)}</span>
-                      </dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Employment Type
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink">{profile.employmentType}</dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Employment Status
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink">{profile.employmentStatus}</dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Office Location
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-muted shrink-0" />
-                        <span className="truncate">{profile.officeLocation}</span>
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                {/* Contact & Personal Details */}
-                <div className="p-5 rounded-xl bg-surface border border-line space-y-4">
-                  <h3 className="font-display text-sm sm:text-base font-bold text-ink flex items-center gap-2 pb-2 border-b border-line">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Bento Card 1: Personal Details */}
+              <div className="crest-surface p-5 rounded-xl space-y-4">
+                <div className="flex items-center justify-between pb-2.5 border-b border-line">
+                  <h3 className="text-sm font-bold text-ink flex items-center gap-2">
                     <User className="w-4 h-4 text-accent" />
-                    Contact &amp; Personal Details
+                    Personal Details
                   </h3>
-                  <dl className="space-y-3.5 text-xs sm:text-sm">
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Full Name
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink">{profile.fullName}</dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Official Email
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink flex items-center gap-1.5 break-all">
-                        <Mail className="w-3.5 h-3.5 text-muted shrink-0" />
-                        <span>{profile.officialEmail}</span>
-                      </dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Contact Number
-                      </dt>
-                      <dd className="mt-1 font-semibold text-ink flex items-center gap-1.5 tabular-nums">
-                        <Phone className="w-3.5 h-3.5 text-muted shrink-0" />
-                        <span>{profile.contactNumber}</span>
-                      </dd>
-                    </div>
-                    <div className="p-3 rounded-lg bg-surface-subtle border border-line">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Address
-                      </dt>
-                      <dd className="mt-1 font-medium text-ink leading-relaxed">
-                        {profile.address}
-                      </dd>
-                    </div>
-                  </dl>
+                  {profile.isMockData && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      Sample Data
+                    </span>
+                  )}
                 </div>
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Full Name
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink">{profile.fullName}</dd>
+                  </div>
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Employee ID
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink tabular-nums">{profile.employeeId}</dd>
+                  </div>
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line sm:col-span-2">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Residential Address
+                    </dt>
+                    <dd className="mt-1 font-medium text-ink leading-relaxed">{profile.address}</dd>
+                  </div>
+                </dl>
               </div>
-            </>
+
+              {/* Bento Card 2: Employment & Role */}
+              <div className="crest-surface p-5 rounded-xl space-y-4">
+                <div className="flex items-center justify-between pb-2.5 border-b border-line">
+                  <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-accent" />
+                    Employment &amp; Role
+                  </h3>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getEmploymentStatusBadge(
+                      profile.employmentStatus
+                    )}`}
+                  >
+                    {profile.employmentStatus}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Designation
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink">{profile.designation}</dd>
+                  </div>
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Employment Type
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink">{profile.employmentType}</dd>
+                  </div>
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Date of Joining
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink tabular-nums">
+                      {formatDisplayDate(profile.dateOfJoining)}
+                    </dd>
+                  </div>
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Reporting Manager
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink truncate">{profile.reportingManager}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Bento Card 3: Organization & Contact */}
+              <div className="crest-surface p-5 rounded-xl space-y-4 lg:col-span-2">
+                <h3 className="text-sm font-bold text-ink flex items-center gap-2 pb-2.5 border-b border-line">
+                  <Building2 className="w-4 h-4 text-accent" />
+                  Organization &amp; Contact
+                </h3>
+                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Department
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink truncate">{profile.department}</dd>
+                  </div>
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Office Location
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink truncate">{profile.officeLocation}</dd>
+                  </div>
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Official Email
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink break-all">{profile.officialEmail}</dd>
+                  </div>
+                  <div className="p-3 rounded-lg bg-surface-subtle border border-line">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Contact Number
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink tabular-nums">{profile.contactNumber}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
           ) : null}
         </div>
       )}
@@ -730,10 +731,10 @@ export const EmployeeCornerView: React.FC = () => {
           ) : (
             <>
               {/* Desktop Table (md+) */}
-              <div className="hidden md:block rounded-xl bg-surface border border-line overflow-hidden">
+              <div className="hidden md:block crest-surface rounded-xl overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-surface-subtle border-b border-line text-[11px] font-bold uppercase tracking-wider text-muted">
+                    <tr className="crest-table-header">
                       <th className="py-3 px-4">Month &amp; Year</th>
                       <th className="py-3 px-4">Financial Year</th>
                       <th className="py-3 px-4">Status</th>
@@ -769,7 +770,7 @@ export const EmployeeCornerView: React.FC = () => {
                                 type="button"
                                 disabled={!isAvailable || Boolean(slipActionId)}
                                 onClick={() => handlePreviewSlip(slip)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                className="crest-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
                               >
                                 {isRowBusy && slipActionType === 'preview' ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -782,7 +783,7 @@ export const EmployeeCornerView: React.FC = () => {
                                 type="button"
                                 disabled={!isAvailable || Boolean(slipActionId)}
                                 onClick={() => handleDownloadSlip(slip)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover text-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
                               >
                                 {isRowBusy && slipActionType === 'download' ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -888,7 +889,14 @@ export const EmployeeCornerView: React.FC = () => {
               </button>
             </div>
           ) : experienceLetter ? (
-            <div className="p-5 sm:p-6 rounded-xl bg-surface border border-line space-y-5">
+            <div className="max-w-3xl mx-auto crest-surface rounded-xl overflow-hidden">
+              <div
+                className="h-1.5 w-full"
+                style={{
+                  background: 'linear-gradient(90deg, #4B0E3A 0%, #A8245B 50%, #D49446 100%)',
+                }}
+              />
+              <div className="p-5 sm:p-6 space-y-5">
               {/* Header & Status Badges */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line">
                 <div className="space-y-1">
@@ -1009,7 +1017,7 @@ export const EmployeeCornerView: React.FC = () => {
                   type="button"
                   disabled={experienceLetter.status !== 'AVAILABLE' || Boolean(expActionLoading)}
                   onClick={handlePreviewExperienceLetter}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-[42px] transition-colors"
+                  className="crest-btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-[42px] transition-colors"
                 >
                   {expActionLoading === 'preview' ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -1022,7 +1030,7 @@ export const EmployeeCornerView: React.FC = () => {
                   type="button"
                   disabled={experienceLetter.status !== 'AVAILABLE' || Boolean(expActionLoading)}
                   onClick={handleDownloadExperienceLetter}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand hover:bg-brand-hover text-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-[42px] transition-colors shadow-2xs"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-[42px] transition-colors"
                 >
                   {expActionLoading === 'download' ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -1031,6 +1039,7 @@ export const EmployeeCornerView: React.FC = () => {
                   )}
                   <span>Download PDF</span>
                 </button>
+              </div>
               </div>
             </div>
           ) : null}
@@ -1041,6 +1050,8 @@ export const EmployeeCornerView: React.FC = () => {
       {activeTab === 'manage-letters' && canManageExperienceLetters && (
         <AdminExperienceLettersPanel onPreviewPdf={openPdfInModal} />
       )}
+        </div>
+      </div>
 
       {/* Shared Touch-Scrollable PDF Preview Modal */}
       {previewModal && (

@@ -303,6 +303,7 @@ export interface UserSummaryResponse {
   activeUsers: number;
   pendingUsers: number;
   deletedUsers?: number;
+  maxUsers?: number | null;
   departmentCounts: Array<{ department: string; count: number }>;
 }
 

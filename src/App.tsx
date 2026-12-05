@@ -7,6 +7,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate, useLocation, useParams, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { TopNav } from './components/TopNav.tsx';
+import { Sidebar } from './components/Sidebar.tsx';
 import { BottomNav } from './components/BottomNav.tsx';
 import type { NavTab } from './components/BottomNav.tsx';
 import { NotificationsModal } from './components/NotificationsModal.tsx';
@@ -25,7 +26,7 @@ import { ProfileView } from './views/ProfileView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
 import { EmployeeCornerView } from './views/EmployeeCornerView.tsx';
 import { SuperAdminCompaniesView } from './views/SuperAdminCompaniesView.tsx';
-import pugLogo from './assets/pugarch-logo.png';
+import { NotFoundView } from './views/NotFoundView.tsx';
 import { getSocket } from './lib/socket.ts';
 import { apiFetch } from './lib/api.ts';
 import { useBadgesQuery, useNotificationUnreadCountQuery, queryKeys } from './lib/queries.ts';
@@ -54,16 +55,113 @@ const tabToPath: Record<NavTab, string> = {
 // ─── Loading Screen ──────────────────────────────────────────────────────────
 function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center space-y-4">
-      <img
-        src={pugLogo}
-        alt="PugArch"
-        className="h-16 w-auto object-contain animate-pulse"
-        style={{ mixBlendMode: 'multiply' }}
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-screen w-full bg-canvas bg-crest-ambient flex flex-col items-center justify-center relative overflow-hidden px-6"
+    >
+      {/* Atmospheric Backdrop */}
+      <div
+        aria-hidden="true"
+        className="absolute w-72 h-72 rounded-full blur-3xl opacity-25 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(212, 148, 70, 0.55) 0%, rgba(168, 36, 91, 0.72) 45%, rgba(75, 14, 58, 0.85) 78%, transparent 100%)',
+        }}
       />
-      <p className="font-display text-sm font-semibold text-muted tracking-wide">
-        Loading PugArch Projects...
-      </p>
+      <div
+        aria-hidden="true"
+        className="absolute w-44 h-44 rounded-full border border-line/40 pointer-events-none"
+      />
+
+      {/* Center Geometric Orbital Spinner */}
+      <div className="relative flex flex-col items-center gap-6 z-10">
+        <div className="relative w-16 h-16 flex items-center justify-center">
+          {/* Outer track + primary gradient arc */}
+          <svg
+            viewBox="0 0 64 64"
+            className="w-16 h-16 crest-loader-spin"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="crest-orbital-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#A8245B" />
+                <stop offset="55%" stopColor="#D84326" />
+                <stop offset="100%" stopColor="#D49446" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx="32"
+              cy="32"
+              r="28"
+              fill="none"
+              stroke="#2B2033"
+              strokeWidth="2.5"
+            />
+            <circle
+              cx="32"
+              cy="32"
+              r="28"
+              fill="none"
+              stroke="url(#crest-orbital-grad)"
+              strokeWidth="2.75"
+              strokeLinecap="round"
+              strokeDasharray="64 112"
+            />
+          </svg>
+
+          {/* Counter-rotating inner dashed hairline ring */}
+          <svg
+            viewBox="0 0 40 40"
+            className="absolute w-10 h-10 crest-loader-spin-reverse"
+            aria-hidden="true"
+          >
+            <circle
+              cx="20"
+              cy="20"
+              r="17"
+              fill="none"
+              stroke="rgba(159, 146, 166, 0.35)"
+              strokeWidth="1.25"
+              strokeDasharray="3.5 4.5"
+              strokeLinecap="round"
+            />
+          </svg>
+
+          {/* Breathing center core dot */}
+          <div
+            aria-hidden="true"
+            className="absolute w-2.5 h-2.5 rounded-full crest-loader-pulse"
+            style={{
+              background: 'linear-gradient(135deg, #A8245B 0%, #D84326 55%, #D49446 100%)',
+              boxShadow: '0 0 18px rgba(212, 148, 70, 0.55)',
+            }}
+          />
+        </div>
+
+        {/* Indeterminate Progress Track */}
+        <div
+          aria-hidden="true"
+          className="w-48 h-1 rounded-full bg-surface-subtle border border-line/60 overflow-hidden"
+        >
+          <div
+            className="h-full w-1/2 rounded-full crest-loader-slide"
+            style={{
+              background: 'linear-gradient(90deg, #A8245B 0%, #D84326 55%, #D49446 100%)',
+            }}
+          />
+        </div>
+
+        {/* Neutral Typography */}
+        <div className="flex flex-col items-center gap-1 text-center">
+          <p className="font-display text-sm font-medium tracking-wide text-ink/90">
+            Loading workspace
+          </p>
+          <p className="text-xs text-muted">
+            Preparing your session...
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -227,7 +325,26 @@ function AuthenticatedLayout() {
   const [alertsBadge, setAlertsBadge] = useState<number>(0);
   const [criticalIssuesBadge, setCriticalIssuesBadge] = useState<number>(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('ui_sidebar_collapsed') !== 'false';
+    } catch {
+      return true;
+    }
+  });
   const mainScrollRef = useRef<HTMLElement>(null);
+
+  const handleToggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('ui_sidebar_collapsed', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const scrollToTop = () => {
     if (mainScrollRef.current) mainScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
@@ -292,42 +409,59 @@ function AuthenticatedLayout() {
 
   if (isSuperAdmin) {
     return (
-      <div className="h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible bg-canvas text-ink flex flex-col antialiased selection:bg-accent-soft selection:text-accent">
-        <TopNav />
-        <main
-          ref={mainScrollRef}
-          className="flex-1 w-full overflow-y-auto overflow-x-hidden sm:overflow-visible"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-12">
-            <Routes>
-              <Route path="/super-admin/companies" element={<SuperAdminCompaniesView />} />
-              <Route path="/settings" element={<SettingsView />} />
-              <Route path="*" element={<Navigate to="/super-admin/companies" replace />} />
-            </Routes>
-          </div>
-        </main>
+      <div className="min-h-[100dvh] lg:h-screen lg:overflow-hidden bg-canvas text-ink flex flex-col lg:flex-row antialiased selection:bg-accent-soft selection:text-accent">
+        <Sidebar collapsed={sidebarCollapsed} />
+
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 lg:overflow-hidden">
+          <TopNav
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebar={handleToggleSidebar}
+          />
+          <main
+            ref={mainScrollRef}
+            className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden bg-crest-ambient"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12">
+              <Routes>
+                <Route path="/super-admin/companies" element={<SuperAdminCompaniesView />} />
+                <Route path="/settings" element={<SettingsView />} />
+                <Route path="*" element={<Navigate to="/super-admin/companies" replace />} />
+              </Routes>
+            </div>
+          </main>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible bg-canvas text-ink flex flex-col antialiased selection:bg-accent-soft selection:text-accent">
-      {/* Fixed Top Brand & Auth Bar */}
-      <TopNav
-        onOpenNotifications={() => setIsNotificationsOpen(true)}
-        onOpenCalendar={handleShowCalendar}
-        unreadCount={unreadNotificationsCount}
+    <div className="min-h-[100dvh] lg:h-screen lg:overflow-hidden bg-canvas text-ink flex flex-col lg:flex-row antialiased selection:bg-accent-soft selection:text-accent">
+      {/* Desktop Grouped Collapsible Left Sidebar */}
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        alertsBadge={alertsBadge}
+        criticalIssuesBadge={criticalIssuesBadge}
       />
 
-      {/* Main Screen Container */}
-      <main
-        ref={mainScrollRef}
-        className="flex-1 w-full overflow-y-auto overflow-x-hidden sm:overflow-visible"
-        style={{ WebkitOverflowScrolling: 'touch' }}
-      >
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-24 sm:pb-28">
-          <Routes>
+      {/* Right Workspace Column */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 lg:overflow-hidden">
+        <TopNav
+          onOpenNotifications={() => setIsNotificationsOpen(true)}
+          onOpenCalendar={handleShowCalendar}
+          unreadCount={unreadNotificationsCount}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={handleToggleSidebar}
+        />
+
+        {/* Independently Scrolling Main Workspace */}
+        <main
+          ref={mainScrollRef}
+          className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden bg-crest-ambient"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-20 lg:pb-10">
+            <Routes>
             {/* Default root redirects to /dashboard */}
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
@@ -441,8 +575,9 @@ function AuthenticatedLayout() {
           </Routes>
         </div>
       </main>
+    </div>
 
-      {/* Fixed Bottom 5-Tab Navigation */}
+      {/* Mobile-Only Bottom Tab Navigation (< lg) */}
       <BottomNav
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -511,13 +646,35 @@ function AppRoutes() {
 
       {/* Protected Application Workspace */}
       <Route
-        path="/*"
         element={
           <ProtectedRoute>
             <AuthenticatedLayout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route path="/" element={null} />
+        <Route path="/alerts" element={null} />
+        <Route path="/dashboard" element={null} />
+        <Route path="/projects" element={null} />
+        <Route path="/projects/:projectId" element={null} />
+        <Route path="/issues" element={null} />
+        <Route path="/workload" element={null} />
+        <Route path="/chat" element={null} />
+        <Route path="/calendar" element={null} />
+        <Route path="/profile" element={null} />
+        <Route path="/settings" element={null} />
+        <Route path="/employee-corner" element={null} />
+        <Route path="/notifications" element={null} />
+        <Route path="/users" element={null} />
+        <Route path="/users/register" element={null} />
+        <Route path="/users/pending" element={null} />
+        <Route path="/users/hierarchy" element={null} />
+        <Route path="/users/:id" element={null} />
+        <Route path="/super-admin/companies" element={null} />
+      </Route>
+
+      {/* Full-Screen Gamified 404 Catch-All */}
+      <Route path="*" element={<NotFoundView />} />
     </Routes>
   );
 }

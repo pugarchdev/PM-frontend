@@ -33,6 +33,7 @@ import { useUsersManagementQuery, useUsersSummaryQuery, useUsersListQuery, useRo
 import { queryClient } from '../lib/queryClient.ts';
 import { useDebounce } from '../lib/useDebounce.ts';
 import { BulkUserUploadModal } from '../components/BulkUserUploadModal.tsx';
+import { SoftSelect } from '../components/SoftSelect.tsx';
 
 interface ManagedUser {
   id: string;
@@ -547,32 +548,86 @@ export const UserManagementView: React.FC = () => {
 
   const pendingCount = users.filter((u) => !u.isSignupCompleted).length;
 
+  const activeSeatCount = summaryData?.totalUsers ?? users.length;
+  const maxSeats = summaryData?.maxUsers ?? ((company as any)?.maxUsers as number | null | undefined);
+  const seatUsagePct = maxSeats && maxSeats > 0 ? Math.min(100, Math.round((activeSeatCount / maxSeats) * 100)) : null;
+
   return (
     <div className="space-y-6">
-      {/* Top Header & Breadcrumbs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="p-2 rounded-xl bg-white border border-line-strong text-muted hover:text-ink transition-colors cursor-pointer"
-            title="Back to Dashboard"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <div className="flex items-center gap-2 text-xs text-muted mb-1">
-              <span>{company?.name || 'Organization'}</span>
-              <ChevronRight className="w-3 h-3 text-muted" />
-              <span className="font-semibold text-ink">Team &amp; Access Control</span>
+      {/* Top Header & Seat Capacity Meter */}
+      <div className="crest-surface rounded-xl p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="p-2 rounded-lg bg-surface-subtle border border-line text-muted hover:text-ink hover:bg-surface-hover transition-colors cursor-pointer shrink-0"
+              title="Back to Dashboard"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs text-muted mb-0.5">
+                <span className="truncate">{company?.name || 'Organization'}</span>
+                <ChevronRight className="w-3 h-3 text-muted shrink-0" />
+                <span className="font-semibold text-ink">Team &amp; Access Control</span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+                Directory &amp; Roles
+              </h1>
             </div>
-            <h1 className="font-display text-2xl font-bold text-ink">
-              Directory &amp; Organizational Hierarchy
-            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {/* Seat Capacity Meter */}
+            <div className="px-3.5 py-2 rounded-xl bg-surface-subtle border border-line min-w-[180px] space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] tabular-nums">
+                <span className="font-semibold text-muted">Seat Capacity</span>
+                <span className="font-bold text-ink">
+                  {activeSeatCount} / {maxSeats != null ? maxSeats : '∞'}
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-surface overflow-hidden border border-line/70">
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{
+                    width: `${seatUsagePct ?? 35}%`,
+                    background:
+                      seatUsagePct !== null && seatUsagePct >= 90
+                        ? '#C8223A'
+                        : 'linear-gradient(90deg, #A8245B 0%, #D49446 100%)',
+                  }}
+                />
+              </div>
+            </div>
+
+            {canAddUsers && (
+              <button
+                id="btn-bulk-upload-users"
+                type="button"
+                onClick={() => setShowBulkUploadModal(true)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer bg-surface-subtle hover:bg-surface-hover text-ink border border-line"
+              >
+                <Upload className="w-3.5 h-3.5 text-accent" />
+                Bulk Import
+              </button>
+            )}
+
+            <button
+              id="tab-btn-users-register"
+              onClick={() => {
+                navigate('/users/register');
+                setActiveTab('create');
+              }}
+              className="crest-btn-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              Pre-Register User
+            </button>
           </div>
         </div>
 
-        {/* Tab Actions */}
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Clean Underline Tabs */}
+        <div className="flex items-center gap-1 border-t border-line pt-3 overflow-x-auto no-scrollbar">
           <button
             id="tab-btn-users-list"
             onClick={() => {
@@ -580,14 +635,14 @@ export const UserManagementView: React.FC = () => {
               setActiveTab('list');
               setStatusFilter('all');
             }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 text-xs font-semibold border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'list' && statusFilter === 'all'
-                ? 'bg-accent text-white shadow-xs'
-                : 'bg-white text-muted hover:text-ink border border-line-strong'
+                ? 'border-[#A8245B] text-ink'
+                : 'border-transparent text-muted hover:text-ink'
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
-            All Directory ({summaryData?.totalUsers ?? users.length})
+            <Users className="w-3.5 h-3.5 text-accent" />
+            Active Users ({summaryData?.totalUsers ?? users.length})
           </button>
 
           <button
@@ -597,13 +652,13 @@ export const UserManagementView: React.FC = () => {
               setActiveTab('list');
               setStatusFilter('pending');
             }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 text-xs font-semibold border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'list' && statusFilter === 'pending'
-                ? 'bg-[#B45309] text-white shadow-xs'
-                : 'bg-white text-muted hover:text-ink border border-line-strong'
+                ? 'border-[#D49446] text-ink'
+                : 'border-transparent text-muted hover:text-ink'
             }`}
           >
-            <Clock className="w-3.5 h-3.5" />
+            <Clock className="w-3.5 h-3.5 text-[#D49446]" />
             Pending ({summaryData?.pendingUsers ?? pendingCount})
           </button>
 
@@ -615,14 +670,14 @@ export const UserManagementView: React.FC = () => {
                 setActiveTab('list');
                 setStatusFilter('deleted');
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-3.5 py-2 text-xs font-semibold border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'list' && statusFilter === 'deleted'
-                  ? 'bg-[#991B1B] text-white shadow-xs'
-                  : 'bg-white text-muted hover:text-ink border border-line-strong'
+                  ? 'border-rose-500 text-ink'
+                  : 'border-transparent text-muted hover:text-ink'
               }`}
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              Deleted ({summaryData?.deletedUsers ?? 0})
+              <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+              Deleted Users ({summaryData?.deletedUsers ?? 0})
             </button>
           )}
 
@@ -633,49 +688,21 @@ export const UserManagementView: React.FC = () => {
                 navigate('/users/hierarchy');
                 setActiveTab('hierarchy');
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-3.5 py-2 text-xs font-semibold border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'hierarchy'
-                  ? 'bg-ink text-white shadow-xs'
-                  : 'bg-white text-ink hover:bg-[#F5F2EB] border border-line-strong'
+                  ? 'border-[#A8245B] text-ink'
+                  : 'border-transparent text-muted hover:text-ink'
               }`}
             >
-              <Network className="w-3.5 h-3.5" />
-              Roles &amp; Hierarchy ({roles.length})
+              <Network className="w-3.5 h-3.5 text-accent" />
+              Roles ({roles.length})
             </button>
           )}
-
-          {canAddUsers && (
-            <button
-              id="btn-bulk-upload-users"
-              type="button"
-              onClick={() => setShowBulkUploadModal(true)}
-              className="px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer bg-surface hover:bg-surface-hover text-ink border border-line"
-            >
-              <Upload className="w-3.5 h-3.5 text-accent" />
-              Bulk Upload (Excel)
-            </button>
-          )}
-
-          <button
-            id="tab-btn-users-register"
-            onClick={() => {
-              navigate('/users/register');
-              setActiveTab('create');
-            }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'create'
-                ? 'bg-[#2D5A34] text-white shadow-xs'
-                : 'bg-white text-[#2D5A34] hover:bg-[#EBF2EB] border border-[#C6DEC7]'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            + Pre-Register User
-          </button>
         </div>
       </div>
 
       {/* Main Content Area */}
-      <div className="bg-white rounded-3xl border border-line shadow-xs overflow-hidden">
+      <div className="crest-surface rounded-xl overflow-hidden">
         {activeTab === 'list' ? (
           /* USER DIRECTORY TAB */
           <div className="p-4 sm:p-6 space-y-4">
@@ -688,7 +715,7 @@ export const UserManagementView: React.FC = () => {
                   placeholder="Search by name, email, phone, role, or department..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent"
+                  className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink placeholder-muted focus:outline-hidden focus:border-accent"
                 />
                 {searchQuery && (
                   <button
@@ -728,35 +755,35 @@ export const UserManagementView: React.FC = () => {
                   </div>
                 )}
 
-                <select
+                <SoftSelect
                   aria-label="Filter by role"
                   value={roleFilter}
-                  onChange={(e) => {
-                    setRoleFilter(e.target.value);
+                  onChange={(val) => {
+                    setRoleFilter(val);
                     setCurrentPage(1);
                   }}
-                  className="px-2.5 py-2 rounded-lg border border-line bg-surface text-xs font-medium text-ink focus:outline-hidden focus:border-accent cursor-pointer"
-                >
-                  <option value="ALL">All Roles</option>
-                  {availableRoleOptions.map((roleName) => (
-                    <option key={roleName} value={roleName}>
-                      {roleName}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: 'ALL', label: 'All Roles' },
+                    ...availableRoleOptions.map((roleName) => ({
+                      value: roleName,
+                      label: roleName,
+                    })),
+                  ]}
+                />
 
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
+                <SoftSelect
+                  aria-label="Users per page"
+                  value={String(pageSize)}
+                  onChange={(val) => {
+                    setPageSize(Number(val));
                     setCurrentPage(1);
                   }}
-                  className="px-2.5 py-2 rounded-lg border border-line bg-surface text-xs text-ink focus:outline-hidden focus:border-accent cursor-pointer"
-                >
-                  <option value={10}>10 / page</option>
-                  <option value={20}>20 / page</option>
-                  <option value={50}>50 / page</option>
-                </select>
+                  options={[
+                    { value: '10', label: '10 / page' },
+                    { value: '20', label: '20 / page' },
+                    { value: '50', label: '50 / page' },
+                  ]}
+                />
 
                 <span className="text-xs font-semibold text-muted whitespace-nowrap tabular-nums">
                   Showing {filteredUsers.length} of {users.length} members
@@ -853,7 +880,7 @@ export const UserManagementView: React.FC = () => {
                         </div>
 
                         {/* Reporting line */}
-                        <div className="text-[11px] text-muted bg-white px-2.5 py-1.5 rounded-xl border border-line">
+                        <div className="text-[11px] text-muted bg-surface px-2.5 py-1.5 rounded-xl border border-line">
                           <span className="font-semibold text-ink">Reports to: </span>
                           {u.manager ? (
                             <span>
@@ -962,7 +989,7 @@ export const UserManagementView: React.FC = () => {
                                   setDeleteError(null);
                                   setDeleteTargetUser(u);
                                 }}
-                                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#991B1B] transition-colors cursor-pointer flex items-center gap-1"
+                                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-surface border border-[#FECACA] hover:bg-[#FEE2E2] text-[#991B1B] transition-colors cursor-pointer flex items-center gap-1"
                               >
                                 <Trash2 className="w-3 h-3" />
                                 Delete
@@ -974,7 +1001,7 @@ export const UserManagementView: React.FC = () => {
                                   e.stopPropagation();
                                   openReassignUser(u);
                                 }}
-                                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-line-strong hover:border-accent text-muted hover:text-accent transition-colors cursor-pointer flex items-center gap-1"
+                                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-surface border border-line-strong hover:border-accent text-muted hover:text-accent transition-colors cursor-pointer flex items-center gap-1"
                               >
                                 <ArrowUpDown className="w-3 h-3" />
                                 Assign Role &amp; Manager
@@ -999,14 +1026,14 @@ export const UserManagementView: React.FC = () => {
                   <button
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="px-3 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed font-medium text-ink cursor-pointer transition-colors"
+                    className="px-3 py-1.5 rounded-lg border border-line-strong bg-surface hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed font-medium text-ink cursor-pointer transition-colors"
                   >
                     Previous
                   </button>
                   <button
                     disabled={currentPage >= totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="px-3 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed font-medium text-ink cursor-pointer transition-colors"
+                    className="px-3 py-1.5 rounded-lg border border-line-strong bg-surface hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed font-medium text-ink cursor-pointer transition-colors"
                   >
                     Next
                   </button>
@@ -1030,7 +1057,7 @@ export const UserManagementView: React.FC = () => {
               {canManageUsers && (
                 <button
                   onClick={openCreateRole}
-                  className="px-3.5 py-2 rounded-xl bg-ink hover:bg-[#3D352E] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+                  className="crest-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   + Create New Role
@@ -1067,7 +1094,7 @@ export const UserManagementView: React.FC = () => {
                         className="p-4 rounded-2xl border border-line bg-surface-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-white border border-line-strong flex items-center justify-center font-bold text-xs text-ink shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-surface border border-line-strong flex items-center justify-center font-bold text-xs text-ink shrink-0">
                             #{r.rank}
                           </div>
                           <div>
@@ -1115,7 +1142,7 @@ export const UserManagementView: React.FC = () => {
                           <div className="flex items-center gap-2 self-end sm:self-center">
                             <button
                               onClick={() => openEditRole(r)}
-                              className="p-2 rounded-xl bg-white border border-line-strong text-muted hover:text-ink hover:border-accent transition-colors cursor-pointer"
+                              className="p-2 rounded-xl bg-surface border border-line-strong text-muted hover:text-ink hover:border-accent transition-colors cursor-pointer"
                               title="Edit Role Definition"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
@@ -1123,7 +1150,7 @@ export const UserManagementView: React.FC = () => {
                             <button
                               onClick={() => handleDeleteRole(r)}
                               disabled={Boolean(r.isSystemRole)}
-                              className="p-2 rounded-xl bg-white border border-line-strong text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              className="p-2 rounded-xl bg-surface border border-line-strong text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                               title={
                                 r.isSystemRole
                                   ? 'Default company admin role cannot be deleted'
@@ -1141,7 +1168,7 @@ export const UserManagementView: React.FC = () => {
             </div>
 
             {/* Organizational Reporting Structure Map */}
-            <div className="p-4 rounded-2xl bg-[#F5F2EB] border border-line space-y-2">
+            <div className="p-4 rounded-xl bg-surface-subtle border border-line space-y-2">
               <h4 className="text-xs font-bold text-ink">How Dynamic Access Control Works:</h4>
               <ul className="text-xs text-muted space-y-1 list-disc list-inside">
                 <li>
@@ -1191,7 +1218,7 @@ export const UserManagementView: React.FC = () => {
                   placeholder="e.g. Jordan Reed"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
@@ -1205,7 +1232,7 @@ export const UserManagementView: React.FC = () => {
                   placeholder="e.g. jordan.reed@fernandfoley.internal"
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
@@ -1243,7 +1270,7 @@ export const UserManagementView: React.FC = () => {
                     const digits = text.replace(/\D/g, '').slice(0, 10);
                     setFormPhone(digits);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                 />
               </div>
 
@@ -1255,7 +1282,7 @@ export const UserManagementView: React.FC = () => {
                   <select
                     value={formDept}
                     onChange={(e) => setFormDept(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                   >
                     <option value="Executive Leadership">Executive Leadership</option>
                     <option value="Operations">Operations</option>
@@ -1272,7 +1299,7 @@ export const UserManagementView: React.FC = () => {
                   <select
                     value={formRoleId}
                     onChange={(e) => setFormRoleId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                   >
                     {assignableRoles.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -1290,7 +1317,7 @@ export const UserManagementView: React.FC = () => {
                 <select
                   value={formManagerId}
                   onChange={(e) => setFormManagerId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
                 >
                   <option value="">None (Top-Level / Self-Managed)</option>
                   {eligibleManagers.map((u) => (
@@ -1316,61 +1343,68 @@ export const UserManagementView: React.FC = () => {
         )}
       </div>
 
-      {/* Role Create / Edit Modal */}
+      {/* Role Create / Edit Slide-Over Drawer */}
       {showRoleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-line shadow-xl w-full max-w-md p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-line">
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs"
+          onClick={() => setShowRoleModal(false)}
+        >
+          <div
+            className="fixed inset-y-0 right-0 w-full max-w-md crest-drawer flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between px-6 py-4 bg-surface-subtle/90 border-b border-line">
               <h3 className="text-sm font-bold text-ink">
                 {editingRoleId ? 'Edit Role Definition' : 'Create New Organizational Role'}
               </h3>
               <button
                 onClick={() => setShowRoleModal(false)}
-                className="text-muted hover:text-ink text-xs font-bold cursor-pointer"
+                className="text-muted hover:text-ink p-1.5 rounded-lg hover:bg-surface-hover text-xs font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            {roleFeedback && (
-              <div
-                className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
-                  roleFeedback.type === 'success'
-                    ? 'bg-[#E6F4EA] border border-[#C6DEC7] text-[#137333]'
-                    : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
-                }`}
-              >
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{roleFeedback.message}</span>
-              </div>
-            )}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {roleFeedback && (
+                <div
+                  className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
+                    roleFeedback.type === 'success'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                      : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                  }`}
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{roleFeedback.message}</span>
+                </div>
+              )}
 
-            <form onSubmit={handleSaveRole} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Role Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Lead Architect, VP of Engineering"
-                  value={roleFormName}
-                  onChange={(e) => setRoleFormName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent"
-                />
-              </div>
+              <form id="role-drawer-form" onSubmit={handleSaveRole} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">Role Title</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Lead Architect, VP of Engineering"
+                    value={roleFormName}
+                    onChange={(e) => setRoleFormName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-line bg-surface-subtle text-xs text-ink focus:outline-hidden focus:border-brand"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  Hierarchy Rank (Lower number = Higher authority)
-                </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  min="1"
-                  max="10"
-                  required
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    Hierarchy Rank (Lower number = Higher authority)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="1"
+                    max="10"
+                    required
                   value={roleFormRank}
                   onChange={(e) => setRoleFormRank(parseFloat(e.target.value) || 1)}
-                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent"
+                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent"
                 />
                 <span className="text-[10px] text-muted mt-0.5 block">
                   Example: 1 = Company Admin, 2 = Project Manager, 3 = Team Member
@@ -1433,23 +1467,26 @@ export const UserManagementView: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
-                <button
-                  type="button"
-                  onClick={() => setShowRoleModal(false)}
-                  className="px-3 py-2 rounded-xl border border-line-strong text-xs font-semibold text-muted hover:bg-surface-subtle cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={roleSubmitting}
-                  className="px-4 py-2 rounded-xl bg-ink hover:bg-[#3D352E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-                >
-                  {roleSubmitting ? 'Saving...' : editingRoleId ? 'Save Changes' : 'Create Role'}
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
+
+            <div className="shrink-0 flex items-center justify-end gap-2 px-6 py-4 bg-surface-subtle/90 border-t border-line">
+              <button
+                type="button"
+                onClick={() => setShowRoleModal(false)}
+                className="px-3.5 py-2 rounded-xl border border-line bg-surface hover:bg-surface-hover text-xs font-semibold text-muted hover:text-ink cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="role-drawer-form"
+                disabled={roleSubmitting}
+                className="crest-btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {roleSubmitting ? 'Saving...' : editingRoleId ? 'Save Changes' : 'Create Role'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1457,7 +1494,7 @@ export const UserManagementView: React.FC = () => {
       {/* User Reassignment Modal */}
       {reassignUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-line shadow-xl w-full max-w-md p-6 space-y-4">
+          <div className="bg-surface rounded-3xl border border-line shadow-xl w-full max-w-md p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
                 <h3 className="text-sm font-bold text-ink">Assign Role &amp; Manager</h3>
@@ -1490,7 +1527,7 @@ export const UserManagementView: React.FC = () => {
                 <select
                   value={reassignRoleId}
                   onChange={(e) => setReassignRoleId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent"
+                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent"
                 >
                   {assignableRoles.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -1505,7 +1542,7 @@ export const UserManagementView: React.FC = () => {
                 <select
                   value={reassignManagerId}
                   onChange={(e) => setReassignManagerId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-white text-xs text-ink focus:outline-hidden focus:border-accent"
+                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent"
                 >
                   <option value="">None (Top-Level / Self-Managed)</option>
                   {eligibleManagers
@@ -1542,7 +1579,7 @@ export const UserManagementView: React.FC = () => {
       {/* Soft Delete Confirmation Modal */}
       {deleteTargetUser && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-line-strong shadow-xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-surface rounded-3xl border border-line-strong shadow-xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full bg-[#FEE2E2] text-[#991B1B] flex items-center justify-center">

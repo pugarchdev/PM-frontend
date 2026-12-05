@@ -201,7 +201,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
             <button
               id="btn-edit-budget"
               onClick={openEditBudgetModal}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line-strong bg-white hover:bg-surface-subtle active:scale-95 text-ink text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer min-h-[44px]"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-line-strong bg-surface hover:bg-surface-subtle active:scale-95 text-ink text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer min-h-[44px]"
             >
               <Pencil className="w-3.5 h-3.5 text-accent" />
               Edit Budget
@@ -222,7 +222,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
 
       {/* Core KPI Metrics Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs">
           <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider">Planned Budget</div>
           <div className="text-lg sm:text-xl font-display font-bold text-ink mt-1">
             {formatCurrency(budgetData.plannedBudget)}
@@ -232,7 +232,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
           </div>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs">
           <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider">Spend to Date</div>
           <div className="text-lg sm:text-xl font-display font-bold text-accent mt-1">
             {formatCurrency(budgetData.spendToDate)}
@@ -242,7 +242,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
           </div>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs">
           <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider">Remaining Funds</div>
           <div className="text-lg sm:text-xl font-display font-bold text-[#526E55] mt-1">
             {formatCurrency(budgetData.remaining)}
@@ -252,7 +252,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
           </div>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-line shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line shadow-2xs">
           <div className="text-[10px] sm:text-[11px] font-bold text-muted uppercase tracking-wider">Planned vs Actual</div>
           <div
             className={`text-lg sm:text-xl font-display font-bold mt-1 ${
@@ -268,7 +268,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
       </div>
 
       {/* Plan Marker Progression Bar */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-line shadow-2xs space-y-3">
+      <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-line shadow-2xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
           <div className="flex items-center gap-2">
             <span className="font-display font-bold text-xs sm:text-sm text-ink">Schedule vs Spend Progress</span>
@@ -310,7 +310,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
       </div>
 
       {/* Phase Spend Breakdown */}
-      <div className="bg-white rounded-2xl border border-line shadow-2xs overflow-hidden">
+      <div className="bg-surface rounded-2xl border border-line shadow-2xs overflow-hidden">
         <div className="px-4 sm:px-5 py-3 sm:py-3.5 bg-canvas border-b border-line">
           <h4 className="font-display font-bold text-xs sm:text-sm text-ink">Phase Budget Allocations</h4>
           <p className="text-[10px] sm:text-[11px] text-muted">Expenditure tracked by project execution phase</p>
@@ -361,7 +361,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
       {/* Record Spend Modal / Bottom Sheet */}
       {showSpendModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>
@@ -442,7 +442,7 @@ export const ProjectBudgetTab: React.FC<ProjectBudgetTabProps> = ({ projectId, p
       {/* Edit Budget Modal (CEO & CTO) */}
       {showEditBudgetModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="w-full max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border-t sm:border border-line space-y-4 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
 
             <div>

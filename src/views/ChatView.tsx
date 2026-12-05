@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { MessageSquare, FolderKanban, ChevronRight, Hash } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { MessageSquare, FolderKanban, Hash, Search, ChevronLeft } from 'lucide-react';
 import { ProjectChatTab } from '../components/ProjectChatTab.tsx';
 import { Project } from '../types.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -10,6 +10,8 @@ export const ChatView: React.FC = () => {
   const { currentUser } = useAuth();
   const { data: projects = [], isLoading: loading } = useProjectsQuery(currentUser?.id);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [mobileShowPane, setMobileShowPane] = useState(false);
+  const [channelSearch, setChannelSearch] = useState('');
   const [unreadMap, setUnreadMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -18,7 +20,6 @@ export const ChatView: React.FC = () => {
     }
   }, [projects, selectedProject]);
 
-  // Fetch unread count map across all accessible projects
   const fetchUnreadCounts = async () => {
     try {
       const res = await apiFetch('/api/chat/unread-counts');
@@ -37,99 +38,153 @@ export const ChatView: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const filteredProjects = useMemo(() => {
+    const q = channelSearch.trim().toLowerCase();
+    if (!q) return projects;
+    return projects.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.owner?.name || '').toLowerCase().includes(q)
+    );
+  }, [projects, channelSearch]);
+
+  if (loading) {
+    return (
+      <div className="h-[calc(100vh-5.5rem)] crest-surface rounded-xl flex items-center justify-center text-xs text-muted">
+        Loading chat channels...
+      </div>
+    );
+  }
+
+  if (projects.length === 0) {
+    return (
+      <div className="h-[calc(100vh-5.5rem)] crest-surface rounded-xl flex flex-col items-center justify-center text-center p-6 space-y-2">
+        <MessageSquare className="w-10 h-10 text-muted" />
+        <p className="text-sm font-bold text-ink">No active projects found</p>
+        <p className="text-xs text-muted">Create a project to start collaborating with the team.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6 pb-24">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2 pb-2 border-b border-line">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-              <span className="sm:hidden">Chat</span>
-              <span className="hidden sm:inline">Team Collaboration &amp; Chat</span>
-            </h2>
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-surface-hover text-ink-secondary shrink-0">
-              Real-time
+    <div className="h-[calc(100vh-5.5rem)] flex overflow-hidden crest-surface rounded-xl">
+      {/* Left Pane: Sticky Search Header + Scrolling Channel List */}
+      <aside
+        className={`w-full md:w-80 border-r border-line flex flex-col shrink-0 bg-surface ${
+          mobileShowPane ? 'hidden md:flex' : 'flex'
+        }`}
+      >
+        <div className="p-3.5 border-b border-line bg-surface-subtle/70 space-y-2.5 shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <FolderKanban className="w-4 h-4 text-accent" />
+              <h2 className="text-sm font-bold text-ink tracking-tight">Project Channels</h2>
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/40">
+              Live
             </span>
           </div>
-          <p className="text-xs lg:text-sm text-muted mt-0.5 break-words">
-            Project-wise group discussions and private one-to-one direct messages
-          </p>
-        </div>
-      </div>
 
-      {loading ? (
-        <div className="py-20 text-center text-xs text-muted">Loading chat channels...</div>
-      ) : projects.length === 0 ? (
-        <div className="py-16 text-center space-y-2 bg-white rounded-2xl border border-line p-6">
-          <MessageSquare className="w-10 h-10 text-line-strong mx-auto" />
-          <p className="font-display text-sm font-bold text-ink">No active projects found</p>
-          <p className="text-xs text-muted">Create a project to start collaborating with the team.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Channels Selector */}
-          <div className="lg:col-span-4 space-y-2">
-            <div className="text-[11px] font-bold text-muted uppercase px-1 mb-1 flex items-center gap-1.5">
-              <FolderKanban className="w-3.5 h-3.5" />
-              Project Channels
-            </div>
-
-            <div className="flex flex-row overflow-x-auto no-scrollbar gap-2 pb-1 lg:flex-col lg:overflow-visible lg:gap-1.5">
-              {projects.map((proj) => {
-                const isSelected = selectedProject?.id === proj.id;
-                const unread = unreadMap[proj.id] || 0;
-                return (
-                  <button
-                    key={proj.id}
-                    onClick={() => setSelectedProject(proj)}
-                    className={`shrink-0 w-auto min-w-[150px] max-w-[220px] lg:w-full lg:max-w-none text-left p-2.5 sm:p-3 rounded-2xl border transition-all flex items-center justify-between gap-2 cursor-pointer ${
-                      isSelected
-                        ? 'bg-white border-accent shadow-xs ring-1 ring-accent/20'
-                        : 'bg-canvas border-line hover:bg-white hover:border-line-strong'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <Hash className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-accent' : 'text-muted'}`} />
-                        <span className={`text-xs font-bold truncate ${isSelected ? 'text-accent' : 'text-ink'}`}>
-                          {proj.name}
-                        </span>
-                      </div>
-                      <div className="text-[10px] sm:text-[11px] text-muted truncate mt-0.5">
-                        {proj.phases?.length || 0} phases &bull; {proj.owner?.name || 'Owner'}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {unread > 0 && (
-                        <span className="px-1.5 py-0.2 text-[10px] font-bold bg-accent text-white rounded-full">
-                          {unread}
-                        </span>
-                      )}
-                      <ChevronRight className={`w-4 h-4 shrink-0 hidden lg:block ${isSelected ? 'text-accent' : 'text-[#C0B9AF]'}`} />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={channelSearch}
+              onChange={(e) => setChannelSearch(e.target.value)}
+              placeholder="Search channels..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-canvas border border-line text-xs text-ink placeholder:text-muted focus:outline-hidden focus:border-brand"
+            />
           </div>
+        </div>
 
-          {/* Active Chat Conversation Canvas */}
-          <div className="lg:col-span-8">
-            {selectedProject ? (
+        <div className="flex-1 overflow-y-auto divide-y divide-line/60">
+          {filteredProjects.length === 0 ? (
+            <div className="p-6 text-center text-xs text-muted">
+              No channels match "{channelSearch}"
+            </div>
+          ) : (
+            filteredProjects.map((proj) => {
+              const isSelected = selectedProject?.id === proj.id;
+              const unread = unreadMap[proj.id] || 0;
+              return (
+                <button
+                  key={proj.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedProject(proj);
+                    setMobileShowPane(true);
+                  }}
+                  className={`w-full text-left px-4 py-3 transition-colors flex items-center justify-between gap-2.5 cursor-pointer border-l-2 ${
+                    isSelected
+                      ? 'bg-accent-soft border-l-[#A8245B]'
+                      : 'border-l-transparent hover:bg-surface-hover/50'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <Hash
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          isSelected ? 'text-accent' : 'text-muted'
+                        }`}
+                      />
+                      <span
+                        className={`text-xs font-semibold truncate ${
+                          isSelected ? 'text-ink' : 'text-ink/90'
+                        }`}
+                      >
+                        {proj.name}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-muted truncate mt-0.5 tabular-nums">
+                      {proj.phases?.length || 0} phases &bull; {proj.owner?.name || 'Owner'}
+                    </div>
+                  </div>
+
+                  {unread > 0 && (
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-gradient-to-r from-[#A8245B] to-[#D49446] text-white rounded-full tabular-nums shrink-0">
+                      {unread}
+                    </span>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </aside>
+
+      {/* Right Pane: Active Conversation */}
+      <section
+        className={`flex-1 flex flex-col min-w-0 bg-canvas/60 ${
+          mobileShowPane ? 'flex' : 'hidden md:flex'
+        }`}
+      >
+        {selectedProject ? (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="md:hidden px-3 py-2 border-b border-line bg-surface-subtle flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileShowPane(false)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Channels
+              </button>
+              <span className="text-xs font-bold text-ink truncate">#{selectedProject.name}</span>
+            </div>
+            <div className="flex-1 min-h-0 [&>div]:!h-full [&>div]:!rounded-none [&>div]:!border-0">
               <ProjectChatTab
                 key={selectedProject.id}
                 projectId={selectedProject.id}
                 projectName={selectedProject.name}
               />
-            ) : (
-              <div className="py-24 text-center text-xs text-muted bg-white rounded-2xl border border-line">
-                Select a channel on the left to join the discussion.
-              </div>
-            )}
+            </div>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-xs text-muted">
+            Select a channel on the left to join the discussion.
+          </div>
+        )}
+      </section>
     </div>
   );
 };

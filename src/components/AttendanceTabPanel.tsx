@@ -203,66 +203,58 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({ rawMobil
 
   return (
     <div className="space-y-4">
-      {/* Top Control Bar */}
-      <div className="p-4 rounded-xl bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Top Unified Control Bar */}
+      <div className="crest-surface p-4 rounded-xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Segmented Mode Switcher */}
         <div className="inline-flex items-center p-1 rounded-xl bg-surface-subtle border border-line w-full sm:w-fit">
           <button
             type="button"
             onClick={() => setMode('daily')}
-            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer min-h-[38px] ${
+            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
               mode === 'daily'
-                ? 'bg-brand text-white shadow-2xs'
-                : 'text-muted hover:text-ink hover:bg-surface-hover'
+                ? 'bg-accent-soft text-ink border border-[#A8245B]/50'
+                : 'text-muted hover:text-ink border border-transparent'
             }`}
           >
-            <Calendar className="w-3.5 h-3.5" />
+            <Calendar className="w-3.5 h-3.5 text-accent" />
             <span>Per Day</span>
           </button>
           <button
             type="button"
             onClick={() => setMode('30day')}
-            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer min-h-[38px] ${
+            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
               mode === '30day'
-                ? 'bg-brand text-white shadow-2xs'
-                : 'text-muted hover:text-ink hover:bg-surface-hover'
+                ? 'bg-accent-soft text-ink border border-[#A8245B]/50'
+                : 'text-muted hover:text-ink border border-transparent'
             }`}
           >
-            <CalendarDays className="w-3.5 h-3.5" />
+            <CalendarDays className="w-3.5 h-3.5 text-accent" />
             <span>Last 30 Days</span>
           </button>
         </div>
 
-        {/* Status / Mock Badges */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
           {activeMeta?.mobileLinked && activeMeta.maskedMobile && (
             <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-subtle border border-line text-muted tabular-nums">
               Mobile: {activeMeta.maskedMobile}
             </span>
           )}
           {activeMeta?.isMockData && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
               Sample Data &bull; Pending Attendance API
             </span>
           )}
-        </div>
-      </div>
 
-      {/* MODE 1: PER DAY VIEW */}
-      {mode === 'daily' && (
-        <div className="space-y-4">
-          {/* Date Toolbar */}
-          <div className="p-3.5 sm:p-4 rounded-xl bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 flex-wrap">
+          {mode === 'daily' && (
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setSelectedDate((d) => shiftCalendarDate(d, -1))}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer min-h-[38px]"
+                className="p-2 rounded-lg bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer"
+                aria-label="Previous day"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Prev</span>
               </button>
-
               <input
                 type="date"
                 value={selectedDate}
@@ -270,28 +262,32 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({ rawMobil
                   if (e.target.value) setSelectedDate(e.target.value);
                 }}
                 aria-label="Select attendance date"
-                className="px-3 py-2 rounded-lg bg-surface-subtle border border-line text-xs sm:text-sm font-medium text-ink focus:outline-hidden focus:border-accent min-h-[38px]"
+                className="px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs sm:text-sm font-medium text-ink focus:outline-hidden focus:border-brand"
               />
-
               <button
                 type="button"
                 onClick={() => setSelectedDate((d) => shiftCalendarDate(d, 1))}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer min-h-[38px]"
+                className="p-2 rounded-lg bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer"
+                aria-label="Next day"
               >
-                <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
+              <button
+                type="button"
+                disabled={selectedDate === today}
+                onClick={() => setSelectedDate(today)}
+                className="crest-btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Today
+              </button>
             </div>
+          )}
+        </div>
+      </div>
 
-            <button
-              type="button"
-              disabled={selectedDate === today}
-              onClick={() => setSelectedDate(today)}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-[38px] w-full sm:w-auto"
-            >
-              Today
-            </button>
-          </div>
+      {/* MODE 1: PER DAY VIEW */}
+      {mode === 'daily' && (
+        <div className="space-y-4">
 
           {/* Content */}
           {dailyLoading ? (
@@ -353,52 +349,82 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({ rawMobil
               ].filter((c): c is NonNullable<typeof c> => c !== null);
 
               return (
-                <div className="space-y-4">
-                  {/* Status Header Card */}
-                  <div className="p-5 rounded-xl bg-surface border border-line space-y-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="crest-surface rounded-xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Left: Status Hero + Check-in / Check-out Timeline */}
+                  <div className="lg:col-span-5 space-y-4 lg:border-r lg:border-line lg:pr-6">
+                    <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="font-display text-base sm:text-lg font-bold text-ink">
+                        <h3 className="text-base sm:text-lg font-bold text-ink">
                           {formatFullDate(rec.date)}
                         </h3>
                         <p className="text-xs text-muted mt-0.5">Read-only attendance record</p>
                       </div>
                       <span
-                        className={`inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold border w-fit ${badge.classes}`}
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border shrink-0 ${badge.classes}`}
                       >
                         {badge.label}
                       </span>
                     </div>
 
+                    {(rec.checkIn || rec.checkOut) && (
+                      <div className="p-3.5 rounded-xl bg-surface-subtle border border-line space-y-3">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                          Shift Timeline
+                        </div>
+                        <div className="space-y-2.5 pl-3 border-l border-line">
+                          {rec.checkIn && (
+                            <div className="relative pl-3">
+                              <span className="absolute -left-[16.5px] top-1.5 w-2 h-2 rounded-full bg-emerald-400" />
+                              <div className="text-[11px] text-muted">Check-In</div>
+                              <div className="text-sm font-bold text-ink tabular-nums">{rec.checkIn}</div>
+                            </div>
+                          )}
+                          {rec.checkOut && (
+                            <div className="relative pl-3">
+                              <span className="absolute -left-[16.5px] top-1.5 w-2 h-2 rounded-full bg-[#D49446]" />
+                              <div className="text-[11px] text-muted">Check-Out</div>
+                              <div className="text-sm font-bold text-ink tabular-nums">{rec.checkOut}</div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {rec.remarks && (
-                      <div className="pt-2 border-t border-line text-xs text-muted">
+                      <div className="p-3 rounded-xl bg-surface-subtle/70 border border-line text-xs text-muted">
                         <strong className="text-ink">Remarks:</strong> {rec.remarks}
                       </div>
                     )}
                   </div>
 
-                  {/* Conditional Metrics Grid */}
-                  {detailCards.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      {detailCards.map((card) => {
-                        const Icon = card.icon;
-                        return (
-                          <div
-                            key={card.label}
-                            className="p-3.5 rounded-xl bg-surface border border-line space-y-1"
-                          >
-                            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted flex items-center gap-1.5">
-                              <Icon className="w-3.5 h-3.5 text-accent shrink-0" />
-                              <span>{card.label}</span>
+                  {/* Right: Conditional Metrics Grid */}
+                  <div className="lg:col-span-7">
+                    {detailCards.length > 0 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {detailCards.map((card) => {
+                          const Icon = card.icon;
+                          return (
+                            <div
+                              key={card.label}
+                              className="p-3.5 rounded-xl bg-surface-subtle border border-line space-y-1"
+                            >
+                              <div className="text-[11px] font-semibold uppercase tracking-wide text-muted flex items-center gap-1.5">
+                                <Icon className="w-3.5 h-3.5 text-accent shrink-0" />
+                                <span>{card.label}</span>
+                              </div>
+                              <div className="text-sm sm:text-base font-bold text-ink tabular-nums">
+                                {card.value}
+                              </div>
                             </div>
-                            <div className="text-sm sm:text-base font-bold text-ink tabular-nums">
-                              {card.value}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="p-6 rounded-xl bg-surface-subtle/50 border border-line text-center text-xs text-muted">
+                        No additional time metrics recorded for this date.
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })()
@@ -536,7 +562,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({ rawMobil
                   ].map((item) => (
                     <div
                       key={item.label}
-                      className="p-3 rounded-xl bg-surface border border-line space-y-1"
+                      className="crest-surface p-3 rounded-xl space-y-1"
                     >
                       <div className="text-[10px] font-bold uppercase tracking-wider text-muted">
                         {item.label}
@@ -552,16 +578,16 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({ rawMobil
               {/* Conditional 30-Day Log */}
               {thirtyDayData && thirtyDayData.records.length > 0 && (
                 filteredRecords.length === 0 ? (
-                  <div className="p-6 rounded-xl bg-surface border border-line text-center text-xs sm:text-sm text-muted">
+                  <div className="crest-surface p-6 rounded-xl text-center text-xs sm:text-sm text-muted">
                     No days match the selected status filter.
                   </div>
                 ) : (
                   <>
                     {/* Desktop Table (md+) */}
-                    <div className="hidden md:block rounded-xl bg-surface border border-line overflow-hidden">
+                    <div className="hidden md:block crest-surface rounded-xl overflow-hidden">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="bg-surface-subtle border-b border-line text-[11px] font-bold uppercase tracking-wider text-muted">
+                          <tr className="crest-table-header">
                             <th className="py-3 px-4">Date</th>
                             <th className="py-3 px-4">Day</th>
                             <th className="py-3 px-4">Status</th>
