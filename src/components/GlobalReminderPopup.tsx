@@ -15,7 +15,7 @@ export interface DueReminder {
 }
 
 export const GlobalReminderPopup: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, isSuperAdmin } = useAuth();
   const userId = currentUser?.id;
 
   const [socketReminders, setSocketReminders] = useState<DueReminder[]>([]);
@@ -30,13 +30,13 @@ export const GlobalReminderPopup: React.FC = () => {
       const data = await res.json();
       return Array.isArray(data) ? data : [];
     },
-    enabled: Boolean(userId),
+    enabled: Boolean(userId && !isSuperAdmin),
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || isSuperAdmin) return;
     const socket = getSocket(userId);
 
     const handleReminderDue = (reminder: DueReminder) => {
@@ -64,7 +64,7 @@ export const GlobalReminderPopup: React.FC = () => {
       socket.off('reminder:due', handleReminderDue);
       socket.off('reminder:dismissed', handleReminderDismissed);
     };
-  }, [userId]);
+  }, [userId, isSuperAdmin]);
 
   const activeQueue = useMemo(() => {
     const map = new Map<string, DueReminder>();
@@ -85,7 +85,7 @@ export const GlobalReminderPopup: React.FC = () => {
     });
   }, [polledReminders, socketReminders, dismissedIds]);
 
-  if (!userId || activeQueue.length === 0) {
+  if (!userId || isSuperAdmin || activeQueue.length === 0) {
     return null;
   }
 

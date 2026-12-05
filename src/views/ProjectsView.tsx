@@ -775,13 +775,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                     }}
                   >
                     <option value="">I will be the owner (default)</option>
-                    {directory
-                      .filter((u) => u.role === 'CTO' || u.role === 'Employee')
-                      .map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.name} ({user.role === 'CTO' ? 'CTO' : 'Employee'})
-                        </option>
-                      ))}
+                    {directory.map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.name} ({user.roleDefinition?.name || user.role})
+                      </option>
+                    ))}
                   </select>
                   <p className="mt-1 text-xs text-muted">
                     Leave blank to assign yourself as owner.

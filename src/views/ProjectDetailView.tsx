@@ -180,9 +180,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     >();
 
     if (project.owner) {
-      const isIntern =
-        (project.owner as any).roleDefinition?.rank === 4 ||
-        (project.owner as any).role === 'Intern';
+      const isIntern = ((project.owner as any).roleDefinition?.rank ?? 3) >= 4;
       map.set(project.owner.id, {
         id: project.owner.id,
         name: project.owner.name,
@@ -190,8 +188,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           (project.owner as any).roleDefinition?.name ||
           (project.owner as any).role ||
           'Project Owner',
-        roleRank: (project.owner as any).roleDefinition?.rank ?? ((project.owner as any).role === 'CEO' ? 1 : (project.owner as any).role === 'CTO' ? 2 : 3),
-        isExecutive: Boolean((project.owner as any).roleDefinition?.isExecutive || (project.owner as any).role === 'CEO'),
+        roleRank: (project.owner as any).roleDefinition?.rank ?? 3,
+        isExecutive: Boolean((project.owner as any).roleDefinition?.isExecutive),
         isIntern,
         membershipType: 'Project Owner',
         avatarUrl: project.owner.avatarUrl,
@@ -202,14 +200,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
     project.memberships?.forEach((m: any) => {
       if (m.user && !map.has(m.user.id)) {
-        const isIntern =
-          m.user.roleDefinition?.rank === 4 || m.user.role === 'Intern';
+        const isIntern = (m.user.roleDefinition?.rank ?? 3) >= 4;
         map.set(m.user.id, {
           id: m.user.id,
           name: m.user.name,
           roleName: m.user.roleDefinition?.name || m.user.role || 'Member',
-          roleRank: m.user.roleDefinition?.rank ?? (m.user.role === 'CEO' ? 1 : m.user.role === 'CTO' ? 2 : 3),
-          isExecutive: Boolean(m.user.roleDefinition?.isExecutive || m.user.role === 'CEO'),
+          roleRank: m.user.roleDefinition?.rank ?? 3,
+          isExecutive: Boolean(m.user.roleDefinition?.isExecutive),
           isIntern,
           membershipType: m.role || 'Member',
           avatarUrl: m.user.avatarUrl,
@@ -223,9 +220,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       ph.tasks?.forEach((t) => {
         if (t.assignee) {
           if (!map.has(t.assignee.id)) {
-            const isIntern =
-              (t.assignee as any).roleDefinition?.rank === 4 ||
-              (t.assignee as any).role === 'Intern';
+            const isIntern = ((t.assignee as any).roleDefinition?.rank ?? 3) >= 4;
             map.set(t.assignee.id, {
               id: t.assignee.id,
               name: t.assignee.name,
@@ -233,8 +228,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 (t.assignee as any).roleDefinition?.name ||
                 (t.assignee as any).role ||
                 'Contributor',
-              roleRank: (t.assignee as any).roleDefinition?.rank ?? ((t.assignee as any).role === 'CEO' ? 1 : (t.assignee as any).role === 'CTO' ? 2 : 3),
-              isExecutive: Boolean((t.assignee as any).roleDefinition?.isExecutive || (t.assignee as any).role === 'CEO'),
+              roleRank: (t.assignee as any).roleDefinition?.rank ?? 3,
+              isExecutive: Boolean((t.assignee as any).roleDefinition?.isExecutive),
               isIntern,
               membershipType: 'Contributor',
               avatarUrl: t.assignee.avatarUrl,
@@ -718,12 +713,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       const targetMember = projectMembers.find((m) => m.id === memberUserId);
       if (
         targetMember &&
-        (targetMember.roleName === 'CEO' ||
-          targetMember.roleName === 'CTO' ||
-          targetMember.isExecutive ||
+        (targetMember.isExecutive ||
           (targetMember.roleRank !== undefined && targetMember.roleRank <= 2))
       ) {
-        showToast('error', 'Project owners cannot remove executive leadership (CEO / CTO) from project membership.');
+        showToast('error', 'Project owners cannot remove executive leadership from project membership.');
         return;
       }
     }
@@ -2758,9 +2751,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                     )}
                                     {task.assignee && (
                                       <span
-                                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${(task.assignee.roleDefinition?.rank === 4 || task.assignee.role === 'Intern')
+                                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${((task.assignee.roleDefinition?.rank ?? 3) >= 4)
                                           ? 'bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]'
-                                          : (task.assignee.roleDefinition?.rank === 2 || task.assignee.role === 'CTO')
+                                          : ((task.assignee.roleDefinition?.rank ?? 3) <= 2)
                                             ? 'bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]'
                                             : 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
                                           }`}
@@ -3170,7 +3163,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           <span
                             className={`text-[9px] font-semibold px-2 py-0.5 rounded-full border ${member.isIntern
                               ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
-                              : member.roleName === 'CTO' || member.roleName === 'CEO'
+                              : member.isExecutive || (member.roleRank !== undefined && member.roleRank <= 2)
                                 ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
                                 : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                               }`}
@@ -3225,8 +3218,6 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       </div>
                       {(() => {
                         const isLeadershipMember =
-                          member.roleName === 'CEO' ||
-                          member.roleName === 'CTO' ||
                           member.isExecutive ||
                           (member.roleRank !== undefined && member.roleRank <= 2);
 

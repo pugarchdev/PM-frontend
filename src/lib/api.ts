@@ -167,6 +167,25 @@ export async function apiFetch(input: string | URL | Request, init?: RequestInit
         console.warn(`[API] ${method} ${typeof url === 'string' ? url : (url as any).url} -> ${res.status} (${elapsed}ms)`);
       }
 
+      if (res.status === 403 && typeof window !== 'undefined') {
+        const reqPath = typeof url === 'string' ? url : (url as any).url || '';
+        if (!reqPath.includes('/api/auth/login')) {
+          res
+            .clone()
+            .json()
+            .then((body) => {
+              const msg = typeof body?.error === 'string' ? body.error : '';
+              if (
+                msg.toLowerCase().includes('suspended') ||
+                msg.toLowerCase().includes('not linked to an active company')
+              ) {
+                window.dispatchEvent(new CustomEvent('ff:company-suspended', { detail: { message: msg } }));
+              }
+            })
+            .catch(() => {});
+        }
+      }
+
       return res;
     } catch (err: any) {
       const elapsed = Date.now() - startTime;

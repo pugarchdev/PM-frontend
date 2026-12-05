@@ -64,7 +64,10 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
   const { data: allActiveUsers = [] } = useUsersListQuery(currentUser?.id);
 
   const users = usersData as ManagedUser[];
-  const roles = rolesData as RoleOption[];
+  const roles = useMemo(
+    () => (rolesData as RoleOption[]).filter((r: any) => !r.isSuperAdmin),
+    [rolesData]
+  );
   const loading = usersLoading || rolesLoading;
   const [mutationError, setMutationError] = useState<string | null>(null);
   const error = mutationError || (usersErr ? (usersErr as Error).message : null);
@@ -86,7 +89,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
     return list.filter((u) => {
       if (u.isSignupCompleted === false) return false;
       if (selectedRole?.rank !== undefined) {
-        const mgrRank = u.roleDefinition?.rank ?? (u.role === 'CEO' || u.role === 'HR' ? 1 : u.role === 'CTO' ? 2 : u.role === 'Employee' ? 3 : 4);
+        const mgrRank = u.roleDefinition?.rank ?? u.roleRank ?? 3;
         return mgrRank < selectedRole.rank;
       }
       return true;
@@ -95,7 +98,9 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
 
   useEffect(() => {
     if (roles.length > 0 && !formRoleId) {
-      const defaultRole = roles.find((r: any) => r.name === 'Employee') || roles[roles.length - 1];
+      const defaultRole =
+        roles.find((r: any) => !r.isExecutive && !r.canManageUsers) ||
+        roles[roles.length - 1];
       setFormRoleId(defaultRole.id);
     }
   }, [roles, formRoleId]);
@@ -326,7 +331,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({ isOpen
                             <span className="text-xs font-bold text-ink truncate">{u.name}</span>
                             <span
                               className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                                u.roleDefinition?.isExecutive || u.role === 'CEO'
+                                u.roleDefinition?.isExecutive || u.isExecutive
                                   ? 'bg-accent-soft text-brand-hover border border-accent-border'
                                   : (u.roleRank ?? 3) <= 2
                                   ? 'bg-[#EBF2EB] text-[#2D5A34] border border-[#C6DEC7]'

@@ -23,6 +23,8 @@ import { UserManagementView } from './views/UserManagementView.tsx';
 import { UserDetailView } from './views/UserDetailView.tsx';
 import { ProfileView } from './views/ProfileView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
+import { EmployeeCornerView } from './views/EmployeeCornerView.tsx';
+import { SuperAdminCompaniesView } from './views/SuperAdminCompaniesView.tsx';
 import pugLogo from './assets/pugarch-logo.png';
 import { getSocket } from './lib/socket.ts';
 import { apiFetch } from './lib/api.ts';
@@ -37,6 +39,7 @@ const pathToTab: Record<string, NavTab> = {
   '/issues': 'issues',
   '/workload': 'workload',
   '/chat': 'chat',
+  '/employee-corner': 'employee-corner',
 };
 
 const tabToPath: Record<NavTab, string> = {
@@ -45,6 +48,7 @@ const tabToPath: Record<NavTab, string> = {
   issues: '/issues',
   workload: '/workload',
   chat: '/chat',
+  'employee-corner': '/employee-corner',
 };
 
 // ─── Loading Screen ──────────────────────────────────────────────────────────
@@ -139,7 +143,12 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (currentUser && currentUser.isSignupCompleted) {
-    const destination = (location.state as any)?.from?.pathname || '/dashboard';
+    if (currentUser.isSuperAdmin) {
+      return <Navigate to="/super-admin/companies" replace />;
+    }
+    const fromPath = (location.state as any)?.from?.pathname;
+    const destination =
+      fromPath && !fromPath.startsWith('/super-admin') ? fromPath : '/dashboard';
     return <Navigate to={destination} replace />;
   }
 
@@ -208,7 +217,7 @@ function CalendarPage({
 
 // ─── Authenticated Application Shell ─────────────────────────────────────────
 function AuthenticatedLayout() {
-  const { currentUser } = useAuth();
+  const { currentUser, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -229,13 +238,15 @@ function AuthenticatedLayout() {
     ? 'projects'
     : pathToTab[currentPath] ?? 'alerts';
 
-  // Lightweight unread notification count for top brand bar
-  const { data: unreadCountData } = useNotificationUnreadCountQuery(currentUser?.id);
+  // Lightweight unread notification count for top brand bar (tenant users only)
+  const { data: unreadCountData } = useNotificationUnreadCountQuery(
+    isSuperAdmin ? undefined : currentUser?.id
+  );
   const unreadNotificationsCount = unreadCountData?.unreadCount ?? 0;
 
-  // Real-time notification updates
+  // Real-time notification updates (tenant users only)
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser || isSuperAdmin) return;
     const socket = getSocket(currentUser.id);
     const handleNewNotification = () => {
       queryClient.invalidateQueries({ queryKey: ['notification-unread-count', currentUser.id] });
@@ -247,10 +258,10 @@ function AuthenticatedLayout() {
     return () => {
       socket.off('notification:new', handleNewNotification);
     };
-  }, [currentUser]);
+  }, [currentUser, isSuperAdmin]);
 
-  // TanStack Query for badge counts (uses lightweight /api/alerts/badges endpoint)
-  const { data: badgesData } = useBadgesQuery(currentUser?.id);
+  // TanStack Query for badge counts (tenant users only)
+  const { data: badgesData } = useBadgesQuery(isSuperAdmin ? undefined : currentUser?.id);
 
   useEffect(() => {
     if (badgesData) {
@@ -275,6 +286,26 @@ function AuthenticatedLayout() {
     navigate('/calendar');
     scrollToTop();
   };
+
+  if (isSuperAdmin) {
+    return (
+      <div className="h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible bg-canvas text-ink flex flex-col antialiased selection:bg-accent-soft selection:text-accent">
+        <TopNav />
+        <main
+          ref={mainScrollRef}
+          className="flex-1 w-full overflow-y-auto overflow-x-hidden sm:overflow-visible"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-12">
+            <Routes>
+              <Route path="/super-admin/companies" element={<SuperAdminCompaniesView />} />
+              <Route path="*" element={<Navigate to="/super-admin/companies" replace />} />
+            </Routes>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible bg-canvas text-ink flex flex-col antialiased selection:bg-accent-soft selection:text-accent">
@@ -339,6 +370,7 @@ function AuthenticatedLayout() {
             />
             <Route path="/profile" element={<ProfileView />} />
             <Route path="/settings" element={<SettingsView />} />
+            <Route path="/employee-corner" element={<EmployeeCornerView />} />
             <Route
               path="/notifications"
               element={

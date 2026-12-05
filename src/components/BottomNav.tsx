@@ -1,7 +1,7 @@
 import React from 'react';
-import { Bell, FolderKanban, AlertCircle, Users, MessageSquare } from 'lucide-react';
+import { Bell, FolderKanban, AlertCircle, Users, MessageSquare, IdCard } from 'lucide-react';
 
-export type NavTab = 'alerts' | 'projects' | 'issues' | 'workload' | 'chat';
+export type NavTab = 'alerts' | 'projects' | 'issues' | 'workload' | 'chat' | 'employee-corner';
 
 interface BottomNavProps {
   activeTab: NavTab;
@@ -46,6 +46,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       label: 'Chat',
       icon: MessageSquare,
       subBadge: 'P2',
+    },
+    {
+      id: 'employee-corner' as NavTab,
+      label: 'Employee',
+      icon: IdCard,
     },
   ];
 
