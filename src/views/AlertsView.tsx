@@ -63,7 +63,10 @@ interface AlertsViewProps {
 
 export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowCalendar }) => {
   const navigate = useNavigate();
-  const { currentUser, isCEO } = useAuth();
+  const { currentUser, isCEO, isSuperAdmin } = useAuth();
+  const isEmployeeCornerEnabled = Boolean(
+    currentUser && !isSuperAdmin && currentUser.company?.employeeCornerEnabled === true
+  );
   const {
     data,
     isLoading: loading,
@@ -468,63 +471,65 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
       </div>
 
       {/* Employee Corner Shortcut Card */}
-      <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-accent-soft text-accent border border-line flex items-center justify-center shrink-0">
-            <IdCard className="w-5 h-5" />
+      {isEmployeeCornerEnabled && (
+        <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-accent-soft text-accent border border-line flex items-center justify-center shrink-0">
+              <IdCard className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-sm sm:text-base font-bold text-ink">
+                Employee Corner
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                Access your employment profile, monthly salary slips, attendance, and experience letter.
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="font-display text-sm sm:text-base font-bold text-ink">
-              Employee Corner
-            </h2>
-            <p className="text-xs text-muted mt-0.5">
-              Access your employment profile, monthly salary slips, attendance, and experience letter.
-            </p>
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/employee-corner?tab=profile')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
+            >
+              <IdCard className="w-3.5 h-3.5 text-accent" />
+              <span>Profile</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/employee-corner?tab=salary-slips')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
+            >
+              <Receipt className="w-3.5 h-3.5 text-accent" />
+              <span>Salary Slips</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/employee-corner?tab=attendance')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
+            >
+              <Calendar className="w-3.5 h-3.5 text-accent" />
+              <span>Attendance</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/employee-corner?tab=experience-letter')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
+            >
+              <Award className="w-3.5 h-3.5 text-accent" />
+              <span>Experience Letter</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/employee-corner')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover text-white cursor-pointer transition-colors"
+            >
+              <span>Open</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <button
-            type="button"
-            onClick={() => navigate('/employee-corner?tab=profile')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
-          >
-            <IdCard className="w-3.5 h-3.5 text-accent" />
-            <span>Profile</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/employee-corner?tab=salary-slips')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
-          >
-            <Receipt className="w-3.5 h-3.5 text-accent" />
-            <span>Salary Slips</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/employee-corner?tab=attendance')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
-          >
-            <Calendar className="w-3.5 h-3.5 text-accent" />
-            <span>Attendance</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/employee-corner?tab=experience-letter')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer transition-colors"
-          >
-            <Award className="w-3.5 h-3.5 text-accent" />
-            <span>Experience Letter</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/employee-corner')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover text-white cursor-pointer transition-colors"
-          >
-            <span>Open</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Summary KPI Strip */}
       {loading && !data ? (

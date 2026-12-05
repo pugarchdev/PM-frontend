@@ -12,6 +12,7 @@ export interface SuperAdminCompany {
   address: string | null;
   logoUrl: string | null;
   maxUsers: number | null;
+  employeeCornerEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   _count?: {
@@ -52,30 +53,28 @@ export interface SuperAdminRoleItem {
   isActive: boolean;
 }
 
-export interface SuperAdminUserItem {
+export interface CompanyAdminSummaryDTO {
   id: string;
-  companyId: number | null;
   name: string;
   email: string;
-  phone: string | null;
-  role: string;
-  roleId: string | null;
-  department: string | null;
-  avatarUrl: string | null;
   isSignupCompleted: boolean;
   createdAt: string;
+  roleDefinition: {
+    id: string;
+    name: string;
+    isSystemRole: boolean;
+  } | null;
 }
 
 export interface SuperAdminCompanyDetailResponse {
   company: SuperAdminCompany;
-  roles: SuperAdminRoleItem[];
-  users: {
-    items: SuperAdminUserItem[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
+  _count: {
+    users: number;
+    projects: number;
+    roles: number;
   };
+  roles: SuperAdminRoleItem[];
+  admins: CompanyAdminSummaryDTO[];
   projectCount: number;
 }
 
@@ -86,6 +85,7 @@ export interface CreateCompanyPayload {
   contactPhone?: string | null;
   address?: string | null;
   maxUsers?: number | null;
+  employeeCornerEnabled?: boolean;
   adminName: string;
   adminEmail: string;
   adminPassword: string;
@@ -101,6 +101,7 @@ export interface UpdateCompanyPayload {
   logoUrl?: string | null;
   maxUsers?: number | null;
   status?: CompanyStatus;
+  employeeCornerEnabled?: boolean;
 }
 
 export interface CreateCompanyAdminPayload {
@@ -128,21 +129,16 @@ export async function getCompanies(params?: {
 }
 
 export async function getCompanyDetail(
-  companyId: number,
-  params?: { page?: number; limit?: number }
+  companyId: number
 ): Promise<SuperAdminCompanyDetailResponse> {
-  const qs = new URLSearchParams();
-  if (params?.page) qs.set('page', String(params.page));
-  if (params?.limit) qs.set('limit', String(params.limit));
-  const query = qs.toString();
   return apiGet<SuperAdminCompanyDetailResponse>(
-    `/api/super-admin/companies/${encodeURIComponent(String(companyId))}${query ? `?${query}` : ''}`
+    `/api/super-admin/companies/${encodeURIComponent(String(companyId))}`
   );
 }
 
 export async function createCompany(
   payload: CreateCompanyPayload
-): Promise<{ company: SuperAdminCompany; rolesCount: number; admin: SuperAdminUserItem }> {
+): Promise<{ company: SuperAdminCompany; rolesCount: number; admin: CompanyAdminSummaryDTO }> {
   return apiSend('/api/super-admin/companies', 'POST', payload);
 }
 
@@ -156,7 +152,7 @@ export async function updateCompany(
 export async function createCompanyAdmin(
   companyId: number,
   payload: CreateCompanyAdminPayload
-): Promise<{ admin: SuperAdminUserItem }> {
+): Promise<{ admin: CompanyAdminSummaryDTO }> {
   return apiSend(
     `/api/super-admin/companies/${encodeURIComponent(String(companyId))}/admins`,
     'POST',

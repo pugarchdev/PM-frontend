@@ -14,6 +14,9 @@ interface TopNavProps {
 
 export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalendar, unreadCount = 0 }) => {
   const { currentUser, logout, isLoading, isSuperAdmin, isExecutive, roleRank, company, hasPermission } = useAuth();
+  const isEmployeeCornerEnabled = Boolean(
+    currentUser && !isSuperAdmin && company?.employeeCornerEnabled === true
+  );
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserManagementOpen, setIsUserManagementOpen] = useState(false);
@@ -147,14 +150,16 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalen
                 )}
 
                 {/* Employee Corner Button */}
-                <button
-                  id="top-nav-employee-corner-btn"
-                  onClick={() => navigate('/employee-corner')}
-                  className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 rounded-lg bg-surface-subtle hover:bg-surface-hover border border-line text-muted hover:text-ink transition-colors flex items-center justify-center cursor-pointer"
-                  title="Employee Corner"
-                >
-                  <IdCard className="w-4 h-4" />
-                </button>
+                {isEmployeeCornerEnabled && (
+                  <button
+                    id="top-nav-employee-corner-btn"
+                    onClick={() => navigate('/employee-corner')}
+                    className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 rounded-lg bg-surface-subtle hover:bg-surface-hover border border-line text-muted hover:text-ink transition-colors flex items-center justify-center cursor-pointer"
+                    title="Employee Corner"
+                  >
+                    <IdCard className="w-4 h-4" />
+                  </button>
+                )}
 
                 {/* Calendar Button */}
                 {onOpenCalendar && (
@@ -289,16 +294,18 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalen
                       </button>
                     ) : (
                       <>
-                        <button
-                          onClick={() => {
-                            setIsMenuOpen(false);
-                            navigate('/employee-corner');
-                          }}
-                          className="w-full py-2 px-3 rounded-xl bg-surface-subtle hover:bg-surface-hover text-ink text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
-                        >
-                          <IdCard className="w-4 h-4 text-accent" />
-                          Employee Corner
-                        </button>
+                        {isEmployeeCornerEnabled && (
+                          <button
+                            onClick={() => {
+                              setIsMenuOpen(false);
+                              navigate('/employee-corner');
+                            }}
+                            className="w-full py-2 px-3 rounded-xl bg-surface-subtle hover:bg-surface-hover text-ink text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <IdCard className="w-4 h-4 text-accent" />
+                            Employee Corner
+                          </button>
+                        )}
                         <button
                           onClick={() => {
                             setIsMenuOpen(false);
@@ -435,16 +442,18 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalen
                   </button>
                 ) : (
                   <>
-                    <button
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        navigate('/employee-corner');
-                      }}
-                      className="w-full py-2.5 px-3 rounded-xl bg-surface-subtle text-ink text-xs font-semibold flex items-center gap-2 border border-line"
-                    >
-                      <IdCard className="w-4 h-4 text-accent" />
-                      Employee Corner
-                    </button>
+                    {isEmployeeCornerEnabled && (
+                      <button
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          navigate('/employee-corner');
+                        }}
+                        className="w-full py-2.5 px-3 rounded-xl bg-surface-subtle text-ink text-xs font-semibold flex items-center gap-2 border border-line"
+                      >
+                        <IdCard className="w-4 h-4 text-accent" />
+                        Employee Corner
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);

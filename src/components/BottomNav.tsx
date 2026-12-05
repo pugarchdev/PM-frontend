@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bell, FolderKanban, AlertCircle, Users, MessageSquare, IdCard } from 'lucide-react';
+import { useAuth } from '../context/AuthContext.tsx';
 
 export type NavTab = 'alerts' | 'projects' | 'issues' | 'workload' | 'chat' | 'employee-corner';
 
@@ -16,6 +17,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   alertsCount = 0,
   criticalIssuesCount = 0,
 }) => {
+  const { currentUser, isSuperAdmin } = useAuth();
+  const isEmployeeCornerEnabled = Boolean(
+    currentUser && !isSuperAdmin && currentUser.company?.employeeCornerEnabled === true
+  );
+
   const tabs = [
     {
       id: 'alerts' as NavTab,
@@ -47,11 +53,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       icon: MessageSquare,
       subBadge: 'P2',
     },
-    {
-      id: 'employee-corner' as NavTab,
-      label: 'Employee',
-      icon: IdCard,
-    },
+    ...(isEmployeeCornerEnabled
+      ? [
+          {
+            id: 'employee-corner' as NavTab,
+            label: 'Employee',
+            icon: IdCard,
+          },
+        ]
+      : []),
   ];
 
   return (

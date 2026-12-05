@@ -31,6 +31,7 @@ export interface CompanySummary {
   slug: string;
   status: 'ACTIVE' | 'SUSPENDED' | string;
   logoUrl?: string | null;
+  employeeCornerEnabled?: boolean;
 }
 
 export interface User {

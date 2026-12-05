@@ -218,6 +218,9 @@ function CalendarPage({
 // ─── Authenticated Application Shell ─────────────────────────────────────────
 function AuthenticatedLayout() {
   const { currentUser, isSuperAdmin } = useAuth();
+  const isEmployeeCornerEnabled = Boolean(
+    currentUser && !isSuperAdmin && currentUser.company?.employeeCornerEnabled === true
+  );
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -370,7 +373,16 @@ function AuthenticatedLayout() {
             />
             <Route path="/profile" element={<ProfileView />} />
             <Route path="/settings" element={<SettingsView />} />
-            <Route path="/employee-corner" element={<EmployeeCornerView />} />
+            <Route
+              path="/employee-corner"
+              element={
+                isEmployeeCornerEnabled ? (
+                  <EmployeeCornerView />
+                ) : (
+                  <Navigate to="/dashboard" replace />
+                )
+              }
+            />
             <Route
               path="/notifications"
               element={

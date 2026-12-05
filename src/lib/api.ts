@@ -176,8 +176,9 @@ export async function apiFetch(input: string | URL | Request, init?: RequestInit
             .then((body) => {
               const msg = typeof body?.error === 'string' ? body.error : '';
               if (
-                msg.toLowerCase().includes('suspended') ||
-                msg.toLowerCase().includes('not linked to an active company')
+                body?.code !== 'FEATURE_DISABLED' &&
+                (msg.toLowerCase().includes('suspended') ||
+                  msg.toLowerCase().includes('not linked to an active company'))
               ) {
                 window.dispatchEvent(new CustomEvent('ff:company-suspended', { detail: { message: msg } }));
               }

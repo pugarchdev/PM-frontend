@@ -54,15 +54,27 @@ function formatDate(iso: string): string {
   }
 }
 
+function EmployeeCornerBadge({ enabled }: { enabled: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${enabled
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : 'bg-slate-100 text-slate-600 border-slate-200'
+        }`}
+    >
+      {enabled ? 'Enabled' : 'Restricted'}
+    </span>
+  );
+}
+
 function StatusBadge({ status }: { status: CompanyStatus | string }) {
   const isActive = status === 'ACTIVE';
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${
-        isActive
-          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-          : 'bg-red-50 text-red-700 border-red-200'
-      }`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${isActive
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : 'bg-red-50 text-red-700 border-red-200'
+        }`}
     >
       <span
         className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-600' : 'bg-red-600'}`}
@@ -83,6 +95,13 @@ export const SuperAdminCompaniesView: React.FC = () => {
   });
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [onboardErrors, setOnboardErrors] = useState({
+    contactEmail: "",
+    contactPhone: "",
+    adminPhone: "",
+  });
+
+
 
   const [searchInput, setSearchInput] = useState<string>('');
   const [debouncedSearch, setDebouncedSearch] = useState<string>('');
@@ -104,6 +123,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
     adminEmail: '',
     adminPhone: '',
     adminPassword: '',
+    employeeCornerEnabled: true,
   });
   const [showOnboardPassword, setShowOnboardPassword] = useState<boolean>(false);
   const [onboardSubmitting, setOnboardSubmitting] = useState<boolean>(false);
@@ -128,6 +148,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
 
   const [confirmSuspendId, setConfirmSuspendId] = useState<number | null>(null);
   const [statusUpdatingId, setStatusUpdatingId] = useState<number | null>(null);
+  const [ecUpdatingId, setEcUpdatingId] = useState<number | null>(null);
 
   const [showAddAdminForm, setShowAddAdminForm] = useState<boolean>(false);
   const [addAdminForm, setAddAdminForm] = useState({
@@ -181,7 +202,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
     setConfirmSuspendId(null);
     setShowAddAdminForm(false);
     try {
-      const res = await getCompanyDetail(companyId, { page: 1, limit: 50 });
+      const res = await getCompanyDetail(companyId);
       setDetailData(res);
       setEditForm({
         name: res.company.name,
@@ -220,6 +241,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
       adminEmail: '',
       adminPhone: '',
       adminPassword: '',
+      employeeCornerEnabled: true,
     });
     setSlugManuallyEdited(false);
     setShowOnboardPassword(false);
@@ -266,7 +288,9 @@ export const SuperAdminCompaniesView: React.FC = () => {
         adminEmail: onboardForm.adminEmail.trim(),
         adminPhone: onboardForm.adminPhone.trim() || null,
         adminPassword: onboardForm.adminPassword,
+        employeeCornerEnabled: onboardForm.employeeCornerEnabled,
       });
+      setOnboardForm((prev) => ({ ...prev, employeeCornerEnabled: true }));
       setIsOnboardOpen(false);
       await loadCompanies();
     } catch (err: any) {
@@ -306,6 +330,31 @@ export const SuperAdminCompaniesView: React.FC = () => {
       setEditMessage({ type: 'error', text: err?.message || 'Failed to update company.' });
     } finally {
       setEditSaving(false);
+    }
+  };
+
+  const handleToggleEmployeeCorner = async (company: SuperAdminCompany) => {
+    if (ecUpdatingId === company.id) return;
+    setEcUpdatingId(company.id);
+    setEditMessage(null);
+    try {
+      const nextEnabled = !company.employeeCornerEnabled;
+      const res = await updateCompany(company.id, { employeeCornerEnabled: nextEnabled });
+      if (detailData && detailData.company.id === company.id) {
+        setDetailData({ ...detailData, company: res.company });
+      }
+      setEditMessage({
+        type: 'success',
+        text: `Employee Corner ${nextEnabled ? 'enabled' : 'restricted'} for ${company.name}.`,
+      });
+      await loadCompanies();
+    } catch (err: any) {
+      setEditMessage({
+        type: 'error',
+        text: err?.message || 'Failed to update Employee Corner access.',
+      });
+    } finally {
+      setEcUpdatingId(null);
     }
   };
 
@@ -462,11 +511,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
                 setStatusFilter(status);
                 setPage(1);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer min-h-[36px] ${
-                statusFilter === status
-                  ? 'bg-brand text-white border-brand'
-                  : 'bg-surface-subtle text-ink border-line hover:bg-surface-hover'
-              }`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer min-h-[36px] ${statusFilter === status
+                ? 'bg-brand text-white border-brand'
+                : 'bg-surface-subtle text-ink border-line hover:bg-surface-hover'
+                }`}
             >
               {status === 'ALL' ? 'All' : status === 'ACTIVE' ? 'Active' : 'Suspended'}
             </button>
@@ -544,6 +592,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                 <tr className="bg-surface-subtle border-b border-line text-[11px] font-bold uppercase tracking-wider text-muted">
                   <th className="py-3 px-4">Company &amp; Slug</th>
                   <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Employee Corner</th>
                   <th className="py-3 px-4">Users / Seat Cap</th>
                   <th className="py-3 px-4">Projects</th>
                   <th className="py-3 px-4">Roles</th>
@@ -568,6 +617,9 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4">
                         <StatusBadge status={company.status} />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <EmployeeCornerBadge enabled={company.employeeCornerEnabled !== false} />
                       </td>
                       <td className="py-3.5 px-4 tabular-nums text-ink">
                         {usersCount}
@@ -594,11 +646,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleToggleCompanyStatus(company)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${
-                              company.status === 'ACTIVE'
-                                ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
-                            }`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${company.status === 'ACTIVE'
+                              ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
+                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                              }`}
                           >
                             {isBusy ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -649,6 +700,9 @@ export const SuperAdminCompaniesView: React.FC = () => {
                     <span>
                       Roles: <strong className="text-ink">{rolesCount}</strong>
                     </span>
+                    <span className="inline-flex items-center gap-1">
+                      Employee Corner: <EmployeeCornerBadge enabled={company.employeeCornerEnabled !== false} />
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-1">
@@ -663,11 +717,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleToggleCompanyStatus(company)}
-                      className={`w-full py-2 px-3 rounded-lg text-xs font-semibold border cursor-pointer min-h-[40px] flex items-center justify-center gap-1.5 ${
-                        company.status === 'ACTIVE'
-                          ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
-                      }`}
+                      className={`w-full py-2 px-3 rounded-lg text-xs font-semibold border cursor-pointer min-h-[40px] flex items-center justify-center gap-1.5 ${company.status === 'ACTIVE'
+                        ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
+                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                        }`}
                     >
                       {isBusy ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -794,29 +847,85 @@ export const SuperAdminCompaniesView: React.FC = () => {
                     <label className="block text-xs font-semibold text-ink mb-1">
                       Contact Email
                     </label>
+
                     <input
                       type="email"
                       value={onboardForm.contactEmail}
-                      onChange={(e) =>
-                        setOnboardForm((prev) => ({ ...prev, contactEmail: e.target.value }))
-                      }
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setOnboardForm((prev) => ({
+                          ...prev,
+                          contactEmail: value,
+                        }));
+                      }}
+                      onBlur={() => {
+                        const email = onboardForm.contactEmail.trim();
+                        const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+
+                        setOnboardErrors((prev) => ({
+                          ...prev,
+                          contactEmail:
+                            email && !isValid
+                              ? "Please enter a valid email address."
+                              : "",
+                        }));
+                      }}
                       placeholder="ops@acme.com"
-                      className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
+                      className={`w-full px-3 py-2 rounded-lg bg-surface-subtle border text-sm text-ink focus:outline-hidden focus:border-accent ${onboardErrors.contactEmail
+                        ? "border-red-500"
+                        : "border-line"
+                        }`}
                     />
+
+                    {onboardErrors.contactEmail && (
+                      <p className="text-xs text-red-500 mt-1">
+                        {onboardErrors.contactEmail}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
                       Contact Phone
                     </label>
+
                     <input
-                      type="text"
+                      type="tel"
                       value={onboardForm.contactPhone}
-                      onChange={(e) =>
-                        setOnboardForm((prev) => ({ ...prev, contactPhone: e.target.value }))
-                      }
-                      placeholder="+919876543210"
-                      className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/[^\d+]/g, "");
+
+                        setOnboardForm((prev) => ({
+                          ...prev,
+                          contactPhone: value,
+                        }));
+                      }}
+                      onBlur={() => {
+                        const phone = onboardForm.contactPhone.trim();
+                        const normalized = phone.replace(/^\+91/, "").replace(/^91/, "");
+
+                        const isValid = /^[6-9]\d{9}$/.test(normalized);
+
+                        setOnboardErrors((prev) => ({
+                          ...prev,
+                          contactPhone:
+                            phone && !isValid
+                              ? "Please enter a valid 10-digit Indian mobile number."
+                              : "",
+                        }));
+                      }}
+                      maxLength={10}
+                      placeholder="9876543210"
+                      className={`w-full px-3 py-2 rounded-lg bg-surface-subtle border text-sm text-ink focus:outline-hidden focus:border-accent ${onboardErrors.contactPhone
+                        ? "border-red-500"
+                        : "border-line"
+                        }`}
                     />
+
+                    {onboardErrors.contactPhone && (
+                      <p className="text-xs text-red-500 mt-1">
+                        {onboardErrors.contactPhone}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
@@ -849,6 +958,23 @@ export const SuperAdminCompaniesView: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-surface-subtle border border-line cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={onboardForm.employeeCornerEnabled}
+                  onChange={(e) =>
+                    setOnboardForm((prev) => ({
+                      ...prev,
+                      employeeCornerEnabled: e.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 h-4 w-4 rounded border-line text-accent focus:ring-accent"
+                />
+                <span className="text-xs text-ink font-medium leading-snug">
+                  Enable Employee Corner (Profile, Attendance, Salary Slips, Experience Letters)
+                </span>
+              </label>
 
               {/* Initial Company Admin */}
               <div className="space-y-3 pt-2 border-t border-line">
@@ -890,15 +1016,38 @@ export const SuperAdminCompaniesView: React.FC = () => {
                     <label className="block text-xs font-semibold text-ink mb-1">
                       Admin Phone (optional)
                     </label>
+
                     <input
-                      type="text"
+                      type="tel"
                       value={onboardForm.adminPhone}
-                      onChange={(e) =>
-                        setOnboardForm((prev) => ({ ...prev, adminPhone: e.target.value }))
-                      }
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/\D/g, "");
+
+                        setOnboardForm((prev) => ({ ...prev, adminPhone: value }));
+                      }}
+                      onBlur={() => {
+                        const phone = onboardForm.adminPhone.trim();
+                        const isValid = /^[6-9]\d{9}$/.test(phone);
+
+                        setOnboardErrors((prev) => ({
+                          ...prev,
+                          adminPhone:
+                            phone && !isValid
+                              ? "Please enter a valid 10-digit mobile number."
+                              : "",
+                        }));
+                      }}
+                      maxLength={10}
                       placeholder="9876543210"
-                      className="w-full px-3 py-2 rounded-lg bg-surface-subtle border border-line text-sm text-ink focus:outline-hidden focus:border-accent"
+                      className={`w-full px-3 py-2 rounded-lg bg-surface-subtle border text-sm text-ink focus:outline-hidden focus:border-accent ${onboardErrors.adminPhone ? "border-red-500" : "border-line"
+                        }`}
                     />
+
+                    {onboardErrors.adminPhone && (
+                      <p className="text-xs text-red-500 mt-1">
+                        {onboardErrors.adminPhone}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
@@ -1030,6 +1179,38 @@ export const SuperAdminCompaniesView: React.FC = () => {
                 </div>
               ) : detailData ? (
                 <>
+                  {/* Aggregate Metrics */}
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="p-3 rounded-xl bg-surface-subtle border border-line">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        Total Active Users
+                      </div>
+                      <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
+                        {detailData._count?.users ?? detailData.company._count?.users ?? 0}
+                        <span className="text-xs font-medium text-muted">
+                          {' '}
+                          / {detailData.company.maxUsers != null ? detailData.company.maxUsers : '∞'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-surface-subtle border border-line">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        Projects
+                      </div>
+                      <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
+                        {detailData._count?.projects ?? detailData.projectCount ?? 0}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-surface-subtle border border-line">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        Roles
+                      </div>
+                      <div className="text-base sm:text-lg font-bold text-ink tabular-nums mt-0.5">
+                        {detailData._count?.roles ?? detailData.roles.length}
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Status Control */}
                   <div className="p-4 rounded-xl bg-surface-subtle border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
@@ -1046,11 +1227,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       type="button"
                       disabled={statusUpdatingId === detailData.company.id}
                       onClick={() => handleToggleCompanyStatus(detailData.company)}
-                      className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition-colors shrink-0 ${
-                        detailData.company.status === 'ACTIVE'
-                          ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
-                      }`}
+                      className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition-colors shrink-0 ${detailData.company.status === 'ACTIVE'
+                        ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
+                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                        }`}
                     >
                       {statusUpdatingId === detailData.company.id ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1094,6 +1274,39 @@ export const SuperAdminCompaniesView: React.FC = () => {
                     </div>
                   )}
 
+                  {/* Employee Corner Access Control */}
+                  <div className="p-4 rounded-xl bg-surface-subtle border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-ink">
+                          Employee Corner Access
+                        </span>
+                        <EmployeeCornerBadge enabled={detailData.company.employeeCornerEnabled !== false} />
+                      </div>
+                      <p className="text-xs text-muted">
+                        Disabling immediately hides Employee Corner in the UI and blocks all /api/employee-corner/* API routes for this company.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={ecUpdatingId === detailData.company.id}
+                      onClick={() => handleToggleEmployeeCorner(detailData.company)}
+                      className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition-colors shrink-0 disabled:opacity-50 ${detailData.company.employeeCornerEnabled !== false
+                        ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+                        : 'bg-brand hover:bg-brand-hover text-white border-transparent'
+                        }`}
+                    >
+                      {ecUpdatingId === detailData.company.id && (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      )}
+                      <span>
+                        {detailData.company.employeeCornerEnabled !== false
+                          ? 'Restrict Employee Corner'
+                          : 'Enable Employee Corner'}
+                      </span>
+                    </button>
+                  </div>
+
                   {/* Edit Metadata Form */}
                   <form onSubmit={handleSaveCompanyMetadata} className="space-y-3">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
@@ -1101,11 +1314,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
                     </h3>
                     {editMessage && (
                       <div
-                        className={`p-3 rounded-lg text-xs font-medium border ${
-                          editMessage.type === 'success'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-red-50 text-red-700 border-red-200'
-                        }`}
+                        className={`p-3 rounded-lg text-xs font-medium border ${editMessage.type === 'success'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-red-50 text-red-700 border-red-200'
+                          }`}
                       >
                         {editMessage.text}
                       </div>
@@ -1229,14 +1441,19 @@ export const SuperAdminCompaniesView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Users & Add Company Admin */}
+                  {/* Company Admins & Add Company Admin */}
                   <div className="space-y-3 pt-4 border-t border-line">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2">
-                        <Users className="w-4 h-4 text-accent" />
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
-                          Company Users ({detailData.users.total})
-                        </h3>
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-accent" />
+                          <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+                            Company Admins ({detailData.admins.length})
+                          </h3>
+                        </div>
+                        <p className="text-[11px] text-muted mt-1">
+                          Only Company Admins are visible at the platform level. Regular employee directories remain isolated inside the company workspace.
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -1253,11 +1470,10 @@ export const SuperAdminCompaniesView: React.FC = () => {
 
                     {addAdminMessage && (
                       <div
-                        className={`p-3 rounded-lg text-xs font-medium border ${
-                          addAdminMessage.type === 'success'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-red-50 text-red-700 border-red-200'
-                        }`}
+                        className={`p-3 rounded-lg text-xs font-medium border ${addAdminMessage.type === 'success'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-red-50 text-red-700 border-red-200'
+                          }`}
                       >
                         {addAdminMessage.text}
                       </div>
@@ -1353,27 +1569,28 @@ export const SuperAdminCompaniesView: React.FC = () => {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-line">
-                          {detailData.users.items.length === 0 ? (
+                          {detailData.admins.length === 0 ? (
                             <tr>
                               <td colSpan={4} className="py-4 px-3 text-center text-muted">
-                                No active users yet.
+                                No designated Company Admins yet.
                               </td>
                             </tr>
                           ) : (
-                            detailData.users.items.map((u) => (
-                              <tr key={u.id}>
-                                <td className="py-2.5 px-3 font-semibold text-ink">{u.name}</td>
-                                <td className="py-2.5 px-3 text-muted">{u.email}</td>
-                                <td className="py-2.5 px-3 text-ink">{u.role}</td>
+                            detailData.admins.map((admin) => (
+                              <tr key={admin.id}>
+                                <td className="py-2.5 px-3 font-semibold text-ink">{admin.name}</td>
+                                <td className="py-2.5 px-3 text-muted">{admin.email}</td>
+                                <td className="py-2.5 px-3 text-ink">
+                                  {admin.roleDefinition?.name || 'Admin'}
+                                </td>
                                 <td className="py-2.5 px-3">
                                   <span
-                                    className={`inline-flex px-2 py-0.5 rounded text-[11px] font-semibold ${
-                                      u.isSignupCompleted
-                                        ? 'bg-emerald-50 text-emerald-700'
-                                        : 'bg-amber-50 text-amber-700'
-                                    }`}
+                                    className={`inline-flex px-2 py-0.5 rounded text-[11px] font-semibold ${admin.isSignupCompleted
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : 'bg-amber-50 text-amber-700'
+                                      }`}
                                   >
-                                    {u.isSignupCompleted ? 'Active' : 'Pending'}
+                                    {admin.isSignupCompleted ? 'Active' : 'Pending'}
                                   </span>
                                 </td>
                               </tr>
