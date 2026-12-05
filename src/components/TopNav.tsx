@@ -282,16 +282,28 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalen
                   {/* Navigation Links */}
                   <div className="pt-2 border-t border-line space-y-1">
                     {isSuperAdmin ? (
-                      <button
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          navigate('/super-admin/companies');
-                        }}
-                        className="w-full py-2 px-3 rounded-xl bg-surface-subtle hover:bg-surface-hover text-ink text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <Building2 className="w-4 h-4 text-accent" />
-                        Companies
-                      </button>
+                      <>
+                        <button
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            navigate('/super-admin/companies');
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-surface-subtle hover:bg-surface-hover text-ink text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <Building2 className="w-4 h-4 text-accent" />
+                          Companies
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            navigate('/settings');
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-surface-subtle hover:bg-surface-hover text-ink text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <Settings className="w-4 h-4 text-muted" />
+                          Settings &amp; Security
+                        </button>
+                      </>
                     ) : (
                       <>
                         {isEmployeeCornerEnabled && (
@@ -430,16 +442,28 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenNotifications, onOpenCalen
               {/* Navigation Links Mobile */}
               <div className="space-y-2 pt-2 border-t border-line">
                 {isSuperAdmin ? (
-                  <button
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      navigate('/super-admin/companies');
-                    }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-surface-subtle text-ink text-xs font-semibold flex items-center gap-2 border border-line"
-                  >
-                    <Building2 className="w-4 h-4 text-accent" />
-                    Companies
-                  </button>
+                  <>
+                    <button
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        navigate('/super-admin/companies');
+                      }}
+                      className="w-full py-2.5 px-3 rounded-xl bg-surface-subtle text-ink text-xs font-semibold flex items-center gap-2 border border-line"
+                    >
+                      <Building2 className="w-4 h-4 text-accent" />
+                      Companies
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        navigate('/settings');
+                      }}
+                      className="w-full py-2.5 px-3 rounded-xl bg-surface-subtle text-ink text-xs font-semibold flex items-center gap-2 border border-line"
+                    >
+                      <Settings className="w-4 h-4 text-muted" />
+                      Settings &amp; Security
+                    </button>
+                  </>
                 ) : (
                   <>
                     {isEmployeeCornerEnabled && (

@@ -302,6 +302,7 @@ function AuthenticatedLayout() {
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-12">
             <Routes>
               <Route path="/super-admin/companies" element={<SuperAdminCompaniesView />} />
+              <Route path="/settings" element={<SettingsView />} />
               <Route path="*" element={<Navigate to="/super-admin/companies" replace />} />
             </Routes>
           </div>
