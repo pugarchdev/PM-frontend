@@ -63,16 +63,16 @@ export const ProjectChangeLogTab: React.FC<ProjectChangeLogTabProps> = ({ projec
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-line">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-line">
+        <div className="min-w-0">
           <h3 className="font-display font-bold text-sm sm:text-base text-ink">Governance Change Log</h3>
           <p className="text-xs text-muted">
             Immutable chronological audit log of status overrides, charter adjustments, and baseline decisions
           </p>
         </div>
 
-        {/* Filter Pills with Horizontal Touch Scroll */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar  pb-1">
+        {/* Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {[
             { id: 'ALL', label: 'All Events' },
             { id: 'STATUS', label: 'Status' },
@@ -83,10 +83,10 @@ export const ProjectChangeLogTab: React.FC<ProjectChangeLogTabProps> = ({ projec
             <button
               key={pill.id}
               onClick={() => setCategoryFilter(pill.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all active:scale-95 shrink-0 cursor-pointer min-h-[44px] flex items-center justify-center ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all active:scale-95 shrink-0 cursor-pointer min-h-[40px] flex items-center justify-center ${
                 categoryFilter === pill.id
-                  ? 'bg-ink text-white border-ink shadow-2xs'
-                  : 'bg-surface text-muted border-line-strong hover:bg-surface-subtle'
+                  ? 'bg-brand text-white border-brand shadow-xs'
+                  : 'bg-surface text-muted border-line-strong hover:text-ink hover:bg-surface-subtle'
               }`}
             >
               {pill.label}

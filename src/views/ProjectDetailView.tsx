@@ -2939,48 +2939,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                         </label>
                                       )
                                     )}
-                                    <div className="relative flex-1 sm:flex-none" data-task-state-menu>
-                                      <button
-                                        type="button"
-                                        id={`task-state-select-${task.id}`}
-                                        onClick={() =>
-                                          setOpenTaskStateMenuId((prev) => (prev === task.id ? null : task.id))
+                                    <SoftSelect
+                                      id={`task-state-select-${task.id}`}
+                                      value={task.state}
+                                      onChange={(stateOpt) => {
+                                        if (stateOpt !== task.state) {
+                                          handleTaskStateChange(task.id, stateOpt as Task['state']);
                                         }
-                                        className="w-full sm:w-auto px-2.5 py-1.5 rounded-xl border border-line-strong bg-surface text-[11px] sm:text-xs font-semibold text-ink hover:border-accent focus:outline-hidden focus:border-accent cursor-pointer min-h-[34px] sm:min-h-[40px] flex items-center justify-between gap-2"
-                                      >
-                                        <span className="truncate">{task.state}</span>
-                                        <ChevronDown
-                                          className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform ${
-                                            openTaskStateMenuId === task.id ? 'rotate-180' : ''
-                                          }`}
-                                        />
-                                      </button>
-                                      {openTaskStateMenuId === task.id && (
-                                        <div className="absolute left-0 sm:right-0 sm:left-auto mt-1 z-30 min-w-[140px] w-full sm:w-40 bg-surface border border-line rounded-xl shadow-lg overflow-hidden py-1">
-                                          {(['Not started', 'In progress', 'Blocked', 'Completed'] as const).map(
-                                            (stateOpt) => (
-                                              <button
-                                                key={stateOpt}
-                                                type="button"
-                                                onClick={() => {
-                                                  setOpenTaskStateMenuId(null);
-                                                  if (stateOpt !== task.state) {
-                                                    handleTaskStateChange(task.id, stateOpt);
-                                                  }
-                                                }}
-                                                className={`w-full text-left px-3 py-1.5 text-[11px] sm:text-xs font-medium cursor-pointer transition-colors ${
-                                                  task.state === stateOpt
-                                                    ? 'bg-accent-soft text-accent font-semibold'
-                                                    : 'text-ink hover:bg-surface-hover'
-                                                }`}
-                                              >
-                                                {stateOpt}
-                                              </button>
-                                            )
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
+                                      }}
+                                      className="flex-1 sm:flex-none [&>button]:min-h-[34px] [&>button]:sm:min-h-[40px] [&>button]:px-2.5 [&>button]:py-1.5 [&>button]:text-[11px] [&>button]:sm:text-xs"
+                                      options={[
+                                        { value: 'Not started', label: 'Not started' },
+                                        { value: 'In progress', label: 'In progress' },
+                                        { value: 'Blocked', label: 'Blocked' },
+                                        { value: 'Completed', label: 'Completed' },
+                                      ]}
+                                    />
 
                                     <button
                                       type="button"
@@ -3577,18 +3551,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </h3>
             <div className="flex items-center gap-2">
               {subProjectsList.length > 0 && (
-                <select
+                <SoftSelect
                   value={issueSubProjectFilter}
-                  onChange={(e) => setIssueSubProjectFilter(e.target.value)}
-                  className="px-3 py-2 rounded-full border border-line-strong bg-surface text-xs font-medium text-ink focus:outline-hidden focus:border-accent min-h-[40px] cursor-pointer"
-                >
-                  <option value="ALL">All Sub-Projects</option>
-                  {subProjectsList.map((sp) => (
-                    <option key={sp.id} value={sp.id}>
-                      {sp.name} ({sp.type})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setIssueSubProjectFilter(val)}
+                  className="[&>button]:rounded-full [&>button]:min-h-[40px] [&>button]:px-3.5"
+                  options={[
+                    { value: 'ALL', label: 'All Sub-Projects' },
+                    ...subProjectsList.map((sp) => ({
+                      value: sp.id,
+                      label: `${sp.name} (${sp.type})`,
+                    })),
+                  ]}
+                />
               )}
               <button
                 id="raise-issue-btn"

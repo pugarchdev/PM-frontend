@@ -4,6 +4,13 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { apiSend } from '../lib/api.ts';
 import { evaluatePassword } from '../lib/passwordValidation.ts';
 import {
+  getDesktopPushState,
+  enableDesktopPush,
+  disableDesktopPush,
+  sendTestDesktopPush,
+  type DesktopPushState,
+} from '../services/pushService.ts';
+import {
   AlertCircle,
   ArrowLeft,
   Bell,
@@ -24,6 +31,73 @@ export const SettingsView: React.FC = () => {
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [pushAlerts, setPushAlerts] = useState(true);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Desktop Web Push State
+  const [desktopPush, setDesktopPush] = useState<DesktopPushState | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (isSuperAdmin) return;
+    let active = true;
+    getDesktopPushState().then((state) => {
+      if (active) setDesktopPush(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isSuperAdmin]);
+
+  const handleToggleDesktopPush = async () => {
+    if (pushBusy || !desktopPush?.supported || !desktopPush.serverEnabled) return;
+    setPushBusy(true);
+    setPushFeedback(null);
+    try {
+      const next = desktopPush.subscribed
+        ? await disableDesktopPush()
+        : await enableDesktopPush();
+      setDesktopPush(next);
+      setPushFeedback({
+        type: 'success',
+        text: next.subscribed
+          ? 'Desktop notifications enabled for this browser.'
+          : 'Desktop notifications disabled for this browser.',
+      });
+    } catch (err: any) {
+      setPushFeedback({
+        type: 'error',
+        text: err?.message || 'Failed to update desktop notification settings.',
+      });
+      const refreshed = await getDesktopPushState();
+      setDesktopPush(refreshed);
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleTestDesktopPush = async () => {
+    if (testingPush) return;
+    setTestingPush(true);
+    setPushFeedback(null);
+    try {
+      await sendTestDesktopPush();
+      setPushFeedback({
+        type: 'success',
+        text: 'Test notification dispatched to your desktop.',
+      });
+    } catch (err: any) {
+      setPushFeedback({
+        type: 'error',
+        text: err?.message || 'Failed to send test notification.',
+      });
+    } finally {
+      setTestingPush(false);
+    }
+  };
 
   // Password Change with 6-Digit Email OTP State
   const [otpSent, setOtpSent] = useState(false);
@@ -281,6 +355,94 @@ export const SettingsView: React.FC = () => {
                   </button>
                 </div>
 
+                <div className="border-t border-line/70" />
+
+                {/* Background Desktop Web Push Toggle */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium text-ink">Desktop Push Notifications</p>
+                        {desktopPush?.subscribed && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent-soft text-accent border border-accent-border">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted mt-0.5">
+                        {!desktopPush?.supported
+                          ? 'Your current browser does not support Web Push notifications.'
+                          : !desktopPush.serverEnabled
+                            ? 'Desktop Web Push is not configured on this server.'
+                            : desktopPush.permission === 'denied'
+                              ? 'Notifications are blocked in your browser site settings.'
+                              : 'Receive OS desktop alerts even on another tab or when the portal is closed.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(desktopPush?.subscribed)}
+                      disabled={
+                        pushBusy ||
+                        !desktopPush?.supported ||
+                        !desktopPush?.serverEnabled ||
+                        desktopPush?.permission === 'denied'
+                      }
+                      onClick={handleToggleDesktopPush}
+                      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${
+                        desktopPush?.subscribed
+                          ? 'bg-brand border-[#C22B69]'
+                          : 'bg-surface-subtle border-line'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                          desktopPush?.subscribed ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {desktopPush?.subscribed && (
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="text-[11px] text-muted">
+                        Verify background OS delivery on this device:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleTestDesktopPush}
+                        disabled={testingPush}
+                        className="px-3 py-1.5 rounded-lg bg-surface-subtle hover:bg-surface-hover border border-line text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                      >
+                        {testingPush ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
+                        ) : (
+                          <Bell className="w-3.5 h-3.5 text-accent" />
+                        )}
+                        <span>{testingPush ? 'Sending...' : 'Send Test'}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {pushFeedback && (
+                    <div
+                      className={`px-3.5 py-2.5 rounded-xl border text-xs flex items-center gap-2 ${
+                        pushFeedback.type === 'success'
+                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                          : 'bg-red-500/10 border-red-500/30 text-red-300'
+                      }`}
+                    >
+                      {pushFeedback.type === 'success' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>{pushFeedback.text}</span>
+                    </div>
+                  )}
+                </div>
+
                 <div className="pt-2 flex justify-end">
                   <button
                     type="button"
@@ -489,6 +651,94 @@ export const SettingsView: React.FC = () => {
                     </div>
                   </div>
                 )}
+
+                <div className="border-t border-line/70" />
+
+                {/* Background Desktop Web Push Toggle */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium text-ink">Desktop Push Notifications</p>
+                        {desktopPush?.subscribed && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent-soft text-accent border border-accent-border">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted mt-0.5">
+                        {!desktopPush?.supported
+                          ? 'Your current browser does not support Web Push notifications.'
+                          : !desktopPush.serverEnabled
+                            ? 'Desktop Web Push is not configured on this server.'
+                            : desktopPush.permission === 'denied'
+                              ? 'Notifications are blocked in your browser site settings.'
+                              : 'Receive OS desktop alerts even on another tab or when the portal is closed.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(desktopPush?.subscribed)}
+                      disabled={
+                        pushBusy ||
+                        !desktopPush?.supported ||
+                        !desktopPush?.serverEnabled ||
+                        desktopPush?.permission === 'denied'
+                      }
+                      onClick={handleToggleDesktopPush}
+                      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${
+                        desktopPush?.subscribed
+                          ? 'bg-brand border-[#C22B69]'
+                          : 'bg-surface-subtle border-line'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                          desktopPush?.subscribed ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {desktopPush?.subscribed && (
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="text-[11px] text-muted">
+                        Verify background OS delivery on this device:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleTestDesktopPush}
+                        disabled={testingPush}
+                        className="px-3 py-1.5 rounded-lg bg-surface-subtle hover:bg-surface-hover border border-line text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                      >
+                        {testingPush ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
+                        ) : (
+                          <Bell className="w-3.5 h-3.5 text-accent" />
+                        )}
+                        <span>{testingPush ? 'Sending...' : 'Send Test'}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {pushFeedback && (
+                    <div
+                      className={`px-3.5 py-2.5 rounded-xl border text-xs flex items-center gap-2 ${
+                        pushFeedback.type === 'success'
+                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                          : 'bg-red-500/10 border-red-500/30 text-red-300'
+                      }`}
+                    >
+                      {pushFeedback.type === 'success' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>{pushFeedback.text}</span>
+                    </div>
+                  )}
+                </div>
 
                 <div className="pt-2 flex justify-end">
                   <button

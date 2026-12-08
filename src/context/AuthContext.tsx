@@ -4,6 +4,7 @@ import { apiFetch, clearAuthToken, setAuthToken } from '../lib/api.ts';
 import { disconnectSocket, getSocket } from '../lib/socket.ts';
 import { queryClient } from '../lib/queryClient.ts';
 import { invalidateUserQueries } from '../lib/queries.ts';
+import { cleanupDesktopPushOnLogout } from '../services/pushService.ts';
 
 function clearTenantStorage() {
   if (typeof window === 'undefined') return;
@@ -432,7 +433,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async (): Promise<void> => {
     try {
       setIsLoading(true);
-      await apiFetch('/api/auth/logout', { method: 'POST' });
+      const endpoint = await cleanupDesktopPushOnLogout();
+      await apiFetch('/api/auth/logout', {
+        method: 'POST',
+        headers: endpoint ? { 'Content-Type': 'application/json' } : undefined,
+        body: endpoint ? JSON.stringify({ endpoint }) : undefined,
+      });
     } catch (err) {
       console.error('Logout error:', err);
     } finally {

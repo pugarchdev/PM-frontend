@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { evaluatePassword } from '../lib/passwordValidation.ts';
@@ -21,9 +21,13 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  Layers,
+  UserCheck,
 } from 'lucide-react';
 
 type AuthTab = 'signin' | 'signup' | 'forgot';
+
+const LoginMatrixScene = React.lazy(() => import('../components/LoginMatrixScene.tsx'));
 
 export const maskEmail = (email: string): string => {
   if (!email || !email.includes('@')) return email || '';
@@ -48,6 +52,27 @@ export const AuthView: React.FC = () => {
     forgotPassword,
     resetPassword,
   } = useAuth();
+
+  const [shouldMountMatrix, setShouldMountMatrix] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.innerWidth >= 1024 &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  });
+
+  useEffect(() => {
+    const desktopMq = window.matchMedia('(min-width: 1024px)');
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setShouldMountMatrix(desktopMq.matches && !motionMq.matches);
+    update();
+    desktopMq.addEventListener('change', update);
+    motionMq.addEventListener('change', update);
+    return () => {
+      desktopMq.removeEventListener('change', update);
+      motionMq.removeEventListener('change', update);
+    };
+  }, []);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -807,81 +832,142 @@ export const AuthView: React.FC = () => {
       )}
 
       {/* Mobile Top Hero Banner (< lg) */}
-      <div className="lg:hidden relative overflow-hidden bg-crest-hero h-36 px-5 flex flex-col justify-end pb-5">
+      <div className="lg:hidden relative overflow-hidden bg-crest-hero px-5 pt-6 pb-5 flex flex-col justify-end">
         <div className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute -right-4 -top-4 w-32 h-32 rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#09070B] to-transparent" />
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-1.5 flex items-center justify-center shrink-0">
-            <img src={pugLogo} alt="PugArch Logo" className="w-full h-full object-contain" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#09070B] to-transparent" />
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <div className="bg-[#F5F1F4] px-3.5 py-2 rounded-xl border border-white/25 shadow-[0_8px_30px_rgba(0,0,0,0.35)] inline-flex items-center shrink-0">
+            <img src={pugLogo} alt="PugArch" className="h-9 w-auto object-contain" />
           </div>
-          <div>
-            <h1 className="font-display text-lg font-bold text-white tracking-tight">
-              PugArch &mdash; Projects
-            </h1>
-            <p className="text-[11px] text-white/75">
-              Enterprise Project Operations &amp; Execution
-            </p>
-          </div>
+          <span className="text-[11px] uppercase tracking-[0.18em] text-ink/75 font-semibold text-right">
+            Operations Cloud
+          </span>
         </div>
       </div>
 
       {/* Desktop Left Visual Showcase (lg:col-span-7) */}
-      <div className="hidden lg:flex lg:col-span-7 relative overflow-hidden bg-crest-hero p-12 flex-col justify-between">
-        {/* Subtle Concentric Geometric Rings */}
-        <div className="pointer-events-none absolute -right-32 -top-32 w-[540px] h-[540px] rounded-full border border-white/[0.08]" />
-        <div className="pointer-events-none absolute -right-16 -top-16 w-[380px] h-[380px] rounded-full border border-white/[0.06]" />
-        <div className="pointer-events-none absolute left-1/3 bottom-[-180px] w-[460px] h-[460px] rounded-full border border-white/[0.05]" />
-
-        {/* Top-Left Brand Emblem */}
-        <div className="relative z-10 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2 flex items-center justify-center shadow-lg">
-            <img src={pugLogo} alt="PugArch Logo" className="w-full h-full object-contain" />
-          </div>
-          <div>
-            <div className="font-display text-base font-bold text-white tracking-tight">
-              PugArch
-            </div>
-            <div className="text-[11px] uppercase tracking-widest text-white/65 font-semibold">
-              Operations Cloud
-            </div>
-          </div>
+      <div className="hidden lg:flex lg:col-span-7 relative overflow-hidden bg-crest-hero p-8 xl:p-12 flex-col justify-between min-h-[100dvh]">
+        {/* Layer 0: Interactive Three.js Kinetic Operations Matrix (lg+ & reduced-motion safe) */}
+        <div className="absolute inset-0 z-0 [mask-image:linear-gradient(to_bottom,transparent_0%,black_22%,black_78%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_22%,black_78%,transparent_100%)]">
+          {shouldMountMatrix && (
+            <Suspense fallback={null}>
+              <LoginMatrixScene />
+            </Suspense>
+          )}
         </div>
 
-        {/* Bottom-Left Editorial Headline & Capability Pills */}
-        <div className="relative z-10 max-w-xl space-y-6">
-          <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-white/90 border border-white/15 backdrop-blur-xs">
-              <Shield className="w-3.5 h-3.5 text-[#D49446]" />
-              Zero-Trust Multi-Tenant Workspace
+        {/* Bottom Dark Vignette for Crisp Typography Contrast */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-72 z-[1] bg-gradient-to-t from-[#09070B]/85 via-[#09070B]/35 to-transparent"
+        />
+
+        {/* Layer 1: Non-Blocking Foreground Brand Lockup & Editorial Content */}
+        <div className="relative z-10 pointer-events-none flex flex-col justify-between h-full">
+          {/* Top Bar: Luminous Pearl Brand Lockup + Subtle Interactive Hint */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="bg-[#F5F1F4] px-4 py-2.5 rounded-xl border border-white/25 shadow-[0_8px_30px_rgba(0,0,0,0.35)] inline-flex items-center shrink-0">
+                <img src={pugLogo} alt="PugArch" className="h-10 xl:h-11 w-auto object-contain" />
+              </div>
+              <span className="text-[11px] uppercase tracking-[0.18em] text-ink/75 font-semibold">
+                Operations Cloud
+              </span>
+            </div>
+            <span className="text-[11px] text-ink/45 tracking-wide">
+              Move cursor or click to pulse
             </span>
-            <h2 className="font-display text-4xl xl:text-[42px] font-bold text-white leading-[1.12] tracking-tight">
-              Execute projects with clarity, governance, and speed.
-            </h2>
-            <p className="text-sm text-white/75 leading-relaxed max-w-lg">
-              Unify project phases, issue escalation, team workload, and employee self-service inside one isolated organizational command plane.
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {['Project Execution & Baselines', 'Scoped Multi-Tenant RBAC', 'Employee Corner Self-Service'].map(
-              (cap) => (
-                <span
-                  key={cap}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-black/30 text-white/90 border border-white/15 backdrop-blur-xs"
-                >
-                  {cap}
-                </span>
-              )
-            )}
+          {/* Bottom Editorial Headline & Aligned 3-Column Feature Strip */}
+          <div className="max-w-xl">
+            <div className="space-y-2.5">
+              <h2 className="font-display text-3xl xl:text-4xl font-bold text-white leading-[1.12] tracking-tight">
+                Execute projects with clarity, governance, and speed.
+              </h2>
+              <p className="text-sm text-white/75 leading-relaxed max-w-lg line-clamp-2">
+                Unify project phases, issue escalation, team workload, and employee self-service inside one isolated organizational command plane.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 pt-5 mt-5 border-t border-white/10">
+              <div className="flex items-center gap-2 min-w-0">
+                <Layers className="w-4 h-4 text-[#D49446] shrink-0" />
+                <span className="text-xs font-medium text-ink/90 truncate">Project Baselines</span>
+              </div>
+              <div className="flex items-center gap-2 min-w-0">
+                <Shield className="w-4 h-4 text-[#A8245B] shrink-0" />
+                <span className="text-xs font-medium text-ink/90 truncate">Multi-Tenant RBAC</span>
+              </div>
+              <div className="flex items-center gap-2 min-w-0">
+                <UserCheck className="w-4 h-4 text-[#D49446] shrink-0" />
+                <span className="text-xs font-medium text-ink/90 truncate">Employee Corner</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Right Form Workspace (lg:col-span-5) */}
-      <div className="lg:col-span-5 flex items-center justify-center p-4 sm:p-8 lg:p-12 bg-canvas lg:border-l border-line/60">
-        <div className="w-full max-w-md space-y-5">
-          <div className="crest-surface py-6 sm:py-7 px-5 sm:px-8 rounded-2xl space-y-5 transition-all">
+      <div className="lg:col-span-5 relative overflow-hidden bg-[#09070B] lg:border-l border-white/[0.06] flex flex-col justify-between p-6 lg:p-10">
+        {/* Subtle Left-Edge Light Bleed from 3D Matrix Hero */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 top-1/3 w-72 h-96 bg-[#A8245B]/15 blur-3xl rounded-full"
+        />
+
+        {/* Soft Ambient Card Backlight */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full blur-3xl opacity-20"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(212, 148, 70, 0.5) 0%, rgba(168, 36, 91, 0.6) 45%, rgba(75, 14, 58, 0.7) 80%, transparent 100%)',
+          }}
+        />
+
+        {/* Faint Architectural Dot Matrix Texture */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(245,241,244,0.08) 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
+            maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)',
+            WebkitMaskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)',
+          }}
+        />
+
+        <div className="max-w-md w-full mx-auto my-auto relative z-10">
+          {/* Dynamic Context Header */}
+          <div className="mb-6">
+            <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-accent/90 font-semibold mb-2">
+              <Lock className="w-3 h-3" />
+              <span>Workspace Access</span>
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
+              {tab === 'forgot'
+                ? 'Recover access'
+                : tab === 'signup'
+                  ? 'Activate your account'
+                  : 'Welcome back'}
+            </h1>
+            <p className="text-sm text-muted mt-1.5">
+              {tab === 'forgot'
+                ? 'Verify your identity to set a new workspace password.'
+                : tab === 'signup'
+                  ? 'Complete your invited profile to enter your organization.'
+                  : 'Sign in with your corporate credentials to continue.'}
+            </p>
+          </div>
+
+          <div className="relative rounded-2xl bg-[#120E15]/85 backdrop-blur-xl border border-white/[0.09] p-6 sm:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.65)] space-y-5 transition-all">
+            {/* Top Specular Rim Line */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#D49446]/50 via-[#A8245B]/60 to-transparent"
+            />
             {/* Top Pill Tab Selector (Sign In vs Create Account) */}
             {tab !== 'forgot' ? (
               location.pathname === '/verify-account' || signupStep === 2 || signupStep === 3 ? (
@@ -904,15 +990,15 @@ export const AuthView: React.FC = () => {
                   </span>
                 </div>
               ) : (
-                <div className="flex rounded-xl bg-surface-subtle p-1 border border-line">
+                <div className="flex rounded-xl bg-[#0B080E] p-1 border border-white/[0.06]">
                   <button
                     id="tab-signin-btn"
                     type="button"
                     onClick={() => handleTabChange('signin')}
                     className={`flex-1 py-2.5 text-xs font-semibold rounded-lg transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 ${
                       tab === 'signin'
-                        ? 'bg-surface text-ink shadow-xs border border-line'
-                        : 'text-muted hover:text-ink'
+                        ? 'bg-[#1E1525] text-ink border border-white/10 shadow-sm'
+                        : 'text-muted hover:text-ink border border-transparent'
                     }`}
                   >
                     <LogIn className="w-3.5 h-3.5" />
@@ -924,8 +1010,8 @@ export const AuthView: React.FC = () => {
                     onClick={() => handleTabChange('signup')}
                     className={`flex-1 py-2.5 text-xs font-semibold rounded-lg transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 ${
                       tab === 'signup'
-                        ? 'bg-surface text-ink shadow-xs border border-line'
-                        : 'text-muted hover:text-ink'
+                        ? 'bg-[#1E1525] text-ink border border-white/10 shadow-sm'
+                        : 'text-muted hover:text-ink border border-transparent'
                     }`}
                   >
                     <UserPlus className="w-3.5 h-3.5" />
@@ -1002,10 +1088,10 @@ export const AuthView: React.FC = () => {
                     type="text"
                     required
                     autoComplete="username"
-                    placeholder="e.g. eleanor.foley@fernandfoley.internal or +442079460991"
+                    placeholder="name@company.com or +91 98765 43210"
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px] transition-all"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px] transition-all"
                   />
                 </div>
                 <p className="mt-1 text-[11px] text-muted">
@@ -1042,7 +1128,7 @@ export const AuthView: React.FC = () => {
                     placeholder="Enter your account password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px] transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px] transition-all"
                   />
                   <button
                     type="button"
@@ -1059,7 +1145,7 @@ export const AuthView: React.FC = () => {
                 id="signin-submit-btn"
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-xl crest-btn-primary text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-2"
+                className="w-full py-2.5 px-4 rounded-xl crest-btn-primary hover:brightness-110 transition-all text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-2"
               >
                 {loading ? (
                   <>
@@ -1152,10 +1238,10 @@ export const AuthView: React.FC = () => {
                         type="email"
                         required
                         autoComplete="email"
-                        placeholder="e.g. candidate@fernandfoley.internal"
+                        placeholder="name@company.com"
                         value={signupEmail}
                         onChange={(e) => setSignupEmail(e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px]"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -1204,7 +1290,7 @@ export const AuthView: React.FC = () => {
                           const digits = text.replace(/\D/g, '').slice(0, 10);
                           setSignupPhone(digits);
                         }}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px]"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -1228,7 +1314,7 @@ export const AuthView: React.FC = () => {
                         placeholder="e.g. Marcus Vance"
                         value={signupName}
                         onChange={(e) => setSignupName(e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px]"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -1292,7 +1378,7 @@ export const AuthView: React.FC = () => {
                           setSignupStep(1);
                           navigate('/signup');
                         }}
-                        className="py-2.5 px-4 rounded-xl crest-btn-primary text-xs font-semibold shadow-xs transition-colors"
+                        className="py-2.5 px-4 rounded-xl crest-btn-primary hover:brightness-110 transition-all text-xs font-semibold shadow-xs transition-colors"
                       >
                         Enter Pre-Registration Details
                       </button>
@@ -1355,7 +1441,7 @@ export const AuthView: React.FC = () => {
                         id="verify-email-btn"
                         type="submit"
                         disabled={loading || otpDigits.join('').trim().length < 6}
-                        className="w-full py-2.5 px-4 rounded-xl crest-btn-primary text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-1"
+                        className="w-full py-2.5 px-4 rounded-xl crest-btn-primary hover:brightness-110 transition-all text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-1"
                       >
                         {loading ? (
                           <>
@@ -1412,7 +1498,7 @@ export const AuthView: React.FC = () => {
                           setSignupPassword(e.target.value);
                           if (error) setError(null);
                         }}
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px]"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px]"
                       />
                       <button
                         type="button"
@@ -1511,7 +1597,7 @@ export const AuthView: React.FC = () => {
                           setSignupConfirmPassword(e.target.value);
                           if (error) setError(null);
                         }}
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px]"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px]"
                       />
                       <button
                         type="button"
@@ -1553,7 +1639,7 @@ export const AuthView: React.FC = () => {
                       !signupConfirmPassword ||
                       signupPassword !== signupConfirmPassword
                     }
-                    className="w-full py-2.5 px-4 rounded-xl crest-btn-primary text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-2"
+                    className="w-full py-2.5 px-4 rounded-xl crest-btn-primary hover:brightness-110 transition-all text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-2"
                   >
                     {loading ? (
                       <>
@@ -1602,10 +1688,10 @@ export const AuthView: React.FC = () => {
                         name="identifier"
                         type="text"
                         required
-                        placeholder="e.g. name@fernandfoley.internal or +442079460991"
+                        placeholder="name@company.com or +91 98765 43210"
                         value={forgotIdentifier}
                         onChange={(e) => setForgotIdentifier(e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px]"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -1614,7 +1700,7 @@ export const AuthView: React.FC = () => {
                     id="forgot-send-code-btn"
                     type="submit"
                     disabled={loading}
-                    className="w-full py-2.5 px-4 rounded-xl crest-btn-primary text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-1"
+                    className="w-full py-2.5 px-4 rounded-xl crest-btn-primary hover:brightness-110 transition-all text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-1"
                   >
                     {loading ? (
                       <>
@@ -1697,7 +1783,7 @@ export const AuthView: React.FC = () => {
                           setForgotPasswordInput(e.target.value);
                           if (error) setError(null);
                         }}
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px]"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px]"
                       />
                       <button
                         type="button"
@@ -1796,7 +1882,7 @@ export const AuthView: React.FC = () => {
                           setForgotConfirmPassword(e.target.value);
                           if (error) setError(null);
                         }}
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-accent/25 focus:border-accent min-h-[44px]"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-white/[0.09] bg-[#0B080E]/90 text-xs text-ink placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-brand/25 focus:border-brand min-h-[44px]"
                       />
                       <button
                         type="button"
@@ -1838,7 +1924,7 @@ export const AuthView: React.FC = () => {
                       !forgotConfirmPassword ||
                       forgotPasswordInput !== forgotConfirmPassword
                     }
-                    className="w-full py-2.5 px-4 rounded-xl crest-btn-primary text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-2"
+                    className="w-full py-2.5 px-4 rounded-xl crest-btn-primary hover:brightness-110 transition-all text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer min-h-[44px] disabled:opacity-50 mt-2"
                   >
                     {loading ? (
                       <>
@@ -1857,12 +1943,13 @@ export const AuthView: React.FC = () => {
             </div>
           )}
 
-          {/* Secure System Footer Notice */}
-          <div className="pt-2 text-center text-[10px] text-muted flex items-center justify-center gap-1.5">
-            <Shield className="w-3 h-3 text-muted" />
-            <span>End-to-End Enterprise Access Control &bull; PugArch Cloud</span>
           </div>
-          </div>
+        </div>
+
+        {/* Quiet Anchored Security Footer */}
+        <div className="relative z-10 pt-6 text-center text-[11px] text-muted/70 flex items-center justify-center gap-2">
+          <Shield className="w-3.5 h-3.5 text-accent/80 shrink-0" />
+          <span>Protected by Role-Based Tenant Isolation</span>
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { NotificationItem } from '../types.ts';
 
 import { useNotificationsQuery, invalidateNotificationQueries, queryKeys } from '../lib/queries.ts';
 import { queryClient } from '../lib/queryClient.ts';
+import { getDesktopPushState, enableDesktopPush, type DesktopPushState } from '../services/pushService.ts';
 
 interface NotificationsModalProps {
   isOpen: boolean;
@@ -25,6 +26,23 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [pushState, setPushState] = useState<DesktopPushState | null>(null);
+  const [enablingPush, setEnablingPush] = useState(false);
+  const [pushPromptDismissed, setPushPromptDismissed] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem('pm_push_prompt_dismissed') === '1';
+  });
+
+  useEffect(() => {
+    if (!isOpen || currentUser?.isSuperAdmin || pushPromptDismissed) return;
+    let active = true;
+    getDesktopPushState().then((s) => {
+      if (active) setPushState(s);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, currentUser?.isSuperAdmin, pushPromptDismissed]);
 
   const { data, isLoading: loading } = useNotificationsQuery(currentUser?.id);
   const notifications = data?.notifications || [];
@@ -255,6 +273,61 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             Unread ({unreadCount})
           </button>
         </div>
+
+        {/* Dismissible Background Desktop Push Prompt */}
+        {!currentUser?.isSuperAdmin &&
+          !pushPromptDismissed &&
+          pushState?.supported &&
+          pushState?.serverEnabled &&
+          !pushState?.subscribed &&
+          pushState?.permission !== 'denied' && (
+            <div className="px-4 sm:px-5 py-2.5 bg-surface border-b border-line flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-ink">
+                  Enable desktop alerts?
+                </p>
+                <p className="text-[11px] text-muted truncate">
+                  Get instant OS notifications even when this tab is closed.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={enablingPush}
+                  onClick={async () => {
+                    setEnablingPush(true);
+                    try {
+                      const next = await enableDesktopPush();
+                      setPushState(next);
+                    } catch {
+                      const refreshed = await getDesktopPushState();
+                      setPushState(refreshed);
+                    } finally {
+                      setEnablingPush(false);
+                    }
+                  }}
+                  className="crest-btn-primary px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {enablingPush ? 'Enabling...' : 'Enable'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPushPromptDismissed(true);
+                    try {
+                      window.localStorage.setItem('pm_push_prompt_dismissed', '1');
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  aria-label="Dismiss desktop notification prompt"
+                  className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-surface-hover cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
 
         {/* Notification List */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-2.5">
