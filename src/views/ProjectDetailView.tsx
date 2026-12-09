@@ -123,6 +123,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [issueSubProjectFilter, setIssueSubProjectFilter] = useState<string>('ALL');
   const [issueStateFilter, setIssueStateFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
   const [issueSeverityFilter, setIssueSeverityFilter] = useState<'ALL' | 'Critical' | 'Major' | 'Minor'>('ALL');
+  const [issueAssignedToMe, setIssueAssignedToMe] = useState(false);
   const [issueDatePreset, setIssueDatePreset] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH'>('ALL');
   const [issueCustomDate, setIssueCustomDate] = useState<string>('');
   const [issueSearch, setIssueSearch] = useState<string>('');
@@ -3589,11 +3590,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               issueSubProjectFilter !== 'ALL' ||
               issueStateFilter !== 'ALL' ||
               issueSeverityFilter !== 'ALL' ||
+              issueAssignedToMe ||
               issueDatePreset !== 'ALL' ||
               Boolean(issueCustomDate);
 
             const filteredIssues = project.issues.filter((issue) => {
               if (issueSubProjectFilter !== 'ALL' && issue.subProjectId !== issueSubProjectFilter) {
+                return false;
+              }
+              if (issueAssignedToMe && issue.assigneeId !== currentUser?.id) {
                 return false;
               }
               if (issueStateFilter === 'OPEN' && issue.state === 'Closed') {
@@ -3633,6 +3638,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               (issueSubProjectFilter !== 'ALL' ? 1 : 0) +
               (issueStateFilter !== 'ALL' ? 1 : 0) +
               (issueSeverityFilter !== 'ALL' ? 1 : 0) +
+              (issueAssignedToMe ? 1 : 0) +
               (issueDatePreset !== 'ALL' || Boolean(issueCustomDate) ? 1 : 0) +
               (issueSearch.trim() ? 1 : 0);
 
@@ -3640,6 +3646,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               setIssueSubProjectFilter('ALL');
               setIssueStateFilter('ALL');
               setIssueSeverityFilter('ALL');
+              setIssueAssignedToMe(false);
               setIssueDatePreset('ALL');
               setIssueCustomDate('');
               setIssueSearch('');
@@ -3746,6 +3753,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
                       <div className="space-y-1.5">
                         <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+                          Assignee
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setIssueAssignedToMe((prev) => !prev)}
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                              issueAssignedToMe
+                                ? 'bg-brand text-[var(--theme-on-brand)] border-brand'
+                                : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+                            }`}
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Assigned to Me</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
                           Date
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -3847,6 +3874,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           {sev.label}
                         </button>
                       ))}
+
+                      <span className="h-4 w-px bg-line mx-0.5 hidden sm:inline-block" aria-hidden="true" />
+
+                      <button
+                        id="project-issues-assigned-to-me-btn"
+                        type="button"
+                        onClick={() => setIssueAssignedToMe((prev) => !prev)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                          issueAssignedToMe
+                            ? 'bg-brand text-[var(--theme-on-brand)] border-brand'
+                            : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+                        }`}
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>Assigned to Me</span>
+                      </button>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -3928,7 +3971,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     <p className="text-xs text-muted">
                       {project.issues.length === 0
                         ? 'No issues raised for this project yet.'
-                        : 'No issues match the selected filters.'}
+                        : issueAssignedToMe
+                          ? 'No issues assigned to you match the current filters.'
+                          : 'No issues match the selected filters.'}
                     </p>
                     {hasActiveIssueFilters && (
                       <button
@@ -3936,7 +3981,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         onClick={resetIssueFilters}
                         className="text-xs font-semibold text-accent hover:underline cursor-pointer"
                       >
-                        Reset all filters
+                        Clear Filters
                       </button>
                     )}
                   </div>

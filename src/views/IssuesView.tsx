@@ -17,6 +17,7 @@ import { SeverityBadge } from '../components/StatusBadge.tsx';
 import { RaiseIssueModal } from '../components/RaiseIssueModal.tsx';
 import { IssueEvidenceViewer } from '../components/IssueEvidenceViewer.tsx';
 import { SoftSelect } from '../components/SoftSelect.tsx';
+import { exportIssuesToExcel } from '../services/issueExportService.ts';
 import {
   AlertCircle,
   Plus,
@@ -36,6 +37,8 @@ import {
   ChevronUp,
   Trash2,
   Edit2,
+  Loader2,
+  UserCheck,
 } from 'lucide-react';
 
 interface IssuesViewProps {
@@ -50,8 +53,39 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
   const [stateFilter, setStateFilter] = useState<string>('OPEN');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('ALL');
   const [selectedSubProjectId, setSelectedSubProjectId] = useState<string>('ALL');
+  const [assignedToMe, setAssignedToMe] = useState(false);
+  const [datePreset, setDatePreset] = useState<'ALL' | 'TODAY' | '7D' | '30D' | 'CUSTOM'>('ALL');
+  const [customDate, setCustomDate] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
+
+  const { fromDate, toDate } = React.useMemo(() => {
+    const now = new Date();
+    const startOfDay = (d: Date) =>
+      new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).toISOString();
+    const endOfDay = (d: Date) =>
+      new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).toISOString();
+
+    if (datePreset === 'TODAY') {
+      return { fromDate: startOfDay(now), toDate: endOfDay(now) };
+    }
+    if (datePreset === '7D') {
+      const from = new Date(now);
+      from.setDate(from.getDate() - 6);
+      return { fromDate: startOfDay(from), toDate: endOfDay(now) };
+    }
+    if (datePreset === '30D') {
+      const from = new Date(now);
+      from.setDate(from.getDate() - 29);
+      return { fromDate: startOfDay(from), toDate: endOfDay(now) };
+    }
+    if (datePreset === 'CUSTOM' && /^\d{4}-\d{2}-\d{2}$/.test(customDate)) {
+      const [y, m, d] = customDate.split('-').map(Number);
+      const picked = new Date(y, m - 1, d);
+      return { fromDate: startOfDay(picked), toDate: endOfDay(picked) };
+    }
+    return { fromDate: undefined, toDate: undefined };
+  }, [datePreset, customDate]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -72,7 +106,10 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
     state: stateFilter,
     projectId: selectedProjectId,
     subProjectId: selectedProjectId !== 'ALL' ? selectedSubProjectId : 'ALL',
+    assignedToMe,
     search: debouncedSearch,
+    fromDate,
+    toDate,
   });
 
   const {
@@ -86,17 +123,23 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
 
   const error = issuesError ? (issuesError as Error).message : null;
 
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, severityFilter, stateFilter, selectedProjectId]);
+    setSelectedIds([]);
+  }, [debouncedSearch, severityFilter, stateFilter, selectedProjectId, selectedSubProjectId, assignedToMe, datePreset, customDate]);
 
   const activeMobileFilterCount =
     (stateFilter !== 'OPEN' ? 1 : 0) +
     (severityFilter !== 'ALL' ? 1 : 0) +
-    (selectedProjectId !== 'ALL' ? 1 : 0);
+    (selectedProjectId !== 'ALL' ? 1 : 0) +
+    (assignedToMe ? 1 : 0) +
+    (datePreset !== 'ALL' ? 1 : 0);
 
   // Modals & Toast
   const [showRaiseModal, setShowRaiseModal] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [selectedEvidence, setSelectedEvidence] = useState<{ issueId: string; attachment: IssueAttachment } | null>(null);
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
 
@@ -211,6 +254,50 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
     }
   };
 
+  const handleExportExcel = async () => {
+    if (isExporting || filteredIssues.length === 0) return;
+    try {
+      setIsExporting(true);
+      if (selectedIds.length > 0) {
+        await exportIssuesToExcel({ ids: selectedIds });
+      } else {
+        await exportIssuesToExcel({
+          severity: severityFilter,
+          state: stateFilter,
+          projectId: selectedProjectId,
+          subProjectId: selectedProjectId !== 'ALL' ? selectedSubProjectId : 'ALL',
+          assignedToMe,
+          search: debouncedSearch,
+          fromDate,
+          toDate,
+        });
+      }
+      showToast(
+        'success',
+        selectedIds.length > 0
+          ? `Exported ${selectedIds.length} selected issue(s) to Excel (.xlsx).`
+          : 'Issues exported to Excel (.xlsx).'
+      );
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to export issues to Excel.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const toggleSelectIssue = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    const visibleIds = filteredIssues.map((i) => i.id);
+    if (visibleIds.length === 0) return;
+    const allSelected = visibleIds.every((id) => selectedIds.includes(id));
+    setSelectedIds(allSelected ? [] : visibleIds);
+  };
+
   // If server-side filtered, issues already match; ensure client fallback match if needed
   const filteredIssues = issues;
   const totalPages = Math.ceil(filteredIssues.length / pageSize) || 1;
@@ -252,15 +339,63 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
           </p>
         </div>
 
-        <button
-          id="raise-issue-main-btn"
-          onClick={() => setShowRaiseModal(true)}
-          className="crest-btn-primary shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs lg:text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span className="sm:hidden">Raise</span>
-          <span className="hidden sm:inline">Raise Issue</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {selectedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-2.5 py-2 rounded-xl text-xs font-medium text-muted hover:text-ink hover:bg-surface-hover border border-line transition-colors cursor-pointer"
+            >
+              Clear ({selectedIds.length})
+            </button>
+          )}
+          <button
+            id="export-issues-excel-btn"
+            type="button"
+            onClick={handleExportExcel}
+            disabled={isExporting || loading || filteredIssues.length === 0}
+            className={`shrink-0 px-3 py-2 sm:px-3.5 rounded-xl text-xs lg:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed border ${
+              selectedIds.length > 0
+                ? 'bg-accent-soft border-brand/50 text-brand hover:bg-surface-hover'
+                : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+            }`}
+            title={
+              selectedIds.length > 0
+                ? `Export ${selectedIds.length} selected issue(s) to Excel (.xlsx)`
+                : 'Export filtered issues to Excel (.xlsx)'
+            }
+          >
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 animate-spin text-accent" />
+            ) : (
+              <FileSpreadsheet className="w-4 h-4 text-accent" />
+            )}
+            <span className="hidden sm:inline">
+              {isExporting
+                ? 'Exporting...'
+                : selectedIds.length > 0
+                  ? `Export Selected (${selectedIds.length})`
+                  : 'Export Excel'}
+            </span>
+            <span className="sm:hidden">
+              {isExporting
+                ? '...'
+                : selectedIds.length > 0
+                  ? `Export (${selectedIds.length})`
+                  : 'Export'}
+            </span>
+          </button>
+
+          <button
+            id="raise-issue-main-btn"
+            onClick={() => setShowRaiseModal(true)}
+            className="crest-btn-primary shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs lg:text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span className="sm:hidden">Raise</span>
+            <span className="hidden sm:inline">Raise Issue</span>
+          </button>
+        </div>
       </div>
 
       {/* Decoupled Issue Summary KPI Cards */}
@@ -349,6 +484,10 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                     setStateFilter('OPEN');
                     setSeverityFilter('ALL');
                     setSelectedProjectId('ALL');
+                    setSelectedSubProjectId('ALL');
+                    setAssignedToMe(false);
+                    setDatePreset('ALL');
+                    setCustomDate('');
                   }}
                   className="text-[11px] font-semibold text-accent hover:underline cursor-pointer"
                 >
@@ -435,6 +574,21 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                   />
                 </div>
               )}
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setAssignedToMe((prev) => !prev)}
+                  className={`w-full px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center gap-1.5 border ${
+                    assignedToMe
+                      ? 'bg-brand text-[var(--theme-on-brand)] border-brand shadow-2xs'
+                      : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+                  }`}
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  Assigned to Me
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -484,6 +638,21 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
             ))}
           </div>
 
+          <div className="h-6 w-px bg-line shrink-0" />
+
+          <button
+            type="button"
+            onClick={() => setAssignedToMe((prev) => !prev)}
+            className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center gap-1.5 shrink-0 border ${
+              assignedToMe
+                ? 'bg-brand text-[var(--theme-on-brand)] border-brand shadow-2xs'
+                : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+            }`}
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            Assigned to Me
+          </button>
+
           {/* Project dropdown */}
           <SoftSelect
             value={selectedProjectId}
@@ -528,6 +697,50 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
               { value: '20', label: '20 / page' },
               { value: '50', label: '50 / page' },
             ]}
+          />
+        </div>
+
+        {/* Date Filter Bar */}
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-line/60">
+          <div className="flex items-center gap-1 bg-surface-subtle p-1 rounded-full border border-line overflow-x-auto no-scrollbar">
+            {[
+              { id: 'ALL', label: 'All Dates' },
+              { id: 'TODAY', label: 'Today' },
+              { id: '7D', label: 'Last 7d' },
+              { id: '30D', label: 'Last 30d' },
+            ].map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setDatePreset(preset.id as 'ALL' | 'TODAY' | '7D' | '30D');
+                  setCustomDate('');
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                  datePreset === preset.id
+                    ? 'bg-brand text-white shadow-2xs'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="date"
+            aria-label="Filter by custom date"
+            value={customDate}
+            onChange={(e) => {
+              const val = e.target.value;
+              setCustomDate(val);
+              setDatePreset(val ? 'CUSTOM' : 'ALL');
+            }}
+            className={`px-3 py-1.5 rounded-xl bg-surface-subtle border text-xs text-ink focus:outline-hidden transition-colors cursor-pointer ${
+              datePreset === 'CUSTOM' && customDate
+                ? 'border-brand ring-2 ring-brand/25'
+                : 'border-line hover:border-line-strong'
+            }`}
           />
         </div>
       </div>
@@ -577,6 +790,18 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="crest-table-header">
+                  <th className="py-3 pl-4 pr-2 w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all filtered issues"
+                      checked={
+                        filteredIssues.length > 0 &&
+                        filteredIssues.every((i) => selectedIds.includes(i.id))
+                      }
+                      onChange={toggleSelectAll}
+                      className="h-4 w-4 rounded border-line-strong accent-[#A8245B] cursor-pointer"
+                    />
+                  </th>
                   <th className="py-3 px-4">Issue &amp; Project</th>
                   <th className="py-3 px-4">Severity</th>
                   <th className="py-3 px-4">State</th>
@@ -600,8 +825,20 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                     <tr
                       key={issue.id}
                       id={`issue-item-${issue.id}`}
-                      className="hover:bg-surface-hover/50 transition-colors"
+                      className={`hover:bg-surface-hover/50 transition-colors ${
+                        selectedIds.includes(issue.id) ? 'bg-accent-soft/40' : ''
+                      }`}
                     >
+                      <td className="py-3 pl-4 pr-2 w-10 align-top">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select issue ${issue.title}`}
+                          checked={selectedIds.includes(issue.id)}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => toggleSelectIssue(issue.id)}
+                          className="mt-1 h-4 w-4 rounded border-line-strong accent-[#A8245B] cursor-pointer"
+                        />
+                      </td>
                       <td className="py-3 px-4 max-w-md">
                         <div className="font-semibold text-sm text-ink truncate">{issue.title}</div>
                         <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted">
@@ -714,6 +951,29 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
           </div>
 
           <div className="md:hidden space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={
+                    filteredIssues.length > 0 &&
+                    filteredIssues.every((i) => selectedIds.includes(i.id))
+                  }
+                  onChange={toggleSelectAll}
+                  className="h-4 w-4 rounded border-line-strong accent-[#A8245B] cursor-pointer"
+                />
+                <span>Select All ({filteredIssues.length})</span>
+              </label>
+              {selectedIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="text-xs font-semibold text-brand cursor-pointer"
+                >
+                  Clear ({selectedIds.length})
+                </button>
+              )}
+            </div>
             {paginatedIssues.map((issue) => {
               const isClosed = issue.state === 'Closed';
               const canManageIssue =
@@ -730,7 +990,16 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                   className="crest-surface p-4 rounded-xl space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1 flex-1 min-w-0">
+                    <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select issue ${issue.title}`}
+                        checked={selectedIds.includes(issue.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() => toggleSelectIssue(issue.id)}
+                        className="mt-1 h-4 w-4 rounded border-line-strong accent-[#A8245B] cursor-pointer shrink-0"
+                      />
+                      <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <SeverityBadge severity={issue.severity} />
                         <span
@@ -743,6 +1012,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                       </div>
                       <h4 className="font-bold text-sm text-ink leading-snug">{issue.title}</h4>
                       <p className="text-xs text-muted line-clamp-2">{issue.detail}</p>
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-xs text-muted pt-2 border-t border-line">

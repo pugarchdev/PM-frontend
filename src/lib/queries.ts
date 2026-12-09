@@ -197,6 +197,9 @@ export interface ProjectFilterParams {
   limit?: number;
   sortBy?: string;
   sortOrder?: string;
+  fromDate?: string;
+  toDate?: string;
+  assignedToMe?: boolean;
 }
 
 export interface PaginatedProjectsResponse {
@@ -222,6 +225,9 @@ export interface TaskFilterParams {
   limit?: number;
   sortBy?: string;
   sortOrder?: string;
+  fromDate?: string;
+  toDate?: string;
+  assignedToMe?: boolean;
 }
 
 export interface PaginatedTasksResponse {
@@ -286,6 +292,9 @@ export interface UserManagementFilterParams {
   limit?: number;
   sortBy?: string;
   sortOrder?: string;
+  fromDate?: string;
+  toDate?: string;
+  assignedToMe?: boolean;
 }
 
 export interface PaginatedUsersResponse {
@@ -318,6 +327,9 @@ export interface IssueFilterParams {
   limit?: number;
   sortBy?: string;
   sortOrder?: string;
+  fromDate?: string;
+  toDate?: string;
+  assignedToMe?: boolean;
 }
 
 export interface PaginatedIssuesResponse {
@@ -350,6 +362,9 @@ export interface RiskFilterParams {
   limit?: number;
   sortBy?: string;
   sortOrder?: string;
+  fromDate?: string;
+  toDate?: string;
+  assignedToMe?: boolean;
 }
 
 export interface PaginatedRisksResponse {
@@ -836,6 +851,9 @@ export function useIssuesQuery(
       if (filterParams.search) params.set('search', filterParams.search);
       if (filterParams.sortBy) params.set('sortBy', filterParams.sortBy);
       if (filterParams.sortOrder) params.set('sortOrder', filterParams.sortOrder);
+      if (filterParams.fromDate) params.set('fromDate', filterParams.fromDate);
+      if (filterParams.toDate) params.set('toDate', filterParams.toDate);
+      if (filterParams.assignedToMe) params.set('assignedToMe', 'true');
       const qs = params.toString();
       return apiGet<Issue[]>(`/api/issues${qs ? `?${qs}` : ''}`, { signal });
     },
