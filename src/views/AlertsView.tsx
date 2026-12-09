@@ -265,7 +265,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
               {todayLabel}
             </span>
             <span className="text-muted text-xs">&bull;</span>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/40">
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-accent-soft text-brand border border-[#A8245B]/40">
               {isExecutiveDashboard
                 ? 'Executive Command'
                 : isManagerDashboard
@@ -358,7 +358,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                   Blocked Tasks
                 </span>
                 <div className="w-7 h-7 rounded-lg bg-accent-soft border border-[#A8245B]/40 flex items-center justify-center shrink-0">
-                  <ShieldAlert className="w-3.5 h-3.5 text-[#F5B7D0]" />
+                  <ShieldAlert className="w-3.5 h-3.5 text-brand" />
                 </div>
               </div>
               <div className="mt-2 text-2xl font-bold text-ink tabular-nums tracking-tight">
@@ -903,7 +903,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                 <Calendar className="w-4 h-4 text-accent" />
                 <h3 className="text-sm font-bold text-ink">Today&apos;s Schedule</h3>
                 {todayTasks.length > 0 && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/40 tabular-nums">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-soft text-brand border border-[#A8245B]/40 tabular-nums">
                     {todayTasks.length}
                   </span>
                 )}
@@ -997,7 +997,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
             <div className="crest-surface rounded-xl overflow-hidden">
               <div className="bg-crest-hero px-4 py-3.5 border-b border-line flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-surface/60 border border-white/10 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-surface/80 border border-line flex items-center justify-center">
                     <IdCard className="w-4 h-4 text-accent" />
                   </div>
                   <div>

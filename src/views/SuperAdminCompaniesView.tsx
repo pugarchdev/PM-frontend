@@ -1187,7 +1187,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
             <div className="shrink-0 px-6 py-4 bg-surface-subtle/90 border-b border-line flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-accent-soft border border-[#A8245B]/45 flex items-center justify-center shrink-0">
-                  <Building2 className="w-4 h-4 text-[#F5B7D0]" />
+                  <Building2 className="w-4 h-4 text-brand" />
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-ink truncate">
@@ -1450,7 +1450,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                             <span className="font-semibold text-ink">{r.name}</span>
                             <span className="text-muted tabular-nums">Rank {r.rank}</span>
                             {r.isSystemRole && (
-                              <span className="px-1.5 py-0.5 rounded bg-accent-soft text-[#F5B7D0] text-[10px] font-semibold">
+                              <span className="px-1.5 py-0.5 rounded bg-accent-soft text-brand text-[10px] font-semibold">
                                 System
                               </span>
                             )}

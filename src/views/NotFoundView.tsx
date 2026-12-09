@@ -1081,7 +1081,10 @@ export const NotFoundView: React.FC = () => {
   }, [initDigits, reducedMotion]);
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-hidden bg-canvas select-none">
+    <div
+      data-theme="dark"
+      className="relative min-h-[100dvh] w-full overflow-hidden bg-canvas select-none"
+    >
       {reducedMotion ? (
         /* Calm static twilight ocean scene for prefers-reduced-motion */
         <div

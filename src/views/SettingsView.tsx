@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
+import { useTheme } from '../context/ThemeContext.tsx';
 import { apiSend } from '../lib/api.ts';
 import { evaluatePassword } from '../lib/passwordValidation.ts';
 import {
@@ -22,12 +23,16 @@ import {
   KeyRound,
   Loader2,
   Mail,
+  Moon,
+  Palette,
   Shield,
+  Sun,
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser, company, isSuperAdmin } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [pushAlerts, setPushAlerts] = useState(true);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -264,7 +269,7 @@ export const SettingsView: React.FC = () => {
                 <h1 className="text-xl font-bold text-ink tracking-tight truncate">
                   {currentUser?.name || 'Account Settings'}
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/45">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-soft text-brand border border-brand/35">
                   <Shield className="w-3 h-3" />
                   {isSuperAdmin ? 'Platform SuperAdmin' : currentUser?.role || 'Member'}
                 </span>
@@ -284,6 +289,79 @@ export const SettingsView: React.FC = () => {
 
       {/* Two-Column Setting Rows */}
       <div className="divide-y divide-line">
+        {/* Row 0: Appearance / Theme (All Users & SuperAdmin) */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6">
+          <div className="lg:col-span-4 space-y-1.5">
+            <h2 className="text-sm font-semibold text-ink tracking-tight flex items-center gap-2">
+              <Palette className="w-4 h-4 text-accent" />
+              Appearance
+            </h2>
+            <p className="text-xs text-muted leading-relaxed">
+              Choose between the Obsidian Plum dark theme and the Burgundy Ivory light theme. Syncs instantly with the header toggle.
+            </p>
+          </div>
+
+          <div className="lg:col-span-8">
+            <div className="crest-surface rounded-xl p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                    theme === 'dark'
+                      ? 'bg-surface-subtle border-brand ring-2 ring-brand/25'
+                      : 'bg-surface-subtle/50 border-line hover:bg-surface-hover'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2">
+                      <Moon className="w-4 h-4 text-accent" />
+                      <span className="text-xs font-semibold text-ink">Obsidian Plum (Dark)</span>
+                    </div>
+                    {theme === 'dark' && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent-soft text-accent border border-accent-border">
+                        Active
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg border border-line" style={{ backgroundColor: '#120E15' }} />
+                    <span className="w-7 h-7 rounded-lg border border-line" style={{ backgroundColor: '#A8245B' }} />
+                    <span className="w-7 h-7 rounded-lg border border-line" style={{ backgroundColor: '#D49446' }} />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                    theme === 'light'
+                      ? 'bg-surface-subtle border-brand ring-2 ring-brand/25'
+                      : 'bg-surface-subtle/50 border-line hover:bg-surface-hover'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2">
+                      <Sun className="w-4 h-4 text-accent" />
+                      <span className="text-xs font-semibold text-ink">Burgundy Ivory (Light)</span>
+                    </div>
+                    {theme === 'light' && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent-soft text-brand border border-brand/30">
+                        Active
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg border border-line" style={{ backgroundColor: '#FFFCF9' }} />
+                    <span className="w-7 h-7 rounded-lg border border-line" style={{ backgroundColor: '#FFF4E6' }} />
+                    <span className="w-7 h-7 rounded-lg border border-line" style={{ backgroundColor: '#6A0D2A' }} />
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Row 1: Notification Preferences (Tenant Users Only) */}
         {!isSuperAdmin && (
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6">
@@ -529,7 +607,7 @@ export const SettingsView: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-surface-subtle/80 border border-line">
                 <div className="flex items-start gap-3">
                   <div className="w-8 h-8 rounded-lg bg-accent-soft border border-[#A8245B]/40 flex items-center justify-center shrink-0">
-                    <Mail className="w-4 h-4 text-[#F5B7D0]" />
+                    <Mail className="w-4 h-4 text-brand" />
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-ink">

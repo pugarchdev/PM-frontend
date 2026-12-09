@@ -450,7 +450,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                 {/* Zone 1: Identity */}
                 <div className="p-5 pb-3 space-y-2.5 flex-1">
                   <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
                       <ProjectLogoBadge
                         name={project.name}
                         logoUrl={project.logoUrl}
@@ -459,20 +459,22 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onSelectProject }) =
                         roundedClass="rounded-xl"
                         textClass="text-xs"
                       />
-                      <div className="min-w-0">
-                        <h3 className="text-sm sm:text-base font-bold text-ink group-hover:text-accent transition-colors truncate">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm sm:text-base font-bold text-ink group-hover:text-accent transition-colors leading-snug break-words">
                           {project.name}
                         </h3>
-                        <p className="text-xs text-muted truncate">
+                        <p className="text-xs text-muted leading-snug break-words mt-0.5">
                           {project.sponsor || 'Internal Initiative'}
                         </p>
                       </div>
                     </div>
-                    <StatusBadge
-                      status={metrics.status}
-                      isOverridden={metrics.isOverridden}
-                      size="sm"
-                    />
+                    <div className="shrink-0">
+                      <StatusBadge
+                        status={metrics.status}
+                        isOverridden={metrics.isOverridden}
+                        size="sm"
+                      />
+                    </div>
                   </div>
 
                   {project.goal && (

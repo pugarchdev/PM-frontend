@@ -799,7 +799,10 @@ export const AuthView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-canvas text-ink lg:grid lg:grid-cols-12 relative overflow-x-hidden selection:bg-accent-soft selection:text-ink">
+    <div
+      data-theme="dark"
+      className="min-h-[100dvh] w-full bg-canvas text-ink lg:grid lg:grid-cols-12 relative overflow-x-hidden selection:bg-accent-soft selection:text-ink"
+    >
       {/* Floating Toast Notification */}
       {toastMessage && (
         <div

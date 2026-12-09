@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
+import { useTheme } from '../context/ThemeContext.tsx';
 import {
   Bell,
   Building2,
@@ -9,10 +10,12 @@ import {
   ChevronDown,
   IdCard,
   LogOut,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   Shield,
+  Sun,
   User,
   UserCheck,
   Users,
@@ -65,6 +68,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   onToggleSidebar,
 }) => {
   const { currentUser, logout, isLoading, isSuperAdmin, isExecutive, roleRank, company, hasPermission } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const isEmployeeCornerEnabled = Boolean(
     currentUser && !isSuperAdmin && company?.employeeCornerEnabled === true
   );
@@ -156,8 +160,23 @@ export const TopNav: React.FC<TopNavProps> = ({
           </div>
         </div>
 
-        {/* Right: Notification Bell (tenant users) + Compact User Menu */}
+        {/* Right: Theme Switcher + Notification Bell (tenant users) + Compact User Menu */}
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            id="top-nav-theme-toggle"
+            type="button"
+            onClick={toggleTheme}
+            className="w-9 h-9 rounded-lg bg-surface-subtle hover:bg-surface-hover border border-line text-muted hover:text-ink transition-colors flex items-center justify-center cursor-pointer"
+            title={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
+            aria-label={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-accent" />
+            ) : (
+              <Moon className="w-4 h-4 text-brand" />
+            )}
+          </button>
+
           {!isSuperAdmin && onOpenNotifications && (
             <button
               id="top-nav-notifications-btn"

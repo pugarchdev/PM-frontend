@@ -1279,34 +1279,33 @@ export const UserManagementView: React.FC = () => {
                   <label className="block text-xs font-semibold text-ink mb-1">
                     Department
                   </label>
-                  <select
+                  <SoftSelect
                     value={formDept}
-                    onChange={(e) => setFormDept(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
-                  >
-                    <option value="Executive Leadership">Executive Leadership</option>
-                    <option value="Operations">Operations</option>
-                    <option value="Development">Development</option>
-                    <option value="Q&A">Q&A</option>
-                    <option value="Project Management">Project Management</option>
-                  </select>
+                    onChange={(val) => setFormDept(val)}
+                    className="w-full [&>button]:min-h-[44px]"
+                    options={[
+                      { value: 'Executive Leadership', label: 'Executive Leadership' },
+                      { value: 'Operations', label: 'Operations' },
+                      { value: 'Development', label: 'Development' },
+                      { value: 'Q&A', label: 'Q&A' },
+                      { value: 'Project Management', label: 'Project Management' },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
                     Assigned Role
                   </label>
-                  <select
+                  <SoftSelect
                     value={formRoleId}
-                    onChange={(e) => setFormRoleId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
-                  >
-                    {assignableRoles.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name} (Rank {r.rank}{r.isExecutive ? ' • Executive' : ''})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setFormRoleId(val)}
+                    className="w-full [&>button]:min-h-[44px]"
+                    options={assignableRoles.map((r) => ({
+                      value: r.id,
+                      label: `${r.name} (Rank ${r.rank}${r.isExecutive ? ' • Executive' : ''})`,
+                    }))}
+                  />
                 </div>
               </div>
 
@@ -1314,18 +1313,18 @@ export const UserManagementView: React.FC = () => {
                 <label className="block text-xs font-semibold text-ink mb-1">
                   Reporting Manager
                 </label>
-                <select
+                <SoftSelect
                   value={formManagerId}
-                  onChange={(e) => setFormManagerId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent min-h-[44px]"
-                >
-                  <option value="">None (Top-Level / Self-Managed)</option>
-                  {eligibleManagers.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} — {u.role} ({u.email})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setFormManagerId(val)}
+                  className="w-full [&>button]:min-h-[44px]"
+                  options={[
+                    { value: '', label: 'None (Top-Level / Self-Managed)' },
+                    ...eligibleManagers.map((u) => ({
+                      value: u.id,
+                      label: `${u.name} — ${u.role} (${u.email})`,
+                    })),
+                  ]}
+                />
               </div>
 
               <div className="pt-2">
@@ -1524,35 +1523,33 @@ export const UserManagementView: React.FC = () => {
             <form onSubmit={handleSaveReassignment} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">Assigned Role</label>
-                <select
+                <SoftSelect
                   value={reassignRoleId}
-                  onChange={(e) => setReassignRoleId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent"
-                >
-                  {assignableRoles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} (Rank {r.rank}{r.isExecutive ? ' • Executive' : ''})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setReassignRoleId(val)}
+                  className="w-full [&>button]:py-2"
+                  options={assignableRoles.map((r) => ({
+                    value: r.id,
+                    label: `${r.name} (Rank ${r.rank}${r.isExecutive ? ' • Executive' : ''})`,
+                  }))}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">Reporting Manager</label>
-                <select
+                <SoftSelect
                   value={reassignManagerId}
-                  onChange={(e) => setReassignManagerId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-line-strong bg-surface text-xs text-ink focus:outline-hidden focus:border-accent"
-                >
-                  <option value="">None (Top-Level / Self-Managed)</option>
-                  {eligibleManagers
-                    .filter((u) => u.id !== reassignUser.id)
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} — {u.role} ({u.email})
-                      </option>
-                    ))}
-                </select>
+                  onChange={(val) => setReassignManagerId(val)}
+                  className="w-full [&>button]:py-2"
+                  options={[
+                    { value: '', label: 'None (Top-Level / Self-Managed)' },
+                    ...eligibleManagers
+                      .filter((u) => u.id !== reassignUser.id)
+                      .map((u) => ({
+                        value: u.id,
+                        label: `${u.name} — ${u.role} (${u.email})`,
+                      })),
+                  ]}
+                />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">

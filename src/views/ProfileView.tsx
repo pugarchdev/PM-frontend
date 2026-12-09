@@ -62,7 +62,7 @@ export const ProfileView: React.FC = () => {
   const getRoleBadgeStyle = (role?: string) => {
     switch (role) {
       case 'CEO':
-        return 'bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/45 font-semibold';
+        return 'bg-accent-soft text-brand border border-brand/35 font-semibold';
       case 'CTO':
         return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-semibold';
       default:

@@ -1001,7 +1001,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                   }));
                   setShowReminderModal(true);
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-accent-soft hover:bg-accent-soft/80 border border-[#A8245B]/40 text-[#F5B7D0] text-[11px] font-semibold flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-2.5 py-1.5 rounded-lg bg-accent-soft hover:bg-accent-soft/80 border border-brand/35 text-brand text-[11px] font-semibold flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <Plus className="w-3 h-3" />
                 Reminder

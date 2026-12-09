@@ -302,13 +302,12 @@ export const UserDetailView: React.FC = () => {
                     <h1 className="text-base sm:text-lg font-bold text-ink truncate">{user.name}</h1>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                          user.isUnrestricted || user.roleRank === 1
-                            ? 'bg-accent-soft text-[#F5B7D0] border-[#A8245B]/45'
-                            : user.roleRank <= 2
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${user.isUnrestricted || user.roleRank === 1
+                          ? 'bg-accent-soft text-brand border-brand/35'
+                          : user.roleRank <= 2
                             ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                             : 'bg-surface-subtle text-muted border-line'
-                        }`}
+                          }`}
                       >
                         {user.role} (Rank {user.roleRank})
                       </span>
@@ -373,10 +372,10 @@ export const UserDetailView: React.FC = () => {
                     <span className="font-medium text-ink tabular-nums">
                       {user.createdAt
                         ? new Date(user.createdAt).toLocaleDateString('en-GB', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
                         : 'N/A'}
                     </span>
                   </div>
@@ -523,7 +522,7 @@ export const UserDetailView: React.FC = () => {
               ) : null}
 
               {(!user.permissionState?.permissions || user.permissionState.permissions.length === 0) &&
-              !user.isUnrestricted ? (
+                !user.isUnrestricted ? (
                 <div className="crest-surface py-10 text-center text-xs text-muted rounded-xl border border-dashed border-line">
                   No permission modules configured yet.
                   {isUnrestricted && (
@@ -615,10 +614,10 @@ export const UserDetailView: React.FC = () => {
                                         isSelf
                                           ? 'You cannot modify your own permissions'
                                           : !item.canToggle
-                                          ? 'You do not hold this permission to grant or revoke it'
-                                          : item.isEnabled
-                                          ? 'Click to revoke'
-                                          : 'Click to grant'
+                                            ? 'You do not hold this permission to grant or revoke it'
+                                            : item.isEnabled
+                                              ? 'Click to revoke'
+                                              : 'Click to grant'
                                       }
                                       onClick={() => {
                                         if (!isDisabled) {
@@ -628,17 +627,15 @@ export const UserDetailView: React.FC = () => {
                                           });
                                         }
                                       }}
-                                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                                        item.isEnabled
-                                          ? 'bg-brand border-[#C22B69]'
-                                          : 'bg-surface-subtle border-line'
-                                      } ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus:outline-hidden ${item.isEnabled
+                                        ? 'bg-brand border-[#C22B69]'
+                                        : 'bg-surface-subtle border-line'
+                                        } ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                                     >
                                       <span
                                         aria-hidden="true"
-                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                                          item.isEnabled ? 'translate-x-5' : 'translate-x-0'
-                                        }`}
+                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${item.isEnabled ? 'translate-x-5' : 'translate-x-0'
+                                          }`}
                                       />
                                     </button>
                                   </div>

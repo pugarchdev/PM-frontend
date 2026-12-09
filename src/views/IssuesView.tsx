@@ -628,7 +628,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                             isClosed
                               ? 'bg-surface-subtle text-muted border-line'
-                              : 'bg-accent-soft text-[#F5B7D0] border-[#A8245B]/40'
+                              : 'bg-accent-soft text-brand border-[#A8245B]/40'
                           }`}
                         >
                           {issue.state}
@@ -735,7 +735,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                         <SeverityBadge severity={issue.severity} />
                         <span
                           className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
-                            isClosed ? 'bg-surface-subtle text-muted' : 'bg-accent-soft text-[#F5B7D0]'
+                            isClosed ? 'bg-surface-subtle text-muted' : 'bg-accent-soft text-brand'
                           }`}
                         >
                           {issue.state}

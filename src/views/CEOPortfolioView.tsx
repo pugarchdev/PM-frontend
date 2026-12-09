@@ -48,17 +48,17 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
   return (
     <div className="space-y-3.5 sm:space-y-4 pb-20 sm:pb-24 max-w-full overflow-hidden sm:overflow-visible">
       {/* Header Banner - Compact & Simplified */}
-      <div className="py-3 px-4 sm:py-3.5 sm:px-5 rounded-xl crest-surface bg-crest-hero text-ink flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4">
+      <div className="py-3 px-4 sm:py-3.5 sm:px-5 rounded-xl crest-surface text-ink flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-base sm:text-lg font-bold tracking-tight text-ink">
               Portfolio Health &amp; Capital Allocation
             </h2>
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-surface/60 text-ink border border-white/15">
+              <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-surface-subtle text-ink border border-line">
                 Executive Command
               </span>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/50">
+              <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-accent-soft text-brand border border-brand/35">
                 CEO Dashboard
               </span>
             </div>
@@ -70,7 +70,60 @@ export const CEOPortfolioView: React.FC<CEOPortfolioViewProps> = ({ onSelectProj
       </div>
 
       {loading ? (
-        <div className="py-20 text-center text-xs text-muted">Loading CEO portfolio intelligence...</div>
+        <div role="status" aria-label="Loading CEO portfolio intelligence" className="space-y-4 animate-pulse">
+          {/* KPI Summary Skeleton Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="p-3.5 sm:p-4 rounded-2xl bg-surface border border-line space-y-2.5"
+              >
+                <div className="h-3 w-24 rounded bg-surface-subtle" />
+                <div className="h-7 w-20 rounded-lg bg-surface-subtle" />
+                <div className="h-2.5 w-32 rounded bg-surface-subtle" />
+              </div>
+            ))}
+          </div>
+
+          {/* Filter Strip Skeleton */}
+          <div className="flex items-center gap-2 overflow-hidden">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-9 w-24 rounded-full bg-surface border border-line shrink-0"
+              />
+            ))}
+          </div>
+
+          {/* Portfolio Project Rows Skeleton */}
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="p-4 sm:p-5 rounded-2xl bg-surface border border-line space-y-3"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-4 w-44 rounded bg-surface-subtle" />
+                      <div className="h-5 w-16 rounded-full bg-surface-subtle" />
+                    </div>
+                    <div className="h-3 w-3/4 rounded bg-surface-subtle" />
+                  </div>
+                  <div className="hidden sm:flex items-center gap-4 shrink-0">
+                    <div className="h-8 w-24 rounded-lg bg-surface-subtle" />
+                    <div className="h-8 w-20 rounded-lg bg-surface-subtle" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="h-2 rounded-full bg-surface-subtle" />
+                  <div className="h-2 rounded-full bg-surface-subtle" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <span className="sr-only">Loading CEO portfolio intelligence...</span>
+        </div>
       ) : error ? (
         <div className="p-4 sm:p-6 rounded-2xl bg-[#FDF2F2] border border-[#F8D7D7] text-xs text-[#991B1B] text-center">
           {error}

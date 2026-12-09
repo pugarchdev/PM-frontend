@@ -80,7 +80,7 @@ export const ChatView: React.FC = () => {
               <FolderKanban className="w-4 h-4 text-accent" />
               <h2 className="text-sm font-bold text-ink tracking-tight">Project Channels</h2>
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/40">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-soft text-brand border border-brand/35">
               Live
             </span>
           </div>

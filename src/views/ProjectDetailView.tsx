@@ -2651,7 +2651,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <div className="px-4 py-3 bg-surface-subtle/90 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1.5 min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-bold text-[#F5B7D0] bg-accent-soft border border-[#A8245B]/40 px-2 py-0.5 rounded-md shrink-0 tabular-nums">
+                        <span className="text-[10px] font-bold text-brand bg-accent-soft border border-brand/35 px-2 py-0.5 rounded-md shrink-0 tabular-nums">
                           Phase {phase.order}
                         </span>
                         <h4 className="font-bold text-sm text-ink truncate">
@@ -4250,7 +4250,32 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           </div>
 
           <div className="space-y-3">
-            {project.milestones.map((m) => {
+            {project.milestones.length === 0 ? (
+              <div className="crest-surface rounded-2xl p-8 sm:p-10 text-center space-y-2.5">
+                <div className="w-11 h-11 rounded-xl bg-accent-soft border border-accent-border flex items-center justify-center mx-auto text-accent">
+                  <MilestoneIcon className="w-5 h-5" />
+                </div>
+                <h4 className="font-display text-sm font-semibold text-ink">
+                  No milestones added yet
+                </h4>
+                <p className="text-xs text-muted max-w-md mx-auto">
+                  Milestones track key project checkpoints, baseline dates, and delivery progress.
+                </p>
+                {canManageMilestones && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowNewMilestoneModal(true)}
+                      className="crest-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add First Milestone
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              project.milestones.map((m) => {
               const isAchieved = !!m.actualDate;
               return (
                 <div
@@ -4319,7 +4344,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   )}
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       )}

@@ -427,7 +427,7 @@ export const EmployeeCornerView: React.FC = () => {
                 {profile?.fullName || currentUser?.name || 'Employee Corner'}
               </h1>
               {profile?.employeeId && (
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-soft text-[#F5B7D0] border border-[#A8245B]/45 tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-soft text-brand border border-brand/35 tabular-nums">
                   {profile.employeeId}
                 </span>
               )}

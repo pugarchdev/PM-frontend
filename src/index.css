@@ -1,67 +1,166 @@
 @import "tailwindcss";
 
-@theme {
+/* ==========================================================================
+   Layer A — Runtime Theme Variables (Default & Dark Theme)
+   ========================================================================== */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
   --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* Neutrals (Plum-tinted Obsidian) */
-  --color-canvas: #09070B;
-  --color-surface: #120E15;
-  --color-surface-subtle: #1B1420;
-  --color-surface-hover: #241B2B;
-  --color-line: #2B2033;
-  --color-line-strong: #3D2E49;
-  --color-ink: #F5F1F4;
-  --color-ink-secondary: #D4C8D8;
-  --color-muted: #9F92A6;
+  /* Neutrals (Refined Plum-tinted Obsidian) */
+  --theme-canvas: #17121C;
+  --theme-surface: #211A29;
+  --theme-surface-subtle: #2B2235;
+  --theme-surface-hover: #362B42;
 
-  /* Palette Accents (Crest Sunset-Plum) */
-  --color-brand: #A8245B;
-  --color-brand-hover: #C22B69;
-  --color-accent: #D49446;
-  --color-accent-hover: #E0A458;
-  --color-accent-soft: rgba(168, 36, 91, 0.16);
-  --color-accent-border: rgba(212, 148, 70, 0.35);
+  /* Borders & Dividers */
+  --theme-line: #3E314D;
+  --theme-line-strong: #514064;
 
-  /* Custom Gradient Palette Vars */
-  --color-plum-deep: #4B0E3A;
-  --color-berry: #A8245B;
-  --color-ochre: #BC8341;
-  --color-vermilion: #D84326;
-  --color-crimson: #C8223A;
+  /* Text Hierarchy */
+  --theme-ink: #F4EFF3;
+  --theme-ink-secondary: #D9CEDD;
+  --theme-muted: #B0A2BA;
+  --theme-on-brand: #FDFBFC;
+
+  /* Brand & Crest Sunset-Plum Palette */
+  --theme-brand: #B62A64;
+  --theme-brand-hover: #CC3473;
+  --theme-accent: #DCA052;
+  --theme-accent-hover: #E7B067;
+  --theme-accent-soft: rgba(182, 42, 100, 0.18);
+  --theme-accent-border: rgba(220, 160, 82, 0.38);
+  --theme-plum-deep: #561443;
+  --theme-berry: #B62A64;
+  --theme-ochre: #CA8E48;
+  --theme-vermilion: #E05236;
+  --theme-crimson: #D12E47;
+
+  /* Semantic Status Tokens */
+  --theme-success: #34D399;
+  --theme-success-soft: rgba(52, 211, 153, 0.14);
+  --theme-warning: #F59E0B;
+  --theme-warning-soft: rgba(245, 158, 11, 0.14);
+  --theme-danger: #EF4444;
+  --theme-danger-soft: rgba(239, 68, 68, 0.15);
+
+  /* Effects & Chrome */
+  --theme-shadow-card: 0 10px 32px rgba(7, 4, 11, 0.42);
+  --theme-shadow-drawer: -16px 0 48px rgba(7, 4, 11, 0.62);
+  --theme-shadow-btn: 0 4px 16px rgba(182, 42, 100, 0.3);
+  --theme-shadow-btn-hover: 0 6px 22px rgba(224, 82, 54, 0.38);
+  --theme-inner-highlight: inset 0 1px 0 rgba(244, 239, 243, 0.05);
+  --theme-surface-header: rgba(43, 34, 53, 0.9);
+  --theme-ambient-wash:
+    radial-gradient(ellipse 80% 35% at 15% 0%, rgba(86, 20, 67, 0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 65% 30% at 55% 0%, rgba(182, 42, 100, 0.13) 0%, transparent 68%),
+    radial-gradient(ellipse 60% 28% at 88% 0%, rgba(224, 82, 54, 0.11) 0%, transparent 65%);
+  --theme-scrollbar-track: #17121C;
+  --theme-scrollbar-thumb: #3E314D;
+  --theme-scrollbar-thumb-hover: #514064;
 }
 
+/* ==========================================================================
+   Layer B — Reserved Light Theme Hook (Drop-in stub for future switcher)
+   ========================================================================== */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --theme-canvas: #F6F1EB;
+  --theme-surface: #FFFCF9;
+  --theme-surface-subtle: #FFF4E6;
+  --theme-surface-hover: #F3E6D8;
+
+  --theme-line: #E5D6C9;
+  --theme-line-strong: #CEB8A8;
+
+  --theme-ink: #23141B;
+  --theme-ink-secondary: #4A3540;
+  --theme-muted: #6E5863;
+  --theme-on-brand: #FFFFFF;
+
+  --theme-brand: #6A0D2A;
+  --theme-brand-hover: #851337;
+  --theme-accent: #9A6522;
+  --theme-accent-hover: #B3772B;
+  --theme-accent-soft: rgba(106, 13, 42, 0.09);
+  --theme-accent-border: rgba(154, 101, 34, 0.30);
+  --theme-plum-deep: #4A081D;
+  --theme-berry: #6A0D2A;
+  --theme-ochre: #9A6522;
+  --theme-vermilion: #B8351D;
+  --theme-crimson: #A81A36;
+
+  --theme-success: #0E7C57;
+  --theme-success-soft: rgba(14, 124, 87, 0.11);
+  --theme-warning: #B46515;
+  --theme-warning-soft: rgba(180, 101, 21, 0.12);
+  --theme-danger: #C9243F;
+  --theme-danger-soft: rgba(201, 36, 63, 0.10);
+
+  --theme-shadow-card: 0 4px 20px rgba(64, 24, 38, 0.06), 0 1px 3px rgba(64, 24, 38, 0.04);
+  --theme-shadow-drawer: -12px 0 40px rgba(45, 16, 26, 0.14);
+  --theme-shadow-btn: 0 4px 14px rgba(106, 13, 42, 0.28);
+  --theme-shadow-btn-hover: 0 6px 20px rgba(133, 19, 55, 0.34);
+  --theme-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --theme-surface-header: rgba(255, 252, 249, 0.92);
+  --theme-ambient-wash:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(106, 13, 42, 0.07), rgba(180, 120, 60, 0.04) 45%, transparent 75%);
+  --theme-scrollbar-track: #F6F1EB;
+  --theme-scrollbar-thumb: #D8C5B8;
+  --theme-scrollbar-thumb-hover: #B99F8E;
+}
+
+/* ==========================================================================
+   Layer C — Tailwind v4 @theme inline Mapping
+   ========================================================================== */
+@theme inline {
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-canvas: var(--theme-canvas);
+  --color-surface: var(--theme-surface);
+  --color-surface-subtle: var(--theme-surface-subtle);
+  --color-surface-hover: var(--theme-surface-hover);
+  --color-line: var(--theme-line);
+  --color-line-strong: var(--theme-line-strong);
+  --color-ink: var(--theme-ink);
+  --color-ink-secondary: var(--theme-ink-secondary);
+  --color-muted: var(--theme-muted);
+  --color-on-brand: var(--theme-on-brand);
+
+  --color-brand: var(--theme-brand);
+  --color-brand-hover: var(--theme-brand-hover);
+  --color-accent: var(--theme-accent);
+  --color-accent-hover: var(--theme-accent-hover);
+  --color-accent-soft: var(--theme-accent-soft);
+  --color-accent-border: var(--theme-accent-border);
+
+  --color-plum-deep: var(--theme-plum-deep);
+  --color-berry: var(--theme-berry);
+  --color-ochre: var(--theme-ochre);
+  --color-vermilion: var(--theme-vermilion);
+  --color-crimson: var(--theme-crimson);
+
+  --color-success: var(--theme-success);
+  --color-success-soft: var(--theme-success-soft);
+  --color-warning: var(--theme-warning);
+  --color-warning-soft: var(--theme-warning-soft);
+  --color-danger: var(--theme-danger);
+  --color-danger-soft: var(--theme-danger-soft);
+}
+
+/* ==========================================================================
+   Layer D — Base Elements & Theme-Aware Utility Classes
+   ========================================================================== */
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
 @layer base {
-  :root {
-    color-scheme: dark;
-    --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --color-canvas: #09070B;
-    --color-surface: #120E15;
-    --color-surface-subtle: #1B1420;
-    --color-surface-hover: #241B2B;
-    --color-line: #2B2033;
-    --color-line-strong: #3D2E49;
-    --color-ink: #F5F1F4;
-    --color-ink-secondary: #D4C8D8;
-    --color-muted: #9F92A6;
-    --color-brand: #A8245B;
-    --color-brand-hover: #C22B69;
-    --color-accent: #D49446;
-    --color-accent-hover: #E0A458;
-    --color-accent-soft: rgba(168, 36, 91, 0.16);
-    --color-accent-border: rgba(212, 148, 70, 0.35);
-    --color-plum-deep: #4B0E3A;
-    --color-berry: #A8245B;
-    --color-ochre: #BC8341;
-    --color-vermilion: #D84326;
-    --color-crimson: #C8223A;
-  }
-
   html {
     width: 100%;
     max-width: 100vw;
@@ -72,8 +171,8 @@
   }
 
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--theme-canvas);
+    color: var(--theme-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -118,39 +217,41 @@
     }
   }
 
-  /* Soft, cohesive Obsidian-Plum styling for all dropdowns */
+  /* Soft, cohesive Obsidian-Plum styling for fallback native dropdowns */
   select {
     appearance: none;
     -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239F92A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23B0A2BA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 0.9rem;
     padding-right: 2.25rem !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    box-shadow: var(--theme-inner-highlight);
     transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
   }
 
   select:hover:not(:disabled) {
-    border-color: rgba(168, 36, 91, 0.45);
-    background-color: var(--color-surface-hover);
+    border-color: color-mix(in srgb, var(--theme-brand) 45%, transparent);
+    background-color: var(--theme-surface-hover);
   }
 
   select:focus {
     outline: none;
-    border-color: var(--color-brand);
-    box-shadow: 0 0 0 3px rgba(168, 36, 91, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    border-color: var(--theme-brand);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--theme-brand) 20%, transparent),
+      var(--theme-inner-highlight);
   }
 
   select option,
   select optgroup {
-    background-color: var(--color-surface);
-    color: var(--color-ink);
+    background-color: var(--theme-surface);
+    color: var(--theme-ink);
   }
 
   select option:checked {
-    background-color: var(--color-surface-hover);
-    color: var(--color-ink);
+    background-color: var(--theme-surface-hover);
+    color: var(--theme-ink);
   }
 }
 
@@ -160,73 +261,78 @@
 
 /* Crest Atmospheric & Surface Utilities */
 .bg-crest-hero {
-  background-color: #09070B;
+  background-color: var(--theme-canvas);
   background-image:
-    radial-gradient(circle at 18% 22%, rgba(168, 36, 91, 0.55) 0%, transparent 52%),
-    radial-gradient(circle at 82% 18%, rgba(216, 67, 38, 0.36) 0%, transparent 48%),
-    radial-gradient(circle at 74% 82%, rgba(188, 131, 65, 0.32) 0%, transparent 52%),
-    linear-gradient(145deg, #4B0E3A 0%, #1B0A17 48%, #09070B 100%);
+    radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--theme-berry) 55%, transparent) 0%, transparent 52%),
+    radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--theme-vermilion) 36%, transparent) 0%, transparent 48%),
+    radial-gradient(circle at 74% 82%, color-mix(in srgb, var(--theme-ochre) 32%, transparent) 0%, transparent 52%),
+    linear-gradient(145deg, var(--theme-plum-deep) 0%, var(--theme-surface) 48%, var(--theme-canvas) 100%);
 }
 
 .bg-crest-ambient {
-  background-color: #09070B;
-  background-image:
-    radial-gradient(ellipse 80% 35% at 15% 0%, rgba(75, 14, 58, 0.14) 0%, transparent 70%),
-    radial-gradient(ellipse 65% 30% at 55% 0%, rgba(168, 36, 91, 0.11) 0%, transparent 68%),
-    radial-gradient(ellipse 60% 28% at 88% 0%, rgba(216, 67, 38, 0.1) 0%, transparent 65%);
+  background-color: var(--theme-canvas);
+  background-image: var(--theme-ambient-wash);
 }
 
 .crest-surface {
-  background-color: var(--color-surface);
-  border: 1px solid rgba(43, 32, 51, 0.9);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 8px 30px rgba(0, 0, 0, 0.35);
+  background-color: var(--theme-surface);
+  border: 1px solid var(--theme-line);
+  box-shadow: var(--theme-inner-highlight), var(--theme-shadow-card);
 }
 
 .crest-drawer {
-  background-color: var(--color-surface);
-  border-left: 1px solid var(--color-line);
-  box-shadow: -16px 0 48px rgba(0, 0, 0, 0.55);
+  background-color: var(--theme-surface);
+  border-left: 1px solid var(--theme-line);
+  box-shadow: var(--theme-shadow-drawer);
 }
 
 .crest-btn-primary {
-  background: linear-gradient(135deg, #A8245B 0%, #C8223A 55%, #D84326 100%);
-  color: #FFFFFF;
-  box-shadow: 0 4px 16px rgba(168, 36, 91, 0.28);
+  background: linear-gradient(
+    135deg,
+    var(--theme-berry) 0%,
+    var(--theme-crimson) 55%,
+    var(--theme-vermilion) 100%
+  );
+  color: var(--theme-on-brand);
+  box-shadow: var(--theme-shadow-btn);
   transition: filter 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
 .crest-btn-primary:hover:not(:disabled) {
   filter: brightness(1.07);
-  box-shadow: 0 6px 22px rgba(216, 67, 38, 0.36);
+  box-shadow: var(--theme-shadow-btn-hover);
+}
+
+[data-theme="light"] .crest-btn-primary {
+  background: linear-gradient(135deg, #6A0D2A 0%, #851337 60%, #9E243B 100%);
+  color: #FFFFFF;
 }
 
 .crest-table-header {
-  background-color: rgba(27, 20, 32, 0.9);
+  background-color: var(--theme-surface-header);
   backdrop-filter: blur(8px);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-muted);
+  color: var(--theme-muted);
   font-weight: 600;
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--theme-line);
 }
 
-/* Custom thin obsidian scrollbar */
+/* Custom thin theme scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #09070B;
+  background: var(--theme-scrollbar-track);
 }
 ::-webkit-scrollbar-thumb {
-  background: #2B2033;
+  background: var(--theme-scrollbar-thumb);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3D2E49;
+  background: var(--theme-scrollbar-thumb-hover);
 }
 
 /* Hide scrollbar for horizontal scroll strips while preserving touch scroll */
