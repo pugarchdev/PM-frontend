@@ -3,7 +3,7 @@ export type ProjectStatus = 'ON_TRACK' | 'AT_RISK' | 'OFF_TRACK';
 export type TaskState = 'Not started' | 'In progress' | 'Blocked' | 'Completed';
 export type TaskPriority = 'Low' | 'Normal' | 'High';
 export type IssueSeverity = 'Minor' | 'Major' | 'Critical';
-export type IssueState = 'Open' | 'In progress' | 'Closed';
+export type IssueState = 'Open' | 'In progress' | 'Pending Verification' | 'Closed';
 export type RiskSeverity = 'Low' | 'Medium' | 'High';
 
 export interface RoleDefinition {
@@ -72,9 +72,10 @@ export interface QualityCheck {
 
 export interface Task {
   id: string;
-  phaseId: string;
+  phaseId: string | null;
   title: string;
   description?: string | null;
+  category?: string | null;
   assigneeId: string | null;
   createdById?: string | null;
   createdBy?: { id: string; name: string } | null;
@@ -170,6 +171,7 @@ export interface Issue {
   raisedBy: string;
   raisedAt: string;
   closedAt: string | null;
+  resolutionNote?: string | null;
   reopenComment: string | null;
   project?: { id: string; name: string; ownerId?: string };
   subProject?: { id: string; name: string; type: string } | null;

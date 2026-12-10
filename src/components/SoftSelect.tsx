@@ -29,10 +29,18 @@ export const SoftSelect: React.FC<SoftSelectProps> = ({
   'aria-label': ariaLabel,
 }) => {
   const [open, setOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number; minWidth: number; alignRight: boolean }>({
+  const [menuPos, setMenuPos] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    minWidth: number;
+    maxHeight: number;
+    alignRight: boolean;
+  }>({
     top: 0,
     left: 0,
     minWidth: 160,
+    maxHeight: 256,
     alignRight: false,
   });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -43,10 +51,18 @@ export const SoftSelect: React.FC<SoftSelectProps> = ({
     if (!btn) return;
     const rect = btn.getBoundingClientRect();
     const alignRight = rect.left > window.innerWidth * 0.65;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const availableSpace = openUpward ? spaceAbove : spaceBelow;
+    const maxHeight = Math.max(120, Math.min(256, availableSpace - 14));
+
     setMenuPos({
-      top: rect.bottom + 6,
+      top: openUpward ? undefined : rect.bottom + 6,
+      bottom: openUpward ? window.innerHeight - rect.top + 6 : undefined,
       left: alignRight ? rect.right : rect.left,
-      minWidth: Math.max(rect.width, 150),
+      minWidth: Math.min(Math.max(rect.width, 150), window.innerWidth - 32),
+      maxHeight,
       alignRight,
     });
   }, []);
@@ -123,11 +139,13 @@ export const SoftSelect: React.FC<SoftSelectProps> = ({
             style={{
               position: 'fixed',
               top: menuPos.top,
+              bottom: menuPos.bottom,
               left: menuPos.alignRight ? undefined : menuPos.left,
               right: menuPos.alignRight ? window.innerWidth - menuPos.left : undefined,
               minWidth: menuPos.minWidth,
+              maxHeight: menuPos.maxHeight,
             }}
-            className="z-[9999] w-max max-w-[min(360px,calc(100vw-2rem))] crest-surface rounded-xl p-1.5 shadow-2xl border border-line max-h-64 overflow-y-auto animate-in fade-in zoom-in-95 duration-100"
+            className="z-[9999] w-max max-w-[calc(100vw-2rem)] crest-surface rounded-xl p-1.5 shadow-2xl border border-line overflow-y-auto animate-in fade-in zoom-in-95 duration-100"
           >
             {options.map((opt) => {
               const isSelected = opt.value === value;

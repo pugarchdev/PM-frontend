@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch, apiUrl } from '../lib/api.ts';
 import { useUsersListQuery, invalidateProjectQueries, useProjectDetailQuery, useProjectSubProjectsQuery, useProjectMemberCandidatesQuery, queryKeys } from '../lib/queries.ts';
 import { queryClient } from '../lib/queryClient.ts';
-import { Project, Phase, Task, Issue, Risk, Milestone, QualityCheck, IssueAttachment, SubProject, SubProjectType } from '../types.ts';
+import { Project, Phase, Task, Issue, IssueState, Risk, Milestone, QualityCheck, IssueAttachment, SubProject, SubProjectType } from '../types.ts';
 import { StatusBadge, PriorityBadge, SeverityBadge, TaskStateBadge } from '../components/StatusBadge.tsx';
 import { RaiseIssueModal } from '../components/RaiseIssueModal.tsx';
 import { IssueEvidenceViewer } from '../components/IssueEvidenceViewer.tsx';
@@ -121,15 +121,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [deleteSubProjectSubmitting, setDeleteSubProjectSubmitting] = useState(false);
   const [deleteSubProjectError, setDeleteSubProjectError] = useState<string | null>(null);
   const [issueSubProjectFilter, setIssueSubProjectFilter] = useState<string>('ALL');
-  const [issueStateFilter, setIssueStateFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
+  const [issueStateFilter, setIssueStateFilter] = useState<'ALL' | 'OPEN' | 'PENDING_VERIFICATION' | 'CLOSED'>('ALL');
   const [issueSeverityFilter, setIssueSeverityFilter] = useState<'ALL' | 'Critical' | 'Major' | 'Minor'>('ALL');
+  const [issueRaisedByFilter, setIssueRaisedByFilter] = useState<string>('ALL');
   const [issueAssignedToMe, setIssueAssignedToMe] = useState(false);
-  const [issueDatePreset, setIssueDatePreset] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH'>('ALL');
+  const [issueDatePreset, setIssueDatePreset] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'CUSTOM'>('ALL');
   const [issueCustomDate, setIssueCustomDate] = useState<string>('');
   const [issueSearch, setIssueSearch] = useState<string>('');
   const [showMobileIssueFilters, setShowMobileIssueFilters] = useState(false);
   const mobileIssueFilterRef = useRef<HTMLDivElement>(null);
   const [editingIssueItem, setEditingIssueItem] = useState<Issue | null>(null);
+  const [reopenAssigneeId, setReopenAssigneeId] = useState<string>('');
+  const [issueActionLoadingId, setIssueActionLoadingId] = useState<string | null>(null);
 
   // Membership Management State
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
@@ -350,6 +353,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   });
   const [taskSearch, setTaskSearch] = useState('');
   const [taskAssigneeScope, setTaskAssigneeScope] = useState<'SELF' | 'OTHERS' | 'ALL'>('SELF');
+  const [taskMemberFilter, setTaskMemberFilter] = useState<string>('ALL');
   const [dateFilterPreset, setDateFilterPreset] = useState<TaskDateFilterPreset>('TODAY');
   const [customDateFilter, setCustomDateFilter] = useState<string>('');
   const [showMobileTaskFilters, setShowMobileTaskFilters] = useState(false);
@@ -1600,6 +1604,66 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     }
   };
 
+  // MARK ISSUE RESOLVED (OPEN -> PENDING_VERIFICATION)
+  const handleMarkIssueResolved = async (issueId: string) => {
+    try {
+      setIssueActionLoadingId(issueId);
+      const res = await apiFetch(`/api/issues/${issueId}/mark-resolved`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to mark issue resolved');
+
+      setProject((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          issues: (prev.issues || []).map((i) =>
+            i.id === issueId ? { ...i, state: 'Pending Verification' as IssueState } : i
+          ),
+        };
+      });
+
+      showToast('success', 'Issue marked resolved and sent to reporter for verification.');
+      fetchProject(false, { issues: true });
+    } catch (err: any) {
+      showToast('error', err.message || 'Failed to mark issue resolved');
+    } finally {
+      setIssueActionLoadingId(null);
+    }
+  };
+
+  // VERIFY & CLOSE ISSUE (PENDING_VERIFICATION -> CLOSED)
+  const handleVerifyCloseIssue = async (issueId: string) => {
+    try {
+      setIssueActionLoadingId(issueId);
+      const res = await apiFetch(`/api/issues/${issueId}/verify-close`, {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to verify and close issue');
+
+      setProject((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          issues: (prev.issues || []).map((i) =>
+            i.id === issueId ? { ...i, state: 'Closed' as IssueState, closedAt: new Date().toISOString() } : i
+          ),
+        };
+      });
+
+      showToast('success', 'Issue verified and closed.');
+      fetchProject(false, { issues: true });
+    } catch (err: any) {
+      showToast('error', err.message || 'Failed to verify and close issue');
+    } finally {
+      setIssueActionLoadingId(null);
+    }
+  };
+
   // CLOSE ISSUE
   const handleCloseIssue = async (issueId: string) => {
     try {
@@ -1653,13 +1717,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     }
   };
 
-  // REOPEN ISSUE (Requires comment!)
+  // REOPEN / NOT RESOLVED / REASSIGN ISSUE
   const handleReopenIssueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reopenComment.trim()) {
-      showToast('error', 'A comment is strictly required to reopen an issue.');
-      return;
-    }
     if (submittingRef.current || submitting) return;
     submittingRef.current = true;
     setSubmitting(true);
@@ -1667,27 +1727,38 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       const res = await apiFetch(`/api/issues/${reopenIssueId}/reopen`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ comment: reopenComment.trim() }),
+        body: JSON.stringify({
+          reason: reopenComment.trim() || undefined,
+          comment: reopenComment.trim() || undefined,
+          assigneeId: reopenAssigneeId || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to reopen issue');
 
-      // Immediate local state update
       setProject((prev) => {
         if (!prev) return prev;
         return {
           ...prev,
           issues: (prev.issues || []).map((i) =>
             i.id === reopenIssueId
-              ? { ...i, state: 'In progress' as any, closedAt: null, reopenComment: reopenComment.trim() }
+              ? {
+                  ...i,
+                  state: 'Open' as IssueState,
+                  closedAt: null,
+                  assigneeId: data.issue?.assigneeId ?? i.assigneeId,
+                  assignee: data.issue?.assignee ?? i.assignee,
+                  reopenComment: reopenComment.trim() || i.reopenComment,
+                }
               : i
           ),
         };
       });
 
-      showToast('success', 'Issue reopened');
+      showToast('success', 'Issue reopened and assignee notified.');
       setShowReopenModal(false);
       setReopenComment('');
+      setReopenAssigneeId('');
       setReopenIssueId(null);
       fetchProject(false, { issues: true });
     } catch (err: any) {
@@ -1945,17 +2016,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {/* Toast Notification */}
       {toastMessage && (
         <div
-          className={`fixed top-16 right-4 z-50 px-4 py-3 rounded-xl shadow-2xl border max-w-md text-xs flex items-center justify-between gap-3 ${
+          className={`fixed top-16 right-4 left-4 sm:left-auto z-50 px-4 py-3 rounded-xl shadow-xl border max-w-md text-xs font-semibold flex items-center justify-between gap-3 bg-surface ${
             toastMessage.type === 'error'
-              ? 'bg-rose-500/15 text-rose-200 border-rose-500/35'
-              : 'bg-emerald-500/15 text-emerald-200 border-emerald-500/35'
+              ? 'text-danger border-danger/40'
+              : 'text-success border-success/40'
           }`}
         >
           <div className="flex items-center gap-2">
             {toastMessage.type === 'error' ? (
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-danger shrink-0" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
             )}
             <span>{toastMessage.text}</span>
           </div>
@@ -2308,8 +2379,53 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           )}
 
           {project.phases.length > 0 && (() => {
+            const memberTaskCounts = new Map<string, number>();
+            let unassignedTaskCount = 0;
+            let myTaskCount = 0;
+            const memberMap = new Map<string, { id: string; name: string }>();
+
+            for (const m of project.memberships || []) {
+              if (m.user?.id) {
+                memberMap.set(m.user.id, { id: m.user.id, name: m.user.name });
+              }
+            }
+            for (const p of project.phases) {
+              for (const t of p.tasks) {
+                if (!t.assigneeId) {
+                  unassignedTaskCount += 1;
+                } else {
+                  memberTaskCounts.set(t.assigneeId, (memberTaskCounts.get(t.assigneeId) || 0) + 1);
+                  if (currentUser?.id && t.assigneeId === currentUser.id) {
+                    myTaskCount += 1;
+                  }
+                  if (t.assignee?.id && !memberMap.has(t.assignee.id)) {
+                    memberMap.set(t.assignee.id, { id: t.assignee.id, name: t.assignee.name });
+                  }
+                }
+              }
+            }
+            const sortedMemberOptions = Array.from(memberMap.values()).sort((a, b) =>
+              a.name.localeCompare(b.name)
+            );
+            const taskMemberDropdownOptions = [
+              { value: 'ALL', label: 'All Members' },
+              { value: 'ME', label: `Assigned to Me (${myTaskCount})` },
+              { value: 'UNASSIGNED', label: `Unassigned (${unassignedTaskCount})` },
+              ...sortedMemberOptions.map((m) => ({
+                value: m.id,
+                label: `${m.name} (${memberTaskCounts.get(m.id) || 0})`,
+              })),
+            ];
+            const selectedMemberLabel =
+              taskMemberFilter === 'ME'
+                ? 'Assigned to Me'
+                : taskMemberFilter === 'UNASSIGNED'
+                  ? 'Unassigned'
+                  : memberMap.get(taskMemberFilter)?.name || 'Selected Member';
+
             const activeTaskFilterCount =
               (taskAssigneeScope !== 'ALL' ? 1 : 0) +
+              (taskMemberFilter !== 'ALL' ? 1 : 0) +
               (dateFilterPreset !== 'ALL' || Boolean(customDateFilter) ? 1 : 0) +
               (taskSearch.trim() ? 1 : 0);
 
@@ -2317,6 +2433,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
             const resetAllTaskFilters = () => {
               setTaskAssigneeScope('ALL');
+              setTaskMemberFilter('ALL');
               setDateFilterPreset('ALL');
               setCustomDateFilter('');
               setTaskSearch('');
@@ -2414,6 +2531,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
                       <div className="space-y-1.5">
                         <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+                          Project Member
+                        </span>
+                        <SoftSelect
+                          value={taskMemberFilter}
+                          onChange={(val) => setTaskMemberFilter(val)}
+                          aria-label="Filter tasks by project member"
+                          options={taskMemberDropdownOptions}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
                           Date &amp; Recurrence
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -2495,7 +2624,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <SoftSelect
+                        value={taskMemberFilter}
+                        onChange={(val) => setTaskMemberFilter(val)}
+                        aria-label="Filter tasks by project member"
+                        className="shrink-0 [&>button]:h-9 [&>button]:min-h-[36px] [&>button]:rounded-lg [&>button]:px-3 [&>button]:text-xs"
+                        options={taskMemberDropdownOptions}
+                      />
+                      <span className="h-4 w-px bg-line hidden lg:inline-block" aria-hidden="true" />
                       <span className="text-[11px] font-semibold text-muted mr-1">Assignee:</span>
                       {(
                         [
@@ -2589,6 +2726,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           {assigneeScopeLabel}
                         </span>
                       )}
+                      {taskMemberFilter !== 'ALL' && (
+                        <span className="px-2 py-0.5 rounded-md bg-accent-soft text-accent font-semibold">
+                          Member: {selectedMemberLabel}
+                        </span>
+                      )}
                       {(dateFilterPreset !== 'ALL' || Boolean(customDateFilter)) && (
                         <span className="px-2 py-0.5 rounded-md bg-accent-soft text-accent font-semibold">
                           {dateScopeLabel}
@@ -2614,35 +2756,78 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           })()}
 
           <div className="space-y-3.5 sm:space-y-4">
-            {project.phases.map((phase) => {
-              const completedTasksCount = phase.tasks.filter((t) => t.state === 'Completed').length;
-              const totalTasksCount = phase.tasks.length;
-              const phasePct = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+            {(() => {
               const isTaskListFiltered =
                 taskAssigneeScope !== 'ALL' ||
+                taskMemberFilter !== 'ALL' ||
                 dateFilterPreset !== 'ALL' ||
                 Boolean(customDateFilter) ||
                 Boolean(taskSearch.trim());
               const searchLower = taskSearch.trim().toLowerCase();
-              const visibleTasks = phase.tasks.filter((t) => {
-                if (taskAssigneeScope === 'SELF') {
-                  if (!currentUser?.id || t.assigneeId !== currentUser.id) return false;
-                } else if (taskAssigneeScope === 'OTHERS') {
-                  if (currentUser?.id && t.assigneeId === currentUser.id) return false;
-                }
-                if (!matchesTaskDateFilter(t, dateFilterPreset, customDateFilter || undefined)) {
-                  return false;
-                }
-                if (searchLower) {
-                  const titleMatch = t.title.toLowerCase().includes(searchLower);
-                  const descMatch = (t.description || '').toLowerCase().includes(searchLower);
-                  const assigneeMatch = (t.assignee?.name || '').toLowerCase().includes(searchLower);
-                  if (!titleMatch && !descMatch && !assigneeMatch) return false;
-                }
-                return true;
+
+              const phaseEntries = project.phases.map((phase) => {
+                const completedTasksCount = phase.tasks.filter((t) => t.state === 'Completed').length;
+                const totalTasksCount = phase.tasks.length;
+                const phasePct = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+                const visibleTasks = phase.tasks.filter((t) => {
+                  if (taskAssigneeScope === 'SELF') {
+                    if (!currentUser?.id || t.assigneeId !== currentUser.id) return false;
+                  } else if (taskAssigneeScope === 'OTHERS') {
+                    if (currentUser?.id && t.assigneeId === currentUser.id) return false;
+                  }
+                  if (taskMemberFilter === 'ME') {
+                    if (!currentUser?.id || t.assigneeId !== currentUser.id) return false;
+                  } else if (taskMemberFilter === 'UNASSIGNED') {
+                    if (t.assigneeId) return false;
+                  } else if (taskMemberFilter !== 'ALL') {
+                    if (t.assigneeId !== taskMemberFilter) return false;
+                  }
+                  if (!matchesTaskDateFilter(t, dateFilterPreset, customDateFilter || undefined)) {
+                    return false;
+                  }
+                  if (searchLower) {
+                    const titleMatch = t.title.toLowerCase().includes(searchLower);
+                    const descMatch = (t.description || '').toLowerCase().includes(searchLower);
+                    const assigneeMatch = (t.assignee?.name || '').toLowerCase().includes(searchLower);
+                    if (!titleMatch && !descMatch && !assigneeMatch) return false;
+                  }
+                  return true;
+                });
+                return { phase, completedTasksCount, totalTasksCount, phasePct, visibleTasks };
               });
 
-              return (
+              const renderedPhases =
+                taskMemberFilter !== 'ALL'
+                  ? phaseEntries.filter((entry) => entry.visibleTasks.length > 0)
+                  : phaseEntries;
+
+              const selectedMemberDisplay =
+                taskMemberFilter === 'ME'
+                  ? 'you'
+                  : taskMemberFilter === 'UNASSIGNED'
+                    ? 'Unassigned'
+                    : project.memberships?.find((m) => m.user?.id === taskMemberFilter)?.user?.name ||
+                      project.phases.flatMap((p) => p.tasks).find((t) => t.assigneeId === taskMemberFilter)?.assignee?.name ||
+                      'this member';
+
+              if (taskMemberFilter !== 'ALL' && renderedPhases.length === 0) {
+                return (
+                  <div className="p-8 rounded-2xl bg-surface border border-line text-center space-y-2.5">
+                    <p className="text-xs text-muted">
+                      No tasks assigned to <strong className="text-ink">{selectedMemberDisplay}</strong> match the current filters.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setTaskMemberFilter('ALL')}
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-accent-soft text-accent hover:opacity-90 cursor-pointer"
+                    >
+                      Show All Members
+                    </button>
+                  </div>
+                );
+              }
+
+              return renderedPhases.map(({ phase, completedTasksCount, totalTasksCount, phasePct, visibleTasks }) => (
                 <div
                   key={phase.id}
                   id={`phase-card-${phase.id}`}
@@ -3122,8 +3307,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     )}
                   </div>
                 </div>
-              );
-            })}
+              ));
+            })()}
           </div>
         </div>
       )}
@@ -3551,27 +3736,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               Issues Log ({project.issues.length})
             </h3>
             <div className="flex items-center gap-2">
-              {subProjectsList.length > 0 && (
-                <SoftSelect
-                  value={issueSubProjectFilter}
-                  onChange={(val) => setIssueSubProjectFilter(val)}
-                  className="[&>button]:rounded-full [&>button]:min-h-[40px] [&>button]:px-3.5"
-                  options={[
-                    { value: 'ALL', label: 'All Sub-Projects' },
-                    ...subProjectsList.map((sp) => ({
-                      value: sp.id,
-                      label: `${sp.name} (${sp.type})`,
-                    })),
-                  ]}
-                />
-              )}
               <button
                 id="raise-issue-btn"
                 onClick={() => {
                   setEditingIssueItem(null);
                   setShowNewIssueModal(true);
                 }}
-                className="px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
+                className="px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-[var(--theme-on-brand)] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer min-h-[44px]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Raise Issue
@@ -3586,22 +3757,39 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
           {(() => {
             const today = getLocalTodayString();
+            const uniqueIssueRaisers = Array.from(
+              new Map(
+                project.issues
+                  .filter((iss) => Boolean(iss.raisedBy))
+                  .map((iss) => [iss.raisedBy, { id: iss.raisedBy, name: iss.raiser?.name || 'Unknown' }])
+              ).values()
+            );
+
             const hasActiveIssueFilters =
               issueSubProjectFilter !== 'ALL' ||
               issueStateFilter !== 'ALL' ||
               issueSeverityFilter !== 'ALL' ||
+              issueRaisedByFilter !== 'ALL' ||
               issueAssignedToMe ||
               issueDatePreset !== 'ALL' ||
               Boolean(issueCustomDate);
 
             const filteredIssues = project.issues.filter((issue) => {
-              if (issueSubProjectFilter !== 'ALL' && issue.subProjectId !== issueSubProjectFilter) {
+              if (issueSubProjectFilter === 'MAIN') {
+                if (issue.subProjectId != null) return false;
+              } else if (issueSubProjectFilter !== 'ALL' && issue.subProjectId !== issueSubProjectFilter) {
+                return false;
+              }
+              if (issueRaisedByFilter !== 'ALL' && issue.raisedBy !== issueRaisedByFilter) {
                 return false;
               }
               if (issueAssignedToMe && issue.assigneeId !== currentUser?.id) {
                 return false;
               }
-              if (issueStateFilter === 'OPEN' && issue.state === 'Closed') {
+              if (issueStateFilter === 'OPEN' && (issue.state === 'Closed' || issue.state === 'Pending Verification')) {
+                return false;
+              }
+              if (issueStateFilter === 'PENDING_VERIFICATION' && issue.state !== 'Pending Verification') {
                 return false;
               }
               if (issueStateFilter === 'CLOSED' && issue.state !== 'Closed') {
@@ -3610,10 +3798,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               if (issueSeverityFilter !== 'ALL' && issue.severity !== issueSeverityFilter) {
                 return false;
               }
-              if (issueCustomDate) {
+              if (issueDatePreset === 'CUSTOM' && issueCustomDate) {
                 const raisedDay = toLocalDayString(issue.raisedAt || (issue as any).createdAt);
                 if (raisedDay !== issueCustomDate) return false;
-              } else if (issueDatePreset !== 'ALL') {
+              } else if (issueDatePreset !== 'ALL' && issueDatePreset !== 'CUSTOM') {
                 const raisedDay = toLocalDayString(issue.raisedAt || (issue as any).createdAt);
                 if (!raisedDay) return false;
                 if (issueDatePreset === 'TODAY' && raisedDay !== today) return false;
@@ -3638,6 +3826,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               (issueSubProjectFilter !== 'ALL' ? 1 : 0) +
               (issueStateFilter !== 'ALL' ? 1 : 0) +
               (issueSeverityFilter !== 'ALL' ? 1 : 0) +
+              (issueRaisedByFilter !== 'ALL' ? 1 : 0) +
               (issueAssignedToMe ? 1 : 0) +
               (issueDatePreset !== 'ALL' || Boolean(issueCustomDate) ? 1 : 0) +
               (issueSearch.trim() ? 1 : 0);
@@ -3646,6 +3835,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               setIssueSubProjectFilter('ALL');
               setIssueStateFilter('ALL');
               setIssueSeverityFilter('ALL');
+              setIssueRaisedByFilter('ALL');
               setIssueAssignedToMe(false);
               setIssueDatePreset('ALL');
               setIssueCustomDate('');
@@ -3693,127 +3883,99 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   </div>
 
                   {showMobileIssueFilters && (
-                    <div className="absolute right-0 left-0 mt-1 z-30 bg-surface border border-line rounded-xl shadow-xl p-3 space-y-3">
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
-                          Status
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(
-                            [
-                              { key: 'ALL', label: 'All Status' },
-                              { key: 'OPEN', label: 'Open' },
-                              { key: 'CLOSED', label: 'Closed' },
-                            ] as const
-                          ).map((opt) => (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              onClick={() => setIssueStateFilter(opt.key)}
-                              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                                issueStateFilter === opt.key
-                                  ? 'bg-brand text-white'
-                                  : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
-                          Severity
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(
-                            [
-                              { key: 'ALL', label: 'All Severities' },
-                              { key: 'Critical', label: 'Critical' },
-                              { key: 'Major', label: 'Major' },
-                              { key: 'Minor', label: 'Minor' },
-                            ] as const
-                          ).map((sev) => (
-                            <button
-                              key={sev.key}
-                              type="button"
-                              onClick={() => setIssueSeverityFilter(sev.key)}
-                              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                                issueSeverityFilter === sev.key
-                                  ? 'bg-brand text-white'
-                                  : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
-                              }`}
-                            >
-                              {sev.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
-                          Assignee
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setIssueAssignedToMe((prev) => !prev)}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
-                              issueAssignedToMe
-                                ? 'bg-brand text-[var(--theme-on-brand)] border-brand'
-                                : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
-                            }`}
-                          >
-                            <UserCheck className="w-3.5 h-3.5" />
-                            <span>Assigned to Me</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
-                          Date
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(
-                            [
-                              { key: 'ALL', label: 'All Dates' },
-                              { key: 'TODAY', label: 'Today' },
-                              { key: 'WEEK', label: 'Last 7d' },
-                              { key: 'MONTH', label: 'Last 30d' },
-                            ] as const
-                          ).map((d) => {
-                            const isActive = !issueCustomDate && issueDatePreset === d.key;
-                            return (
-                              <button
-                                key={d.key}
-                                type="button"
-                                onClick={() => {
-                                  setIssueCustomDate('');
-                                  setIssueDatePreset(d.key);
-                                }}
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                                  isActive
-                                    ? 'bg-accent-soft text-accent border border-accent/30'
-                                    : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
-                                }`}
-                              >
-                                {d.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-line">
-                        <input
-                          type="date"
-                          value={issueCustomDate}
-                          onChange={(e) => setIssueCustomDate(e.target.value)}
-                          aria-label="Filter issues by date"
-                          className="px-2 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink min-h-[34px]"
+                    <div className="absolute right-0 left-0 mt-1 z-30 bg-surface border border-line rounded-xl shadow-xl p-3 space-y-2.5">
+                      <div>
+                        <span className="block text-[11px] font-semibold text-muted uppercase tracking-wider mb-1">Status</span>
+                        <SoftSelect
+                          value={issueStateFilter}
+                          onChange={(val) => setIssueStateFilter(val as any)}
+                          options={[
+                            { value: 'ALL', label: 'All Status' },
+                            { value: 'OPEN', label: 'Open' },
+                            { value: 'PENDING_VERIFICATION', label: 'Pending Verification' },
+                            { value: 'CLOSED', label: 'Closed' },
+                          ]}
                         />
+                      </div>
+                      <div>
+                        <span className="block text-[11px] font-semibold text-muted uppercase tracking-wider mb-1">Severity</span>
+                        <SoftSelect
+                          value={issueSeverityFilter}
+                          onChange={(val) => setIssueSeverityFilter(val as any)}
+                          options={[
+                            { value: 'ALL', label: 'All Severities' },
+                            { value: 'Critical', label: 'Critical' },
+                            { value: 'Major', label: 'Major' },
+                            { value: 'Minor', label: 'Minor' },
+                          ]}
+                        />
+                      </div>
+                      <div>
+                        <span className="block text-[11px] font-semibold text-muted uppercase tracking-wider mb-1">Scope</span>
+                        <SoftSelect
+                          value={issueSubProjectFilter}
+                          onChange={(val) => setIssueSubProjectFilter(val)}
+                          options={[
+                            { value: 'ALL', label: 'All (Main + Sub-Projects)' },
+                            { value: 'MAIN', label: 'Main Project Only' },
+                            ...subProjectsList.map((sp) => ({
+                              value: sp.id,
+                              label: `${sp.name} (${sp.type})`,
+                            })),
+                          ]}
+                        />
+                      </div>
+                      <div>
+                        <span className="block text-[11px] font-semibold text-muted uppercase tracking-wider mb-1">Raised By</span>
+                        <SoftSelect
+                          value={issueRaisedByFilter}
+                          onChange={(val) => setIssueRaisedByFilter(val)}
+                          options={[
+                            { value: 'ALL', label: 'Raised By: All' },
+                            ...uniqueIssueRaisers.map((u) => ({ value: u.id, label: u.name })),
+                          ]}
+                        />
+                      </div>
+                      <div>
+                        <span className="block text-[11px] font-semibold text-muted uppercase tracking-wider mb-1">Date</span>
+                        <SoftSelect
+                          value={issueDatePreset}
+                          onChange={(val) => {
+                            const next = val as 'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'CUSTOM';
+                            setIssueDatePreset(next);
+                            if (next !== 'CUSTOM') setIssueCustomDate('');
+                          }}
+                          options={[
+                            { value: 'ALL', label: 'All Dates' },
+                            { value: 'TODAY', label: 'Today' },
+                            { value: 'WEEK', label: 'Last 7d' },
+                            { value: 'MONTH', label: 'Last 30d' },
+                            { value: 'CUSTOM', label: 'Custom Date' },
+                          ]}
+                        />
+                        {issueDatePreset === 'CUSTOM' && (
+                          <input
+                            type="date"
+                            value={issueCustomDate}
+                            onChange={(e) => setIssueCustomDate(e.target.value)}
+                            aria-label="Filter issues by date"
+                            className="mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-line bg-surface-subtle text-xs text-ink min-h-[36px]"
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
+                        <button
+                          type="button"
+                          onClick={() => setIssueAssignedToMe((prev) => !prev)}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                            issueAssignedToMe
+                              ? 'bg-brand text-[var(--theme-on-brand)] border-brand'
+                              : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+                          }`}
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>Assigned to Me</span>
+                        </button>
                         <button
                           type="button"
                           onClick={resetIssueFilters}
@@ -3826,136 +3988,139 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   )}
                 </div>
 
-                {/* Desktop Issues Filter Bar (md+) */}
-                <div className="hidden md:block bg-surface border border-line rounded-xl p-2.5 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {(
-                        [
-                          { key: 'ALL', label: 'All Status' },
-                          { key: 'OPEN', label: 'Open' },
-                          { key: 'CLOSED', label: 'Closed' },
-                        ] as const
-                      ).map((opt) => (
+                {/* Desktop Issues Compact Dropdown Filter Bar (md+) */}
+                <div className="hidden md:block bg-surface border border-line rounded-2xl p-2.5 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Search */}
+                    <div className="relative flex-1 min-w-[180px]">
+                      <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={issueSearch}
+                        onChange={(e) => setIssueSearch(e.target.value)}
+                        placeholder="Search issues..."
+                        className="w-full h-10 pl-8 pr-7 rounded-xl border border-line bg-surface-subtle text-xs text-ink placeholder:text-muted focus:outline-hidden focus:border-accent"
+                      />
+                      {issueSearch && (
                         <button
-                          key={opt.key}
                           type="button"
-                          onClick={() => setIssueStateFilter(opt.key)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                            issueStateFilter === opt.key
-                              ? 'bg-brand text-white'
-                              : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
-                          }`}
+                          onClick={() => setIssueSearch('')}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
                         >
-                          {opt.label}
+                          <X className="w-3.5 h-3.5" />
                         </button>
-                      ))}
-
-                      <span className="text-line-strong px-0.5 hidden sm:inline">|</span>
-
-                      {(
-                        [
-                          { key: 'ALL', label: 'All Severities' },
-                          { key: 'Critical', label: 'Critical' },
-                          { key: 'Major', label: 'Major' },
-                          { key: 'Minor', label: 'Minor' },
-                        ] as const
-                      ).map((sev) => (
-                        <button
-                          key={sev.key}
-                          type="button"
-                          onClick={() => setIssueSeverityFilter(sev.key)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                            issueSeverityFilter === sev.key
-                              ? 'bg-brand text-white'
-                              : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
-                          }`}
-                        >
-                          {sev.label}
-                        </button>
-                      ))}
-
-                      <span className="h-4 w-px bg-line mx-0.5 hidden sm:inline-block" aria-hidden="true" />
-
-                      <button
-                        id="project-issues-assigned-to-me-btn"
-                        type="button"
-                        onClick={() => setIssueAssignedToMe((prev) => !prev)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
-                          issueAssignedToMe
-                            ? 'bg-brand text-[var(--theme-on-brand)] border-brand'
-                            : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
-                        }`}
-                      >
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>Assigned to Me</span>
-                      </button>
+                      )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="relative">
-                        <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="text"
-                          value={issueSearch}
-                          onChange={(e) => setIssueSearch(e.target.value)}
-                          placeholder="Search issues..."
-                          className="pl-7 pr-6 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink placeholder:text-muted w-40 focus:outline-hidden focus:border-accent"
-                        />
-                        {issueSearch && (
-                          <button
-                            type="button"
-                            onClick={() => setIssueSearch('')}
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-                      {(
-                        [
-                          { key: 'ALL', label: 'All Dates' },
-                          { key: 'TODAY', label: 'Today' },
-                          { key: 'WEEK', label: 'Last 7d' },
-                          { key: 'MONTH', label: 'Last 30d' },
-                        ] as const
-                      ).map((d) => {
-                        const isActive = !issueCustomDate && issueDatePreset === d.key;
-                        return (
-                          <button
-                            key={d.key}
-                            type="button"
-                            onClick={() => {
-                              setIssueCustomDate('');
-                              setIssueDatePreset(d.key);
-                            }}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                              isActive
-                                ? 'bg-accent-soft text-accent border border-accent/30'
-                                : 'bg-surface-subtle hover:bg-surface-hover text-ink border border-line'
-                            }`}
-                          >
-                            {d.label}
-                          </button>
-                        );
-                      })}
+                    {/* Status Dropdown */}
+                    <SoftSelect
+                      value={issueStateFilter}
+                      onChange={(val) => setIssueStateFilter(val as any)}
+                      aria-label="Filter by issue status"
+                      className="shrink-0 [&>button]:h-10 [&>button]:min-h-[40px] [&>button]:rounded-xl [&>button]:px-3 [&>button]:text-xs"
+                      options={[
+                        { value: 'ALL', label: 'All Status' },
+                        { value: 'OPEN', label: 'Open' },
+                        { value: 'PENDING_VERIFICATION', label: 'Pending Verification' },
+                        { value: 'CLOSED', label: 'Closed' },
+                      ]}
+                    />
+
+                    {/* Severity Dropdown */}
+                    <SoftSelect
+                      value={issueSeverityFilter}
+                      onChange={(val) => setIssueSeverityFilter(val as any)}
+                      aria-label="Filter by issue severity"
+                      className="shrink-0 [&>button]:h-10 [&>button]:min-h-[40px] [&>button]:rounded-xl [&>button]:px-3 [&>button]:text-xs"
+                      options={[
+                        { value: 'ALL', label: 'All Severities' },
+                        { value: 'Critical', label: 'Critical' },
+                        { value: 'Major', label: 'Major' },
+                        { value: 'Minor', label: 'Minor' },
+                      ]}
+                    />
+
+                    {/* Scope Dropdown */}
+                    <SoftSelect
+                      value={issueSubProjectFilter}
+                      onChange={(val) => setIssueSubProjectFilter(val)}
+                      aria-label="Filter by project scope"
+                      className="shrink-0 [&>button]:h-10 [&>button]:min-h-[40px] [&>button]:rounded-xl [&>button]:px-3 [&>button]:text-xs"
+                      options={[
+                        { value: 'ALL', label: 'All (Main + Sub-Projects)' },
+                        { value: 'MAIN', label: 'Main Project Only' },
+                        ...subProjectsList.map((sp) => ({
+                          value: sp.id,
+                          label: `${sp.name} (${sp.type})`,
+                        })),
+                      ]}
+                    />
+
+                    {/* Raised By Dropdown */}
+                    <SoftSelect
+                      value={issueRaisedByFilter}
+                      onChange={(val) => setIssueRaisedByFilter(val)}
+                      aria-label="Filter by reporter"
+                      className="shrink-0 [&>button]:h-10 [&>button]:min-h-[40px] [&>button]:rounded-xl [&>button]:px-3 [&>button]:text-xs"
+                      options={[
+                        { value: 'ALL', label: 'Raised By: All' },
+                        ...uniqueIssueRaisers.map((u) => ({ value: u.id, label: u.name })),
+                      ]}
+                    />
+
+                    {/* Date Dropdown */}
+                    <SoftSelect
+                      value={issueDatePreset}
+                      onChange={(val) => {
+                        const next = val as 'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'CUSTOM';
+                        setIssueDatePreset(next);
+                        if (next !== 'CUSTOM') setIssueCustomDate('');
+                      }}
+                      aria-label="Filter by date range"
+                      className="shrink-0 [&>button]:h-10 [&>button]:min-h-[40px] [&>button]:rounded-xl [&>button]:px-3 [&>button]:text-xs"
+                      options={[
+                        { value: 'ALL', label: 'All Dates' },
+                        { value: 'TODAY', label: 'Today' },
+                        { value: 'WEEK', label: 'Last 7d' },
+                        { value: 'MONTH', label: 'Last 30d' },
+                        { value: 'CUSTOM', label: 'Custom Date' },
+                      ]}
+                    />
+
+                    {issueDatePreset === 'CUSTOM' && (
                       <input
                         type="date"
                         value={issueCustomDate}
                         onChange={(e) => setIssueCustomDate(e.target.value)}
-                        aria-label="Filter issues by date"
-                        className="px-2 py-1 rounded-lg border border-line bg-surface-subtle text-xs text-ink focus:outline-hidden focus:border-accent"
+                        aria-label="Custom issue date"
+                        className="h-10 px-3 rounded-xl border border-line bg-surface-subtle text-xs text-ink focus:outline-hidden focus:border-accent shrink-0"
                       />
-                      {(hasActiveIssueFilters || Boolean(issueSearch.trim())) && (
-                        <button
-                          type="button"
-                          onClick={resetIssueFilters}
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold text-accent hover:underline cursor-pointer"
-                        >
-                          Reset
-                        </button>
-                      )}
-                    </div>
+                    )}
+
+                    {/* Assigned to Me Toggle */}
+                    <button
+                      id="project-issues-assigned-to-me-btn"
+                      type="button"
+                      onClick={() => setIssueAssignedToMe((prev) => !prev)}
+                      className={`h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors shrink-0 ${
+                        issueAssignedToMe
+                          ? 'bg-brand text-[var(--theme-on-brand)] border-brand'
+                          : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+                      }`}
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>Assigned to Me</span>
+                    </button>
+
+                    {(hasActiveIssueFilters || Boolean(issueSearch.trim())) && (
+                      <button
+                        type="button"
+                        onClick={resetIssueFilters}
+                        className="h-10 px-2.5 rounded-xl text-xs font-semibold text-accent hover:underline cursor-pointer shrink-0"
+                      >
+                        Reset
+                      </button>
+                    )}
                   </div>
 
                   {(hasActiveIssueFilters || Boolean(issueSearch.trim())) && (
@@ -3989,6 +4154,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <div className="space-y-3">
                     {filteredIssues.map((issue) => {
                 const isClosed = issue.state === 'Closed';
+                const isPendingVerification = issue.state === 'Pending Verification';
+                const isAssignee = issue.assigneeId === currentUser?.id;
+                const isReporter = issue.raisedBy === currentUser?.id;
+                const canAdminOrPM = canManage || issue.ownerId === currentUser?.id;
                 return (
                   <div
                     key={issue.id}
@@ -4000,10 +4169,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       <div className="flex items-center gap-2 flex-wrap min-w-0">
                         <SeverityBadge severity={issue.severity} />
                         <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${isClosed ? 'bg-gray-100 text-gray-600' : 'bg-accent-soft text-accent'
-                            }`}
+                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                            isClosed
+                              ? 'bg-success-soft text-success border-success/30'
+                              : isPendingVerification
+                                ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                                : 'bg-accent-soft text-accent border-accent/25'
+                          }`}
                         >
-                          {issue.state}
+                          {isPendingVerification ? 'Awaiting Verification' : issue.state}
                         </span>
                         {issue.subProject && (
                           <span className="text-[11px] font-semibold text-accent bg-accent-soft border border-accent-border px-2.5 py-0.5 rounded-full">
@@ -4044,28 +4218,74 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           </button>
                         )}
                         {(() => {
-                          const canManageIssue = canManage || issue.raisedBy === currentUser?.id || issue.ownerId === currentUser?.id;
-                          if (isClosed && canManageIssue) {
+                          const isBusy = issueActionLoadingId === issue.id;
+                          if (isClosed && (isReporter || canAdminOrPM)) {
                             return (
                               <button
+                                type="button"
                                 onClick={() => {
                                   setReopenIssueId(issue.id);
+                                  setReopenAssigneeId(issue.assigneeId || '');
+                                  setReopenComment('');
                                   setShowReopenModal(true);
                                 }}
-                                className="px-3 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-hover text-xs font-semibold text-ink min-h-[38px] cursor-pointer"
+                                className="px-3 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-hover border border-line text-xs font-semibold text-ink min-h-[38px] cursor-pointer"
                               >
                                 Reopen
                               </button>
                             );
                           }
-                          if (!isClosed && canManageIssue) {
+                          if (isPendingVerification && (isReporter || canAdminOrPM)) {
                             return (
-                              <button
-                                onClick={() => handleCloseIssue(issue.id)}
-                                className="px-3 py-1.5 rounded-full bg-[#EBF2EB] hover:bg-surface-hover text-xs font-semibold text-[#2D5A34] min-h-[38px] cursor-pointer"
-                              >
-                                Close Issue
-                              </button>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleVerifyCloseIssue(issue.id)}
+                                  className="px-3 py-1.5 rounded-full bg-success-soft hover:opacity-90 border border-success/30 text-xs font-semibold text-success min-h-[38px] cursor-pointer disabled:opacity-50"
+                                >
+                                  Verify & Close
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setReopenIssueId(issue.id);
+                                    setReopenAssigneeId(issue.assigneeId || '');
+                                    setReopenComment('');
+                                    setShowReopenModal(true);
+                                  }}
+                                  className="px-3 py-1.5 rounded-full bg-warning-soft hover:opacity-90 border border-warning/30 text-xs font-semibold text-warning min-h-[38px] cursor-pointer disabled:opacity-50"
+                                >
+                                  Not Resolved / Reassign
+                                </button>
+                              </div>
+                            );
+                          }
+                          if (!isClosed && !isPendingVerification) {
+                            return (
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {(isAssignee || canAdminOrPM) && (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => handleMarkIssueResolved(issue.id)}
+                                    className="px-3 py-1.5 rounded-full bg-brand hover:bg-brand-hover text-[var(--theme-on-brand)] text-xs font-semibold min-h-[38px] cursor-pointer disabled:opacity-50"
+                                  >
+                                    Mark Resolved
+                                  </button>
+                                )}
+                                {((isReporter && (!issue.assigneeId || issue.assigneeId === currentUser?.id)) || canAdminOrPM) && (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => handleCloseIssue(issue.id)}
+                                    className="px-3 py-1.5 rounded-full bg-surface-subtle hover:bg-surface-hover border border-line text-xs font-semibold text-ink min-h-[38px] cursor-pointer disabled:opacity-50"
+                                  >
+                                    Close Issue
+                                  </button>
+                                )}
+                              </div>
                             );
                           }
                           return null;
@@ -5369,30 +5589,46 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           >
             <div className="w-12 h-1.5 bg-line-strong rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h4 className="font-display text-lg font-bold text-ink">Reopen Issue</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Not Resolved / Reassign Issue</h4>
               <button
                 onClick={() => setShowReopenModal(false)}
-                className="p-2 text-gray-500 hover:text-black rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-muted hover:text-ink rounded-xl hover:bg-surface-subtle min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <p className="text-xs text-muted">
-              A non-empty comment explaining why this issue is being reopened is strictly required by
-              the governance system.
+              Reopen this issue to Open and optionally reassign it or leave a note on what is still failing.
             </p>
             <form onSubmit={handleReopenIssueSubmit} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Reopen Justification <span className="text-red-500">*</span>
+                  Assign To (Optional)
+                </label>
+                <SoftSelect
+                  value={reopenAssigneeId}
+                  onChange={(val) => setReopenAssigneeId(val)}
+                  options={[
+                    { value: '', label: 'Keep Current Assignee' },
+                    ...(project?.memberships || [])
+                      .filter((m) => Boolean(m.user?.id))
+                      .map((m) => ({
+                        value: m.user.id,
+                        label: m.user?.name || 'Member',
+                      })),
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  What is still failing? (Optional)
                 </label>
                 <textarea
-                  required
                   rows={3}
                   value={reopenComment}
                   onChange={(e) => setReopenComment(e.target.value)}
-                  placeholder="State the reason the issue is recurring or unresolved..."
-                  className="w-full p-2.5 rounded-xl border border-line-strong text-sm"
+                  placeholder="State what is still failing or needs attention..."
+                  className="w-full p-2.5 rounded-xl border border-line bg-surface-subtle text-sm text-ink placeholder:text-muted focus:outline-hidden focus:border-accent"
                 />
               </div>
               <div className="flex justify-end gap-2.5 pt-2">

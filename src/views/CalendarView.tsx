@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch } from '../lib/api.ts';
 import { useCalendarEventsQuery, queryKeys } from '../lib/queries.ts';
@@ -77,6 +78,7 @@ interface CalendarViewProps {
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onBack }) => {
   const { currentUser, canManageOrgCalendar } = useAuth();
+  const navigate = useNavigate();
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedAgendaDate, setSelectedAgendaDate] = useState<Date>(() => new Date());
@@ -144,6 +146,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
       case 'task':
         if (extendedProps.projectId && extendedProps.taskId) {
           onSelectProject(extendedProps.projectId, 'tasks');
+        } else if (extendedProps.taskId) {
+          navigate('/general-tasks');
         }
         break;
       case 'milestone':
@@ -432,16 +436,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
 
   const getEventTypeColor = (type: string, eventType?: string) => {
     if (type === 'holiday' || type === 'org_event') {
-      if (eventType === 'COMPANY_EVENT') return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-      if (eventType === 'NON_WORKING' || eventType === 'NON_WORKING_DAY') {
-        return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      if (eventType === 'COMPANY_EVENT') {
+        return "bg-sky-500/15 text-sky-700 [[data-theme='dark']_&]:text-sky-300 border-sky-500/35";
       }
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      if (eventType === 'NON_WORKING' || eventType === 'NON_WORKING_DAY') {
+        return 'bg-warning-soft text-warning border-warning/35';
+      }
+      return 'bg-danger-soft text-danger border-danger/35';
     }
     switch (type) {
-      case 'task': return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-      case 'reminder': return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
-      default: return 'bg-surface-subtle text-ink border-line';
+      case 'task':
+        return "bg-sky-500/15 text-sky-700 [[data-theme='dark']_&]:text-sky-300 border-sky-500/35";
+      case 'reminder':
+        return "bg-purple-500/15 text-purple-700 [[data-theme='dark']_&]:text-purple-300 border-purple-500/35";
+      default:
+        return 'bg-surface-subtle text-ink border-line';
     }
   };
 
@@ -928,7 +937,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
+              <div className="p-3 rounded-xl bg-danger-soft border border-danger/30 text-danger text-xs flex items-center justify-between">
                 <span>{error}</span>
                 <button
                   onClick={() => fetchEvents()}
@@ -1054,14 +1063,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
                           <button
                             type="button"
                             onClick={() => handleCompleteReminder(event.extendedProps.reminderId!)}
-                            className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 text-[10px] font-semibold cursor-pointer"
+                            className="px-2 py-0.5 rounded bg-success-soft text-success border border-success/30 text-[10px] font-semibold cursor-pointer"
                           >
                             Done
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteReminder(event.extendedProps.reminderId!)}
-                            className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 text-[10px] font-semibold cursor-pointer"
+                            className="px-2 py-0.5 rounded bg-danger-soft text-danger border border-danger/30 text-[10px] font-semibold cursor-pointer"
                           >
                             Delete
                           </button>
@@ -1078,19 +1087,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onSelectProject, onB
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted">Month Summary</h3>
             <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
               <div className="p-2.5 rounded-lg bg-surface-subtle border border-line">
-                <div className="text-base font-bold text-sky-300">
+                <div className="text-base font-bold text-sky-700 [[data-theme='dark']_&]:text-sky-300">
                   {events.filter((e) => e.extendedProps.type === 'task').length}
                 </div>
                 <div className="text-[10px] text-muted">Tasks</div>
               </div>
               <div className="p-2.5 rounded-lg bg-surface-subtle border border-line">
-                <div className="text-base font-bold text-purple-300">
+                <div className="text-base font-bold text-purple-700 [[data-theme='dark']_&]:text-purple-300">
                   {events.filter((e) => e.extendedProps.type === 'reminder').length}
                 </div>
                 <div className="text-[10px] text-muted">Reminders</div>
               </div>
               <div className="p-2.5 rounded-lg bg-surface-subtle border border-line">
-                <div className="text-base font-bold text-rose-300">
+                <div className="text-base font-bold text-danger">
                   {
                     events.filter(
                       (e) =>

@@ -1,0 +1,787 @@
+import React, { useState, useMemo } from 'react';
+import {
+  Plus,
+  Search,
+  UserCheck,
+  Lock,
+  Edit2,
+  Trash2,
+  Calendar,
+  Clock,
+  ClipboardList,
+  CheckCircle2,
+  AlertTriangle,
+  X,
+  Loader2,
+} from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Task, TaskPriority, TaskState } from '../types.ts';
+import { useAuth } from '../context/AuthContext.tsx';
+import { apiFetch } from '../lib/api.ts';
+import { useDebounce } from '../lib/useDebounce.ts';
+import {
+  useTasksQuery,
+  useUsersListQuery,
+  invalidateTaskQueries,
+} from '../lib/queries.ts';
+import { SoftSelect } from '../components/SoftSelect.tsx';
+
+const GENERAL_CATEGORIES = [
+  'Management',
+  'Coordination',
+  'Scrum / Agile',
+  'Operations',
+  'Admin',
+  'General',
+] as const;
+
+const PRIORITY_BADGE: Record<TaskPriority, string> = {
+  High: 'bg-danger-soft text-danger border-danger/30',
+  Normal: 'bg-surface-subtle text-ink border-line',
+  Low: 'bg-surface-subtle text-muted border-line',
+};
+
+const STATE_OPTIONS: { value: TaskState; label: string }[] = [
+  { value: 'Not started', label: 'Not started' },
+  { value: 'In progress', label: 'In progress' },
+  { value: 'Blocked', label: 'Blocked' },
+  { value: 'Completed', label: 'Completed' },
+];
+
+function toDateInputValue(iso?: string | null): string {
+  if (!iso) return new Date().toISOString().slice(0, 10);
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+  return d.toISOString().slice(0, 10);
+}
+
+function isTaskOverdue(task: Task): boolean {
+  if (task.state === 'Completed') return false;
+  const end = new Date(task.plannedEnd);
+  if (Number.isNaN(end.getTime())) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return end.getTime() < today.getTime();
+}
+
+export const GeneralTasksView: React.FC = () => {
+  const { currentUser } = useAuth();
+  const queryClient = useQueryClient();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 250);
+  const [stateFilter, setStateFilter] = useState<string>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [assignedToMe, setAssignedToMe] = useState(false);
+
+  const [showModal, setShowModal] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [updatingStateId, setUpdatingStateId] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Modal form state
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState<string>('General');
+  const [assigneeId, setAssigneeId] = useState<string>('');
+  const [priority, setPriority] = useState<TaskPriority>('Normal');
+  const [plannedHours, setPlannedHours] = useState<number>(2);
+  const [plannedStart, setPlannedStart] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [plannedEnd, setPlannedEnd] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [isPrivate, setIsPrivate] = useState(false);
+
+  const showToast = (type: 'success' | 'error', text: string) => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const {
+    data: tasks = [],
+    isLoading,
+    error: tasksError,
+  } = useTasksQuery(currentUser?.id, {
+    scope: 'general',
+    state: stateFilter,
+    category: categoryFilter,
+    assignedToMe,
+    search: debouncedSearch,
+  });
+
+  const { data: users = [] } = useUsersListQuery(currentUser?.id);
+
+  const userRank = currentUser?.roleDefinition?.rank ?? (currentUser?.roleDefinition?.isExecutive ? 1 : 3);
+  const canAssignOthers = Boolean(
+    currentUser?.roleDefinition?.isExecutive ||
+      currentUser?.roleDefinition?.bypassPermissions ||
+      userRank <= 2
+  );
+
+  const assignableUsers = useMemo(() => {
+    if (canAssignOthers) return users;
+    return users.filter((u: any) => u.id === currentUser?.id);
+  }, [users, canAssignOthers, currentUser?.id]);
+
+  // KPI metrics computed on current general tasks result
+  const kpis = useMemo(() => {
+    const total = tasks.length;
+    const inProgress = tasks.filter((t) => t.state === 'In progress').length;
+    const completed = tasks.filter((t) => t.state === 'Completed').length;
+    const overdue = tasks.filter((t) => isTaskOverdue(t)).length;
+    return { total, inProgress, completed, overdue };
+  }, [tasks]);
+
+  const openCreateModal = () => {
+    setEditingTask(null);
+    setTitle('');
+    setDescription('');
+    setCategory('General');
+    setAssigneeId(currentUser?.id || '');
+    setPriority('Normal');
+    setPlannedHours(2);
+    const today = new Date().toISOString().slice(0, 10);
+    setPlannedStart(today);
+    setPlannedEnd(today);
+    setIsPrivate(false);
+    setShowModal(true);
+  };
+
+  const openEditModal = (task: Task) => {
+    setEditingTask(task);
+    setTitle(task.title);
+    setDescription(task.description || '');
+    setCategory(task.category || 'General');
+    setAssigneeId(task.assigneeId || '');
+    setPriority(task.priority);
+    setPlannedHours(task.plannedHours || 0);
+    setPlannedStart(toDateInputValue(task.plannedStart));
+    setPlannedEnd(toDateInputValue(task.plannedEnd));
+    setIsPrivate(Boolean(task.isPrivate));
+    setShowModal(true);
+  };
+
+  const handleSaveTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      showToast('error', 'Task title is required.');
+      return;
+    }
+    if (plannedEnd < plannedStart) {
+      showToast('error', 'Due date cannot be earlier than start date.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      const payload = {
+        title: title.trim(),
+        description: description.trim() || null,
+        phaseId: null,
+        category,
+        assigneeId: isPrivate ? currentUser?.id || null : assigneeId || null,
+        priority,
+        plannedHours: Number(plannedHours) || 0,
+        plannedStart,
+        plannedEnd,
+        isPrivate,
+      };
+
+      const res = editingTask
+        ? await apiFetch(`/api/tasks/${editingTask.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+        : await apiFetch('/api/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to save task');
+      }
+
+      showToast('success', editingTask ? 'General task updated.' : 'General task created.');
+      setShowModal(false);
+      invalidateTaskQueries(queryClient, currentUser?.id);
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to save task');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleQuickStateChange = async (task: Task, nextState: TaskState) => {
+    if (task.state === nextState) return;
+    try {
+      setUpdatingStateId(task.id);
+      const res = await apiFetch(`/api/tasks/${task.id}/state`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ state: nextState }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update task state');
+      }
+      invalidateTaskQueries(queryClient, currentUser?.id);
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to update task state');
+    } finally {
+      setUpdatingStateId(null);
+    }
+  };
+
+  const handleDeleteTask = async (task: Task) => {
+    if (!window.confirm(`Delete general task "${task.title}"?`)) return;
+    try {
+      setDeletingId(task.id);
+      const res = await apiFetch(`/api/tasks/${task.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to delete task');
+      }
+      showToast('success', 'General task deleted.');
+      invalidateTaskQueries(queryClient, currentUser?.id);
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to delete task');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const canModifyTask = (task: Task) =>
+    canAssignOthers || task.createdById === currentUser?.id || task.assigneeId === currentUser?.id;
+
+  const canDeleteCurrentTask = (task: Task) =>
+    canAssignOthers || task.createdById === currentUser?.id;
+
+  return (
+    <div className="space-y-5 sm:space-y-6 pb-20 sm:pb-24 max-w-full">
+      {toast && (
+        <div
+          className={`fixed top-16 right-4 left-4 sm:left-auto z-50 p-4 rounded-2xl shadow-xl border max-w-md text-xs font-semibold flex items-center justify-between gap-3 bg-surface ${
+            toast.type === 'error'
+              ? 'text-danger border-danger/40'
+              : 'text-success border-success/40'
+          }`}
+        >
+          <span className="font-medium">{toast.text}</span>
+          <button onClick={() => setToast(null)} className="opacity-70 hover:opacity-100 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">General Tasks</h1>
+          <p className="text-xs sm:text-sm text-muted mt-0.5">
+            Management, Scrum coordination, and non-project operational work
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="crest-btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          New Task
+        </button>
+      </div>
+
+      {/* Compact KPI Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="crest-surface p-4 rounded-2xl border border-line bg-surface">
+          <div className="flex items-center justify-between text-xs text-muted font-medium">
+            <span>Total</span>
+            <ClipboardList className="w-4 h-4 text-accent" />
+          </div>
+          <p className="text-2xl font-bold text-ink mt-1 tabular-nums">{kpis.total}</p>
+        </div>
+        <div className="crest-surface p-4 rounded-2xl border border-line bg-surface">
+          <div className="flex items-center justify-between text-xs text-muted font-medium">
+            <span>In Progress</span>
+            <Clock className="w-4 h-4 text-accent" />
+          </div>
+          <p className="text-2xl font-bold text-ink mt-1 tabular-nums">{kpis.inProgress}</p>
+        </div>
+        <div className="crest-surface p-4 rounded-2xl border border-line bg-surface">
+          <div className="flex items-center justify-between text-xs text-muted font-medium">
+            <span>Completed</span>
+            <CheckCircle2 className="w-4 h-4 text-success" />
+          </div>
+          <p className="text-2xl font-bold text-ink mt-1 tabular-nums">{kpis.completed}</p>
+        </div>
+        <div className="crest-surface p-4 rounded-2xl border border-line bg-surface">
+          <div className="flex items-center justify-between text-xs text-muted font-medium">
+            <span>Overdue</span>
+            <AlertTriangle className="w-4 h-4 text-danger" />
+          </div>
+          <p className="text-2xl font-bold text-ink mt-1 tabular-nums">{kpis.overdue}</p>
+        </div>
+      </div>
+
+      {/* Filter Toolbar */}
+      <div className="crest-surface p-3.5 sm:p-4 rounded-2xl border border-line bg-surface space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          {/* Search */}
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search general tasks..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-subtle border border-line text-xs text-ink placeholder:text-muted focus:outline-hidden focus:border-brand min-h-[44px]"
+            />
+          </div>
+
+          {/* Category Dropdown */}
+          <div className="w-full lg:w-52 shrink-0">
+            <SoftSelect
+              value={categoryFilter}
+              onChange={(val) => setCategoryFilter(val)}
+              className="w-full"
+              aria-label="Filter by category"
+              options={[
+                { value: 'ALL', label: 'All Categories' },
+                ...GENERAL_CATEGORIES.map((c) => ({ value: c, label: c })),
+              ]}
+            />
+          </div>
+
+          {/* Assigned to Me Toggle */}
+          <button
+            type="button"
+            onClick={() => setAssignedToMe((prev) => !prev)}
+            className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center gap-1.5 shrink-0 border ${
+              assignedToMe
+                ? 'bg-brand text-[var(--theme-on-brand)] border-brand shadow-2xs'
+                : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+            }`}
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            Assigned to Me
+          </button>
+        </div>
+
+        {/* Status Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {[
+            { id: 'ALL', label: 'All' },
+            { id: 'Not started', label: 'Not Started' },
+            { id: 'In progress', label: 'In Progress' },
+            { id: 'Blocked', label: 'Blocked' },
+            { id: 'Completed', label: 'Completed' },
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setStateFilter(pill.id)}
+              className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[38px] cursor-pointer shrink-0 border ${
+                stateFilter === pill.id
+                  ? 'bg-brand text-[var(--theme-on-brand)] border-brand shadow-2xs'
+                  : 'bg-surface-subtle hover:bg-surface-hover border-line text-muted hover:text-ink'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Task List */}
+      {isLoading ? (
+        <div className="crest-surface p-12 rounded-2xl border border-line bg-surface flex items-center justify-center gap-2 text-xs text-muted">
+          <Loader2 className="w-4 h-4 animate-spin text-accent" />
+          Loading general tasks...
+        </div>
+      ) : tasksError ? (
+        <div className="crest-surface p-8 rounded-2xl border border-danger/30 bg-danger-soft text-center text-xs text-danger">
+          {(tasksError as Error).message || 'Failed to load general tasks.'}
+        </div>
+      ) : tasks.length === 0 ? (
+        <div className="crest-surface p-12 rounded-2xl border border-line bg-surface text-center space-y-3">
+          <ClipboardList className="w-8 h-8 text-muted mx-auto opacity-70" />
+          <div>
+            <p className="text-sm font-semibold text-ink">No general tasks found</p>
+            <p className="text-xs text-muted mt-1">
+              Create standalone operational, management, or Scrum coordination tasks without linking a project.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="crest-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Create General Task
+          </button>
+        </div>
+      ) : (
+        <div className="crest-surface rounded-2xl border border-line bg-surface overflow-hidden">
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-line bg-surface-subtle/70 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <th className="py-3 px-4">Task</th>
+                  <th className="py-3 px-3">Category</th>
+                  <th className="py-3 px-3">Assignee</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3">Priority</th>
+                  <th className="py-3 px-3 text-right">Hours</th>
+                  <th className="py-3 px-3">Due Date</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line text-xs">
+                {tasks.map((task) => {
+                  const overdue = isTaskOverdue(task);
+                  return (
+                    <tr key={task.id} className="hover:bg-surface-hover/50 transition-colors">
+                      <td className="py-3.5 px-4 max-w-xs">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-ink">{task.title}</span>
+                          {task.isPrivate && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-subtle border border-line text-muted">
+                              <Lock className="w-2.5 h-2.5" />
+                              Private
+                            </span>
+                          )}
+                        </div>
+                        {task.description && (
+                          <p className="text-[11px] text-muted mt-0.5 line-clamp-1">{task.description}</p>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-accent-soft text-accent border border-accent/20">
+                          {task.category || 'General'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-3 text-ink">
+                        {task.assignee ? (
+                          <span className="font-medium">{task.assignee.name}</span>
+                        ) : (
+                          <span className="text-muted italic">Unassigned</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-3 w-40">
+                        <SoftSelect
+                          value={task.state}
+                          disabled={updatingStateId === task.id || !canModifyTask(task)}
+                          onChange={(val) => handleQuickStateChange(task, val as TaskState)}
+                          options={STATE_OPTIONS}
+                          aria-label={`Status for ${task.title}`}
+                        />
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            PRIORITY_BADGE[task.priority] || PRIORITY_BADGE.Normal
+                          }`}
+                        >
+                          {task.priority}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-3 text-right tabular-nums text-ink font-medium">
+                        {task.plannedHours}h
+                      </td>
+                      <td className="py-3.5 px-3 tabular-nums">
+                        <span className={overdue ? 'text-danger font-semibold' : 'text-muted'}>
+                          {toDateInputValue(task.plannedEnd)}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          {canModifyTask(task) && (
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(task)}
+                              className="p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer"
+                              title="Edit task"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {canDeleteCurrentTask(task) && (
+                            <button
+                              type="button"
+                              disabled={deletingId === task.id}
+                              onClick={() => handleDeleteTask(task)}
+                              className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer disabled:opacity-50"
+                              title="Delete task"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Cards */}
+          <div className="md:hidden divide-y divide-line">
+            {tasks.map((task) => {
+              const overdue = isTaskOverdue(task);
+              return (
+                <div key={task.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-semibold text-ink">{task.title}</h3>
+                        {task.isPrivate && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-subtle border border-line text-muted">
+                            <Lock className="w-2.5 h-2.5" />
+                            Private
+                          </span>
+                        )}
+                      </div>
+                      {task.description && (
+                        <p className="text-xs text-muted line-clamp-2">{task.description}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {canModifyTask(task) && (
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(task)}
+                          className="p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-subtle"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      {canDeleteCurrentTask(task) && (
+                        <button
+                          type="button"
+                          disabled={deletingId === task.id}
+                          onClick={() => handleDeleteTask(task)}
+                          className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger-soft"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center flex-wrap gap-2 text-[11px]">
+                    <span className="px-2.5 py-0.5 rounded-full bg-accent-soft text-accent font-medium border border-accent/20">
+                      {task.category || 'General'}
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-semibold border ${
+                        PRIORITY_BADGE[task.priority] || PRIORITY_BADGE.Normal
+                      }`}
+                    >
+                      {task.priority}
+                    </span>
+                    <span className="text-muted flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {task.plannedHours}h
+                    </span>
+                    <span className={`flex items-center gap-1 ${overdue ? 'text-danger font-semibold' : 'text-muted'}`}>
+                      <Calendar className="w-3 h-3" />
+                      {toDateInputValue(task.plannedEnd)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <span className="text-xs text-muted">
+                      Assignee: <strong className="text-ink">{task.assignee?.name || 'Unassigned'}</strong>
+                    </span>
+                    <div className="w-36">
+                      <SoftSelect
+                        value={task.state}
+                        disabled={updatingStateId === task.id || !canModifyTask(task)}
+                        onChange={(val) => handleQuickStateChange(task, val as TaskState)}
+                        options={STATE_OPTIONS}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="crest-surface w-full max-w-lg rounded-2xl border border-line bg-surface shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+              <div>
+                <h2 className="text-base font-bold text-ink">
+                  {editingTask ? 'Edit General Task' : 'New General Task'}
+                </h2>
+                <p className="text-[11px] text-muted mt-0.5">
+                  Standalone operational task (not tied to any project)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-subtle cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTask} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1.5">Title *</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Weekly Scrum Sync Preparation"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-xs text-ink placeholder:text-muted focus:outline-hidden focus:border-brand"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1.5">Description</label>
+                <textarea
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Add context, checklist notes, or coordination details..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-xs text-ink placeholder:text-muted focus:outline-hidden focus:border-brand resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">Category</label>
+                  <SoftSelect
+                    value={category}
+                    onChange={(val) => setCategory(val)}
+                    options={GENERAL_CATEGORIES.map((c) => ({ value: c, label: c }))}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">Priority</label>
+                  <SoftSelect
+                    value={priority}
+                    onChange={(val) => setPriority(val as TaskPriority)}
+                    options={[
+                      { value: 'Low', label: 'Low' },
+                      { value: 'Normal', label: 'Normal' },
+                      { value: 'High', label: 'High' },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">Assignee</label>
+                  <SoftSelect
+                    value={isPrivate ? currentUser?.id || '' : assigneeId}
+                    disabled={isPrivate}
+                    onChange={(val) => setAssigneeId(val)}
+                    options={[
+                      ...(canAssignOthers ? [{ value: '', label: 'Unassigned' }] : []),
+                      ...assignableUsers.map((u: any) => ({
+                        value: u.id,
+                        label: u.name,
+                      })),
+                    ]}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">Planned Hours</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={999}
+                    value={plannedHours}
+                    onChange={(e) => setPlannedHours(Math.max(0, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-xs text-ink focus:outline-hidden focus:border-brand"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">Start Date</label>
+                  <input
+                    type="date"
+                    value={plannedStart}
+                    onChange={(e) => setPlannedStart(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-xs text-ink focus:outline-hidden focus:border-brand"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1.5">Due Date</label>
+                  <input
+                    type="date"
+                    value={plannedEnd}
+                    onChange={(e) => setPlannedEnd(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-subtle border border-line text-xs text-ink focus:outline-hidden focus:border-brand"
+                  />
+                </div>
+              </div>
+
+              {/* Private Task Toggle (self-task only) */}
+              {(!editingTask || editingTask.createdById === currentUser?.id) && (
+                <label className="flex items-center justify-between p-3 rounded-xl bg-surface-subtle border border-line cursor-pointer">
+                  <div className="flex items-center gap-2.5">
+                    <Lock className="w-4 h-4 text-accent" />
+                    <div>
+                      <p className="text-xs font-semibold text-ink">Private Task</p>
+                      <p className="text-[11px] text-muted">Visible strictly to you only</p>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isPrivate}
+                    onChange={(e) => {
+                      setIsPrivate(e.target.checked);
+                      if (e.target.checked && currentUser?.id) {
+                        setAssigneeId(currentUser.id);
+                      }
+                    }}
+                    className="w-4 h-4 accent-[var(--theme-brand)] cursor-pointer"
+                  />
+                </label>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-subtle hover:bg-surface-hover border border-line text-ink cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="crest-btn-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {editingTask ? 'Save Changes' : 'Create Task'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

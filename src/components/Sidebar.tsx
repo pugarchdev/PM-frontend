@@ -4,6 +4,7 @@ import {
   AlertCircle,
   Building2,
   Calendar,
+  ClipboardList,
   FolderKanban,
   IdCard,
   LayoutDashboard,
@@ -116,6 +117,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {
           title: 'Operations',
           items: [
+            {
+              id: 'general-tasks',
+              label: 'General Tasks',
+              path: '/general-tasks',
+              icon: ClipboardList,
+            },
             {
               id: 'issues',
               label: 'Issues',

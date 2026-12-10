@@ -37,11 +37,11 @@ import {
 const leaveStatusStyle = (status: string) => {
   switch (status) {
     case 'Approved':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      return 'bg-success-soft text-success border-success/30';
     case 'Sent back':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return 'bg-warning-soft text-warning border-warning/30';
     case 'Declined':
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      return 'bg-danger-soft text-danger border-danger/30';
     default:
       return 'bg-surface-subtle text-muted border-line';
   }
@@ -476,6 +476,10 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                       key={item.id}
                       id={`alert-card-${item.id}`}
                       onClick={() => {
+                        if (!item.projectId) {
+                          navigate('/general-tasks');
+                          return;
+                        }
                         if (item.category === 'CRITICAL_ISSUE') {
                           onSelectProject(item.projectId, 'issues');
                         } else if (item.category === 'HIGH_RISK') {
@@ -751,21 +755,21 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 tabular-nums">
-                      <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-center">
-                        <div className="text-[10px] font-bold text-rose-300 uppercase">Over</div>
-                        <div className="text-lg font-bold text-rose-300">
+                      <div className="p-2.5 rounded-xl bg-danger-soft border border-danger/25 text-center">
+                        <div className="text-[10px] font-bold text-danger uppercase">Over</div>
+                        <div className="text-lg font-bold text-danger">
                           {data.workloadMetrics.teamDistribution.overallocatedCount}
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-center">
-                        <div className="text-[10px] font-bold text-amber-300 uppercase">Balanced</div>
-                        <div className="text-lg font-bold text-amber-300">
+                      <div className="p-2.5 rounded-xl bg-warning-soft border border-warning/25 text-center">
+                        <div className="text-[10px] font-bold text-warning uppercase">Balanced</div>
+                        <div className="text-lg font-bold text-warning">
                           {data.workloadMetrics.teamDistribution.balancedCount}
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-center">
-                        <div className="text-[10px] font-bold text-emerald-300 uppercase">Available</div>
-                        <div className="text-lg font-bold text-emerald-300">
+                      <div className="p-2.5 rounded-xl bg-success-soft border border-success/25 text-center">
+                        <div className="text-[10px] font-bold text-success uppercase">Available</div>
+                        <div className="text-lg font-bold text-success">
                           {data.workloadMetrics.teamDistribution.availableCount}
                         </div>
                       </div>
@@ -791,10 +795,10 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                       <span
                         className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
                           data.workloadMetrics.myWorkload.status === 'OVER'
-                            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                            ? 'bg-danger-soft text-danger border-danger/30'
                             : data.workloadMetrics.myWorkload.status === 'BALANCED'
-                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                            : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            ? 'bg-warning-soft text-warning border-warning/30'
+                            : 'bg-success-soft text-success border-success/30'
                         }`}
                       >
                         {data.workloadMetrics.myWorkload.statusLabel}
@@ -933,12 +937,18 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                 <div className="space-y-2.5">
                   {todayTasks.slice(0, 6).map((event: any) => {
                     const { extendedProps } = event;
-                    const timeText = event.start
-                      ? new Date(event.start).toLocaleTimeString('en-US', {
+                    const timeSource =
+                      extendedProps?.type === 'task'
+                        ? extendedProps?.createdAt || (!event.allDay ? event.start : null)
+                        : !event.allDay
+                          ? event.start
+                          : null;
+                    const timeText = timeSource
+                      ? new Date(timeSource).toLocaleTimeString('en-US', {
                           hour: 'numeric',
                           minute: '2-digit',
                         })
-                      : 'Today';
+                      : 'All Day';
 
                     return (
                       <div
@@ -946,6 +956,8 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onSelectProject, onShowC
                         onClick={() => {
                           if (extendedProps?.projectId) {
                             onSelectProject(extendedProps.projectId, 'tasks');
+                          } else {
+                            navigate('/general-tasks');
                           }
                         }}
                         className="flex items-stretch gap-3 group cursor-pointer"

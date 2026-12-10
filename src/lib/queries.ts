@@ -219,6 +219,7 @@ export interface TaskFilterParams {
   scope?: string;
   state?: string;
   priority?: string;
+  category?: string;
   hasRiskFlag?: boolean;
   search?: string;
   page?: number;
@@ -678,6 +679,10 @@ export function useTasksQuery(userId?: string, filters?: TaskFilterParams) {
       if (filters?.scope) params.set('scope', filters.scope);
       if (filters?.state && filters.state !== 'ALL') params.set('state', filters.state);
       if (filters?.priority && filters.priority !== 'ALL') params.set('priority', filters.priority);
+      if (filters?.category && filters.category !== 'ALL') params.set('category', filters.category);
+      if (filters?.assignedToMe) params.set('assignedToMe', 'true');
+      if (filters?.fromDate) params.set('fromDate', filters.fromDate);
+      if (filters?.toDate) params.set('toDate', filters.toDate);
       if (filters?.hasRiskFlag !== undefined) params.set('hasRiskFlag', String(filters.hasRiskFlag));
       if (filters?.search) params.set('search', filters.search);
       if (filters?.sortBy) params.set('sortBy', filters.sortBy);
@@ -706,6 +711,10 @@ export function useTasksPaginatedQuery(userId?: string, filters?: TaskFilterPara
       if (filters?.scope) params.set('scope', filters.scope);
       if (filters?.state && filters.state !== 'ALL') params.set('state', filters.state);
       if (filters?.priority && filters.priority !== 'ALL') params.set('priority', filters.priority);
+      if (filters?.category && filters.category !== 'ALL') params.set('category', filters.category);
+      if (filters?.assignedToMe) params.set('assignedToMe', 'true');
+      if (filters?.fromDate) params.set('fromDate', filters.fromDate);
+      if (filters?.toDate) params.set('toDate', filters.toDate);
       if (filters?.hasRiskFlag !== undefined) params.set('hasRiskFlag', String(filters.hasRiskFlag));
       if (filters?.search) params.set('search', filters.search);
       if (filters?.page) params.set('page', String(filters.page));

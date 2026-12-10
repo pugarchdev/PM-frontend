@@ -18,6 +18,7 @@ import { AlertsView } from './views/AlertsView.tsx';
 import { ProjectsView } from './views/ProjectsView.tsx';
 import { ProjectDetailView } from './views/ProjectDetailView.tsx';
 import { IssuesView } from './views/IssuesView.tsx';
+import { GeneralTasksView } from './views/GeneralTasksView.tsx';
 import { WorkloadView } from './views/WorkloadView.tsx';
 import { ChatView } from './views/ChatView.tsx';
 import { CalendarView } from './views/CalendarView.tsx';
@@ -493,6 +494,10 @@ function AuthenticatedLayout() {
               }
             />
             <Route
+              path="/general-tasks"
+              element={<GeneralTasksView />}
+            />
+            <Route
               path="/issues"
               element={<IssuesView onSelectProject={handleSelectProject} />}
             />
@@ -658,6 +663,7 @@ function AppRoutes() {
         <Route path="/dashboard" element={null} />
         <Route path="/projects" element={null} />
         <Route path="/projects/:projectId" element={null} />
+        <Route path="/general-tasks" element={null} />
         <Route path="/issues" element={null} />
         <Route path="/workload" element={null} />
         <Route path="/chat" element={null} />

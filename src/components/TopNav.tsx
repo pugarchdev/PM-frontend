@@ -375,7 +375,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                       setIsMenuOpen(false);
                       navigate('/users');
                     }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 border border-emerald-500/30 transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-3 rounded-xl bg-success-soft hover:opacity-90 text-success text-xs font-semibold flex items-center justify-center gap-1.5 border border-success/30 transition-colors cursor-pointer"
                   >
                     <Users className="w-4 h-4" />
                     Users &amp; Roles
@@ -390,7 +390,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                     await logout();
                     navigate('/login');
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-[#C8223A]/15 hover:bg-[#C8223A]/25 text-red-300 text-xs font-semibold flex items-center justify-center gap-1.5 border border-[#C8223A]/30 transition-colors cursor-pointer"
+                  className="w-full py-2.5 px-3 rounded-xl bg-danger-soft hover:opacity-90 text-danger text-xs font-semibold flex items-center justify-center gap-1.5 border border-danger/30 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                   Sign Out
@@ -545,7 +545,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                     setIsMenuOpen(false);
                     navigate('/users');
                   }}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2 border border-emerald-500/30 cursor-pointer min-h-[44px]"
+                  className="w-full py-3 px-4 rounded-xl bg-success-soft text-success text-xs font-semibold flex items-center justify-center gap-2 border border-success/30 cursor-pointer min-h-[44px]"
                 >
                   <Users className="w-4 h-4" />
                   Users &amp; Roles
@@ -560,7 +560,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                   await logout();
                   navigate('/login');
                 }}
-                className="w-full py-3 px-4 rounded-xl bg-[#C8223A]/15 text-red-300 text-sm font-bold flex items-center justify-center gap-2 border border-[#C8223A]/30 cursor-pointer min-h-[44px]"
+                className="w-full py-3 px-4 rounded-xl bg-danger-soft text-danger text-sm font-bold flex items-center justify-center gap-2 border border-danger/30 cursor-pointer min-h-[44px]"
               >
                 <LogOut className="w-4 h-4" />
                 Sign Out

@@ -509,6 +509,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                   aria-label="Filter by issue status"
                   options={[
                     { value: 'OPEN', label: 'Active Issues' },
+                    { value: 'PENDING_VERIFICATION', label: 'Pending Verification' },
                     { value: 'CLOSED', label: 'Closed Issues' },
                     { value: 'ALL', label: 'All Status' },
                   ]}
@@ -604,6 +605,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
               }`}
             >
               Active
+            </button>
+            <button
+              onClick={() => setStateFilter('PENDING_VERIFICATION')}
+              className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                stateFilter === 'PENDING_VERIFICATION' ? 'bg-accent text-white shadow-2xs' : 'text-muted'
+              }`}
+            >
+              Pending Verification
             </button>
             <button
               onClick={() => setStateFilter('CLOSED')}
@@ -865,10 +874,12 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                             isClosed
                               ? 'bg-surface-subtle text-muted border-line'
-                              : 'bg-accent-soft text-brand border-[#A8245B]/40'
+                              : issue.state === 'Pending Verification'
+                                ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                                : 'bg-accent-soft text-brand border-[#A8245B]/40'
                           }`}
                         >
-                          {issue.state}
+                          {issue.state === 'Pending Verification' ? 'Awaiting Verification' : issue.state}
                         </span>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -1003,11 +1014,15 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onSelectProject }) => {
                       <div className="flex items-center gap-2 flex-wrap">
                         <SeverityBadge severity={issue.severity} />
                         <span
-                          className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
-                            isClosed ? 'bg-surface-subtle text-muted' : 'bg-accent-soft text-brand'
+                          className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+                            isClosed
+                              ? 'bg-surface-subtle text-muted border-line'
+                              : issue.state === 'Pending Verification'
+                                ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                                : 'bg-accent-soft text-brand border-transparent'
                           }`}
                         >
-                          {issue.state}
+                          {issue.state === 'Pending Verification' ? 'Awaiting Verification' : issue.state}
                         </span>
                       </div>
                       <h4 className="font-bold text-sm text-ink leading-snug">{issue.title}</h4>
