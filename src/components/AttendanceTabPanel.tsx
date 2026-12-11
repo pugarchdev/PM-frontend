@@ -2,710 +2,639 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Calendar,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Clock,
   MapPin,
   PhoneOff,
   RefreshCw,
+  UserCheck,
+  Users,
 } from 'lucide-react';
 import {
-  AttendanceStatus,
-  AttendanceSummaryDTO,
-  DailyAttendanceRecordDTO,
-  DailyAttendanceResponseDTO,
-  ThirtyDayAttendanceResponseDTO,
-  fetch30DayAttendance,
-  fetchDailyAttendance,
+  AttendanceFetchResponseDTO,
+  AttendanceMetaResponse,
+  AttendanceRecordDTO,
+  fetchAttendanceMeta,
+  fetchAttendanceRecords,
   getLocalTodayYYYYMMDD,
+  getMonthStartYYYYMMDD,
   shiftCalendarDate,
 } from '../services/attendanceService.ts';
+import { SoftSelect } from './SoftSelect.tsx';
 
 interface AttendanceTabPanelProps {
   rawMobile?: string | null;
 }
 
-type AttendanceMode = 'daily' | '30day';
-type StatusFilter = 'ALL' | 'PRESENT' | 'HALF_DAY' | 'PAID_LEAVE' | 'ABSENT' | 'OFF_HOLIDAY';
+type DatePreset = 'TODAY' | '7D' | 'MONTH' | 'CUSTOM';
 
-function formatFullDate(dateStr: string): string {
+function formatDisplayDate(dateStr: string): { dateText: string; weekday: string } {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
-  if (Number.isNaN(dt.getTime())) return dateStr;
-  return dt.toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  if (Number.isNaN(dt.getTime())) return { dateText: dateStr, weekday: '' };
+  return {
+    dateText: dt.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }),
+    weekday: dt.toLocaleDateString('en-US', { weekday: 'short' }),
+  };
 }
 
-function formatShortDate(dateStr: string): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, (m || 1) - 1, d || 1);
-  if (Number.isNaN(dt.getTime())) return dateStr;
-  return dt.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+function formatTotalHours(hours: number): string {
+  if (!Number.isFinite(hours) || hours <= 0) return '0 hr';
+  const rounded = Math.round(hours * 10) / 10;
+  return `${rounded} hr`;
 }
 
-function getAttendanceStatusBadge(status: AttendanceStatus): {
+function formatDuration(duration?: string | number | null): string {
+  if (duration === null || duration === undefined || duration === '') return '—';
+  if (typeof duration === 'number') {
+    if (!Number.isFinite(duration) || duration <= 0) return '0 min';
+    const hrs = Math.floor(duration);
+    const mins = Math.round((duration - hrs) * 60);
+    if (hrs > 0 && mins > 0) return `${hrs} hr ${mins} min`;
+    if (hrs > 0) return `${hrs} hr`;
+    return `${mins} min`;
+  }
+  const str = String(duration).trim();
+  const match = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (match) {
+    const hrs = parseInt(match[1], 10);
+    const mins = parseInt(match[2], 10);
+    if (hrs > 0 && mins > 0) return `${hrs} hr ${mins} min`;
+    if (hrs > 0) return `${hrs} hr`;
+    return `${mins} min`;
+  }
+  return str;
+}
+
+function getInOutStatusBadge(status: string | null): {
   label: string;
   classes: string;
+  showDot?: boolean;
 } {
-  switch (status) {
-    case 'PRESENT':
-      return {
-        label: 'Present',
-        classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      };
-    case 'HALF_DAY':
-      return {
-        label: 'Half Day',
-        classes: 'bg-amber-50 text-amber-700 border-amber-200',
-      };
-    case 'PAID_LEAVE':
-      return {
-        label: 'Paid Leave',
-        classes: 'bg-accent-soft text-accent border-line',
-      };
-    case 'ABSENT':
-      return {
-        label: 'Absent',
-        classes: 'bg-red-50 text-red-700 border-red-200',
-      };
-    case 'WEEKLY_OFF':
-      return {
-        label: 'Weekly Off',
-        classes: 'bg-slate-100 text-slate-600 border-slate-200',
-      };
-    case 'HOLIDAY':
-      return {
-        label: 'Holiday',
-        classes: 'bg-slate-100 text-slate-700 border-slate-200',
-      };
+  const normalized = (status || '').trim().toLowerCase();
+  if (normalized === 'inside') {
+    return {
+      label: 'Inside',
+      classes: 'bg-success-soft text-success border-success/30',
+      showDot: true,
+    };
   }
-}
-
-function hasAnySummaryValue(summary?: AttendanceSummaryDTO | null): boolean {
-  if (!summary) return false;
-  return Object.values(summary).some((v) => v !== null && v !== undefined);
-}
-
-export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({ rawMobile }) => {
-  const today = getLocalTodayYYYYMMDD();
-  const [mode, setMode] = useState<AttendanceMode>('daily');
-
-  // Per-day state
-  const [selectedDate, setSelectedDate] = useState<string>(today);
-  const [dailyData, setDailyData] = useState<DailyAttendanceResponseDTO | null>(null);
-  const [dailyLoading, setDailyLoading] = useState<boolean>(true);
-  const [dailyError, setDailyError] = useState<string | null>(null);
-  const [dailyReloadKey, setDailyReloadKey] = useState<number>(0);
-
-  // 30-day state
-  const [endDate, setEndDate] = useState<string>(today);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
-  const [thirtyDayData, setThirtyDayData] = useState<ThirtyDayAttendanceResponseDTO | null>(null);
-  const [thirtyDayLoading, setThirtyDayLoading] = useState<boolean>(false);
-  const [thirtyDayError, setThirtyDayError] = useState<string | null>(null);
-  const [thirtyDayReloadKey, setThirtyDayReloadKey] = useState<number>(0);
-
-  // Load Per-Day with AbortController
-  useEffect(() => {
-    if (mode !== 'daily') return;
-    const controller = new AbortController();
-    setDailyLoading(true);
-    setDailyError(null);
-
-    fetchDailyAttendance({
-      rawMobile,
-      date: selectedDate,
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!controller.signal.aborted) {
-          setDailyData(res);
-          setDailyLoading(false);
-        }
-      })
-      .catch((err: any) => {
-        if (err?.name === 'AbortError' || controller.signal.aborted) return;
-        setDailyError(err?.message || 'Failed to load daily attendance.');
-        setDailyLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [mode, rawMobile, selectedDate, dailyReloadKey]);
-
-  // Load 30-Day with AbortController
-  useEffect(() => {
-    if (mode !== '30day') return;
-    const controller = new AbortController();
-    setThirtyDayLoading(true);
-    setThirtyDayError(null);
-
-    fetch30DayAttendance({
-      rawMobile,
-      endDate,
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!controller.signal.aborted) {
-          setThirtyDayData(res);
-          setThirtyDayLoading(false);
-        }
-      })
-      .catch((err: any) => {
-        if (err?.name === 'AbortError' || controller.signal.aborted) return;
-        setThirtyDayError(err?.message || 'Failed to load 30-day attendance.');
-        setThirtyDayLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [mode, rawMobile, endDate, thirtyDayReloadKey]);
-
-  const activeMeta = mode === 'daily' ? dailyData : thirtyDayData;
-
-  const filteredRecords = useMemo(() => {
-    const recs = thirtyDayData?.records || [];
-    if (statusFilter === 'ALL') return recs;
-    if (statusFilter === 'OFF_HOLIDAY') {
-      return recs.filter((r) => r.status === 'WEEKLY_OFF' || r.status === 'HOLIDAY');
-    }
-    return recs.filter((r) => r.status === statusFilter);
-  }, [thirtyDayData, statusFilter]);
-
-  const showCheckInCol = useMemo(
-    () => filteredRecords.some((r) => r.checkIn !== null && r.checkIn !== undefined && r.checkIn !== ''),
-    [filteredRecords]
-  );
-  const showCheckOutCol = useMemo(
-    () => filteredRecords.some((r) => r.checkOut !== null && r.checkOut !== undefined && r.checkOut !== ''),
-    [filteredRecords]
-  );
-  const showWorkHoursCol = useMemo(
-    () => filteredRecords.some((r) => r.workHours !== null && r.workHours !== undefined && r.workHours !== ''),
-    [filteredRecords]
-  );
-  const showOtCol = useMemo(
-    () => filteredRecords.some((r) => r.otHours !== null && r.otHours !== undefined),
-    [filteredRecords]
-  );
-
-  const handleOpenDayFromLog = (rec: DailyAttendanceRecordDTO) => {
-    setSelectedDate(rec.date);
-    setMode('daily');
+  if (normalized === 'outside' || normalized === 'checked out' || normalized === 'checked_out') {
+    return {
+      label: status || 'Outside',
+      classes: 'bg-surface-subtle text-muted border-line',
+    };
+  }
+  if (normalized.includes('leave')) {
+    return {
+      label: status || 'Leave',
+      classes: "bg-indigo-500/15 text-indigo-600 [[data-theme='dark']_&]:text-indigo-300 border-indigo-500/30",
+    };
+  }
+  if (normalized === 'absent') {
+    return {
+      label: 'Absent',
+      classes: 'bg-danger-soft text-danger border-danger/30',
+    };
+  }
+  return {
+    label: status || '—',
+    classes: 'bg-surface-subtle text-muted border-line',
   };
+}
+
+export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = () => {
+  const today = getLocalTodayYYYYMMDD();
+
+  const [meta, setMeta] = useState<AttendanceMetaResponse | null>(null);
+  const [metaLoading, setMetaLoading] = useState(true);
+  const [metaError, setMetaError] = useState<string | null>(null);
+
+  const [mode, setMode] = useState<'self' | 'employee'>('self');
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
+
+  const [datePreset, setDatePreset] = useState<DatePreset>('TODAY');
+  const [fromDate, setFromDate] = useState<string>(today);
+  const [toDate, setToDate] = useState<string>(today);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [page, setPage] = useState<number>(1);
+  const [reloadKey, setReloadKey] = useState<number>(0);
+
+  const [data, setData] = useState<AttendanceFetchResponseDTO | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load attendance metadata (RBAC + employee directory if HR/CTO/CEO)
+  useEffect(() => {
+    const controller = new AbortController();
+    setMetaLoading(true);
+    setMetaError(null);
+    fetchAttendanceMeta(controller.signal)
+      .then((res) => {
+        setMeta(res);
+        if (res.canViewOthers && res.employees && res.employees.length > 0) {
+          const firstWithPhone = res.employees.find((e) => e.hasPhone) || res.employees[0];
+          setSelectedEmployeeId((prev) => prev || firstWithPhone.id);
+        }
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setMetaError(err?.message || 'Failed to initialize attendance.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setMetaLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  // Fetch attendance records when filters/mode/page change
+  useEffect(() => {
+    if (metaLoading) return;
+    if (mode === 'employee' && !selectedEmployeeId) return;
+
+    const selectedEmp = meta?.employees?.find((e) => e.id === selectedEmployeeId);
+    if (mode === 'self' && meta && !meta.selfHasPhone) {
+      setData(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+    if (mode === 'employee' && selectedEmp && !selectedEmp.hasPhone) {
+      setData(null);
+      setError(`No valid 10-digit mobile number is linked for ${selectedEmp.name}.`);
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    fetchAttendanceRecords(
+      {
+        mode,
+        targetUserId: mode === 'employee' ? selectedEmployeeId : undefined,
+        from_date: fromDate,
+        to_date: toDate,
+        status: statusFilter,
+        per_page: 50,
+        page,
+      },
+      controller.signal
+    )
+      .then((res) => {
+        setData(res);
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setError(err?.message || 'Failed to fetch attendance records.');
+        setData(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [metaLoading, meta, mode, selectedEmployeeId, fromDate, toDate, statusFilter, page, reloadKey]);
+
+  const applyPreset = (preset: 'TODAY' | '7D' | 'MONTH') => {
+    setDatePreset(preset);
+    setPage(1);
+    if (preset === 'TODAY') {
+      setFromDate(today);
+      setToDate(today);
+    } else if (preset === '7D') {
+      setFromDate(shiftCalendarDate(today, -6));
+      setToDate(today);
+    } else if (preset === 'MONTH') {
+      setFromDate(getMonthStartYYYYMMDD(today));
+      setToDate(today);
+    }
+  };
+
+  const employeeOptions = useMemo(() => {
+    return (meta?.employees || []).map((emp) => ({
+      value: emp.id,
+      label: emp.hasPhone
+        ? `${emp.name}${emp.role ? ` (${emp.role})` : ''}`
+        : `${emp.name} (No Phone)`,
+    }));
+  }, [meta?.employees]);
+
+  const summary = data?.summary;
+  const records = data?.records || [];
+  const pagination = data?.pagination || { currentPage: page, perPage: 50, total: 0, lastPage: 1 };
 
   return (
     <div className="space-y-4">
-      {/* Top Unified Control Bar */}
-      <div className="crest-surface p-4 rounded-xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Segmented Mode Switcher */}
-        <div className="inline-flex items-center p-1 rounded-xl bg-surface-subtle border border-line w-full sm:w-fit">
-          <button
-            type="button"
-            onClick={() => setMode('daily')}
-            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-              mode === 'daily'
-                ? 'bg-accent-soft text-ink border border-[#A8245B]/50'
-                : 'text-muted hover:text-ink border border-transparent'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5 text-accent" />
-            <span>Per Day</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('30day')}
-            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-              mode === '30day'
-                ? 'bg-accent-soft text-ink border border-[#A8245B]/50'
-                : 'text-muted hover:text-ink border border-transparent'
-            }`}
-          >
-            <CalendarDays className="w-3.5 h-3.5 text-accent" />
-            <span>Last 30 Days</span>
-          </button>
+      {/* Header & Mode Switcher */}
+      <div className="crest-surface rounded-2xl border border-line bg-surface p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-ink flex items-center gap-2">
+              <Clock className="w-4 h-4 text-accent" />
+              Attendance Register
+            </h3>
+            <p className="text-xs text-muted mt-0.5">
+              {data?.targetUser
+                ? `Showing attendance for ${data.targetUser.name}${data.targetUser.role ? ` (${data.targetUser.role})` : ''}`
+                : 'Daily check-in, check-out, duration, and punctuality records'}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {meta?.canViewOthers && (
+              <div className="inline-flex items-center p-1 rounded-xl bg-surface-subtle border border-line">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('self');
+                    setPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    mode === 'self'
+                      ? 'bg-brand text-[var(--theme-on-brand)] shadow-xs'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  My Attendance
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('employee');
+                    setPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    mode === 'employee'
+                      ? 'bg-brand text-[var(--theme-on-brand)] shadow-xs'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  Employee Attendance
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              disabled={loading}
+              className="h-9 px-3 rounded-xl bg-surface-subtle hover:bg-surface-hover border border-line text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
-          {activeMeta?.mobileLinked && activeMeta.maskedMobile && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-subtle border border-line text-muted tabular-nums">
-              Mobile: {activeMeta.maskedMobile}
-            </span>
-          )}
-          {activeMeta?.isMockData && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              Sample Data &bull; Pending Attendance API
-            </span>
-          )}
-
-          {mode === 'daily' && (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSelectedDate((d) => shiftCalendarDate(d, -1))}
-                className="p-2 rounded-lg bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer"
-                aria-label="Previous day"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => {
-                  if (e.target.value) setSelectedDate(e.target.value);
+        {/* Filters Row */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line">
+          {meta?.canViewOthers && mode === 'employee' && (
+            <div className="w-full sm:w-64 shrink-0">
+              <SoftSelect
+                value={selectedEmployeeId}
+                onChange={(val) => {
+                  setSelectedEmployeeId(val);
+                  setPage(1);
                 }}
-                aria-label="Select attendance date"
-                className="px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs sm:text-sm font-medium text-ink focus:outline-hidden focus:border-brand"
+                aria-label="Select employee"
+                className="w-full [&>button]:h-9 [&>button]:min-h-[36px] [&>button]:rounded-xl [&>button]:text-xs"
+                options={employeeOptions}
+                placeholder="Select Employee..."
               />
-              <button
-                type="button"
-                onClick={() => setSelectedDate((d) => shiftCalendarDate(d, 1))}
-                className="p-2 rounded-lg bg-surface-subtle hover:bg-surface-hover text-ink border border-line cursor-pointer"
-                aria-label="Next day"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                disabled={selectedDate === today}
-                onClick={() => setSelectedDate(today)}
-                className="crest-btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Today
-              </button>
             </div>
           )}
+
+          {/* Quick Date Presets */}
+          <div className="flex items-center gap-1 bg-surface-subtle p-1 rounded-xl border border-line shrink-0">
+            {(
+              [
+                { id: 'TODAY', label: 'Today' },
+                { id: '7D', label: 'Last 7d' },
+                { id: 'MONTH', label: 'This Month' },
+              ] as const
+            ).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset.id)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  datePreset === preset.id
+                    ? 'bg-brand text-[var(--theme-on-brand)]'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Date Range */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-muted shrink-0" />
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => {
+                  setDatePreset('CUSTOM');
+                  setFromDate(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="From date"
+                className="h-9 px-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink focus:outline-hidden focus:border-brand"
+              />
+            </div>
+            <span className="text-xs text-muted">to</span>
+            <input
+              type="date"
+              value={toDate}
+              min={fromDate}
+              onChange={(e) => {
+                setDatePreset('CUSTOM');
+                setToDate(e.target.value);
+                setPage(1);
+              }}
+              aria-label="To date"
+              className="h-9 px-2.5 rounded-xl border border-line bg-surface-subtle text-xs text-ink focus:outline-hidden focus:border-brand"
+            />
+          </div>
+
+          {/* Status Filter */}
+          <div className="shrink-0">
+            <SoftSelect
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+              aria-label="Filter by status"
+              className="[&>button]:h-9 [&>button]:min-h-[36px] [&>button]:rounded-xl [&>button]:text-xs"
+              options={[
+                { value: 'all', label: 'All Status' },
+                { value: 'present', label: 'Present' },
+                { value: 'late', label: 'Late' },
+                { value: 'leave', label: 'Leave' },
+                { value: 'absent', label: 'Absent' },
+              ]}
+            />
+          </div>
         </div>
       </div>
 
-      {/* MODE 1: PER DAY VIEW */}
-      {mode === 'daily' && (
-        <div className="space-y-4">
-
-          {/* Content */}
-          {dailyLoading ? (
-            <div className="space-y-3 animate-pulse">
-              <div className="h-24 rounded-xl bg-surface border border-line" />
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-20 rounded-xl bg-surface border border-line" />
-                ))}
-              </div>
-            </div>
-          ) : dailyError ? (
-            <div className="p-6 rounded-xl bg-surface border border-line text-center space-y-3">
-              <AlertCircle className="w-8 h-8 text-red-600 mx-auto" />
-              <p className="text-sm font-medium text-ink">{dailyError}</p>
-              <button
-                type="button"
-                onClick={() => setDailyReloadKey((k) => k + 1)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Retry
-              </button>
-            </div>
-          ) : dailyData && !dailyData.mobileLinked ? (
-            <div className="p-6 rounded-xl bg-surface border border-line flex items-start gap-3">
-              <PhoneOff className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-ink">Mobile Number Not Linked</p>
-                <p className="text-xs sm:text-sm text-muted">
-                  {dailyData.message ||
-                    'No mobile number is linked to your profile. Contact admin to update your contact number.'}
-                </p>
-              </div>
-            </div>
-          ) : !dailyData?.record ? (
-            <div className="p-8 rounded-xl bg-surface border border-line text-center space-y-2">
-              <Calendar className="w-8 h-8 text-muted mx-auto" />
-              <p className="text-sm font-semibold text-ink">
-                No attendance record available for {formatFullDate(selectedDate)}.
-              </p>
-              <p className="text-xs text-muted">
-                Select another date or switch to Last 30 Days to review recent history.
-              </p>
-            </div>
-          ) : (
-            (() => {
-              const rec = dailyData.record;
-              const badge = getAttendanceStatusBadge(rec.status);
-              const detailCards = [
-                rec.checkIn ? { label: 'Check-In', value: rec.checkIn, icon: Clock } : null,
-                rec.checkOut ? { label: 'Check-Out', value: rec.checkOut, icon: Clock } : null,
-                rec.workHours ? { label: 'Working Hours', value: rec.workHours, icon: Clock } : null,
-                rec.otHours !== null && rec.otHours !== undefined
-                  ? { label: 'OT Hours', value: `${rec.otHours} hrs`, icon: Clock }
-                  : null,
-                rec.shift ? { label: 'Shift', value: rec.shift, icon: Calendar } : null,
-                rec.location ? { label: 'Location', value: rec.location, icon: MapPin } : null,
-              ].filter((c): c is NonNullable<typeof c> => c !== null);
-
-              return (
-                <div className="crest-surface rounded-xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* Left: Status Hero + Check-in / Check-out Timeline */}
-                  <div className="lg:col-span-5 space-y-4 lg:border-r lg:border-line lg:pr-6">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-base sm:text-lg font-bold text-ink">
-                          {formatFullDate(rec.date)}
-                        </h3>
-                        <p className="text-xs text-muted mt-0.5">Read-only attendance record</p>
-                      </div>
-                      <span
-                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border shrink-0 ${badge.classes}`}
-                      >
-                        {badge.label}
-                      </span>
-                    </div>
-
-                    {(rec.checkIn || rec.checkOut) && (
-                      <div className="p-3.5 rounded-xl bg-surface-subtle border border-line space-y-3">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                          Shift Timeline
-                        </div>
-                        <div className="space-y-2.5 pl-3 border-l border-line">
-                          {rec.checkIn && (
-                            <div className="relative pl-3">
-                              <span className="absolute -left-[16.5px] top-1.5 w-2 h-2 rounded-full bg-emerald-400" />
-                              <div className="text-[11px] text-muted">Check-In</div>
-                              <div className="text-sm font-bold text-ink tabular-nums">{rec.checkIn}</div>
-                            </div>
-                          )}
-                          {rec.checkOut && (
-                            <div className="relative pl-3">
-                              <span className="absolute -left-[16.5px] top-1.5 w-2 h-2 rounded-full bg-[#D49446]" />
-                              <div className="text-[11px] text-muted">Check-Out</div>
-                              <div className="text-sm font-bold text-ink tabular-nums">{rec.checkOut}</div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {rec.remarks && (
-                      <div className="p-3 rounded-xl bg-surface-subtle/70 border border-line text-xs text-muted">
-                        <strong className="text-ink">Remarks:</strong> {rec.remarks}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Right: Conditional Metrics Grid */}
-                  <div className="lg:col-span-7">
-                    {detailCards.length > 0 ? (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {detailCards.map((card) => {
-                          const Icon = card.icon;
-                          return (
-                            <div
-                              key={card.label}
-                              className="p-3.5 rounded-xl bg-surface-subtle border border-line space-y-1"
-                            >
-                              <div className="text-[11px] font-semibold uppercase tracking-wide text-muted flex items-center gap-1.5">
-                                <Icon className="w-3.5 h-3.5 text-accent shrink-0" />
-                                <span>{card.label}</span>
-                              </div>
-                              <div className="text-sm sm:text-base font-bold text-ink tabular-nums">
-                                {card.value}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="p-6 rounded-xl bg-surface-subtle/50 border border-line text-center text-xs text-muted">
-                        No additional time metrics recorded for this date.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })()
-          )}
+      {/* Self Phone Missing State */}
+      {!metaLoading && mode === 'self' && meta && !meta.selfHasPhone && (
+        <div className="crest-surface rounded-2xl border border-line bg-surface p-8 text-center space-y-2">
+          <PhoneOff className="w-8 h-8 text-muted mx-auto opacity-75" />
+          <p className="text-sm font-semibold text-ink">No mobile number linked to your profile</p>
+          <p className="text-xs text-muted max-w-md mx-auto">
+            Your 10-digit mobile number is required to sync attendance records. Please contact HR or an administrator to update your contact number.
+          </p>
         </div>
       )}
 
-      {/* MODE 2: LAST 30 DAYS VIEW */}
-      {mode === '30day' && (
-        <div className="space-y-4">
-          {/* Toolbar */}
-          <div className="p-3.5 sm:p-4 rounded-xl bg-surface border border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {thirtyDayData && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-subtle border border-line text-ink tabular-nums">
-                  {formatShortDate(thirtyDayData.startDate)} &ndash;{' '}
-                  {formatShortDate(thirtyDayData.endDate)}
-                </span>
-              )}
+      {/* Error State */}
+      {(metaError || error) && (
+        <div className="rounded-2xl border border-danger/30 bg-danger-soft p-4 flex items-center gap-2.5 text-xs text-danger font-medium">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{metaError || error}</span>
+        </div>
+      )}
 
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="attendance-end-date"
-                  className="text-xs font-semibold text-ink whitespace-nowrap"
-                >
-                  Ending On:
-                </label>
-                <input
-                  id="attendance-end-date"
-                  type="date"
-                  max={today}
-                  value={endDate}
-                  onChange={(e) => {
-                    if (e.target.value) setEndDate(e.target.value);
-                  }}
-                  className="px-2.5 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs sm:text-sm font-medium text-ink focus:outline-hidden focus:border-accent min-h-[36px]"
-                />
-              </div>
-
-              <button
-                type="button"
-                disabled={endDate === today}
-                onClick={() => setEndDate(today)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-[36px]"
-              >
-                Last 30 Days
-              </button>
+      {/* 4 KPI Cards */}
+      {(summary || loading) && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="crest-surface p-4 rounded-2xl border border-line bg-surface">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Present Days</div>
+            <div className="text-2xl font-bold text-ink mt-1 tabular-nums">
+              {loading ? '—' : summary?.presentDays ?? 0}
             </div>
-
-            {thirtyDayData && thirtyDayData.records.length > 0 && (
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="attendance-status-filter"
-                  className="text-xs font-semibold text-ink whitespace-nowrap"
-                >
-                  Status:
-                </label>
-                <select
-                  id="attendance-status-filter"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                  className="px-3 py-1.5 rounded-lg bg-surface-subtle border border-line text-xs sm:text-sm font-medium text-ink focus:outline-hidden focus:border-accent min-h-[36px] flex-1 sm:flex-none"
-                >
-                  <option value="ALL">All</option>
-                  <option value="PRESENT">Present</option>
-                  <option value="HALF_DAY">Half Day</option>
-                  <option value="PAID_LEAVE">Paid Leave</option>
-                  <option value="ABSENT">Absent</option>
-                  <option value="OFF_HOLIDAY">Off &amp; Holiday</option>
-                </select>
-              </div>
-            )}
           </div>
+          <div className="crest-surface p-4 rounded-2xl border border-line bg-surface">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Late Days</div>
+            <div
+              className={`text-2xl font-bold mt-1 tabular-nums ${
+                !loading && (summary?.lateDays ?? 0) > 0 ? 'text-warning' : 'text-ink'
+              }`}
+            >
+              {loading ? '—' : summary?.lateDays ?? 0}
+            </div>
+          </div>
+          <div className="crest-surface p-4 rounded-2xl border border-line bg-surface">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Leave Days</div>
+            <div className="text-2xl font-bold text-ink mt-1 tabular-nums">
+              {loading ? '—' : summary?.leaveDays ?? 0}
+            </div>
+          </div>
+          <div className="crest-surface p-4 rounded-2xl border border-line bg-surface">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Total Hours</div>
+            <div className="text-2xl font-bold text-ink mt-1 tabular-nums">
+              {loading ? '—' : formatTotalHours(summary?.totalHours ?? 0)}
+            </div>
+          </div>
+        </div>
+      )}
 
-          {thirtyDayLoading ? (
-            <div className="space-y-3 animate-pulse">
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                  <div key={n} className="h-16 rounded-xl bg-surface border border-line" />
-                ))}
-              </div>
-              <div className="h-48 rounded-xl bg-surface border border-line" />
+      {/* Attendance Table */}
+      {!error && !(mode === 'self' && meta && !meta.selfHasPhone) && (
+        <div className="crest-surface rounded-2xl border border-line bg-surface overflow-hidden">
+          {loading || metaLoading ? (
+            <div className="p-6 space-y-2.5">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-11 rounded-xl bg-surface-subtle animate-pulse" />
+              ))}
             </div>
-          ) : thirtyDayError ? (
-            <div className="p-6 rounded-xl bg-surface border border-line text-center space-y-3">
-              <AlertCircle className="w-8 h-8 text-red-600 mx-auto" />
-              <p className="text-sm font-medium text-ink">{thirtyDayError}</p>
-              <button
-                type="button"
-                onClick={() => setThirtyDayReloadKey((k) => k + 1)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Retry
-              </button>
-            </div>
-          ) : thirtyDayData && !thirtyDayData.mobileLinked ? (
-            <div className="p-6 rounded-xl bg-surface border border-line flex items-start gap-3">
-              <PhoneOff className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-ink">Mobile Number Not Linked</p>
-                <p className="text-xs sm:text-sm text-muted">
-                  {thirtyDayData.message ||
-                    'No mobile number is linked to your profile. Contact admin to update your contact number.'}
-                </p>
-              </div>
-            </div>
-          ) : !hasAnySummaryValue(thirtyDayData?.summary) &&
-            (thirtyDayData?.records.length || 0) === 0 ? (
-            <div className="p-8 rounded-xl bg-surface border border-line text-center space-y-2">
-              <CalendarDays className="w-8 h-8 text-muted mx-auto" />
-              <p className="text-sm font-semibold text-ink">
-                No attendance records available for this 30-day period.
+          ) : records.length === 0 ? (
+            <div className="p-10 text-center space-y-1.5">
+              <Clock className="w-7 h-7 text-muted mx-auto opacity-70" />
+              <p className="text-sm font-semibold text-ink">No attendance records found</p>
+              <p className="text-xs text-muted">
+                No records matched the selected date range and status filter.
               </p>
             </div>
           ) : (
             <>
-              {/* Conditional 7-Metric Reconciliation Strip */}
-              {hasAnySummaryValue(thirtyDayData?.summary) && thirtyDayData?.summary && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                  {[
-                    { label: 'Calendar Days', val: thirtyDayData.summary.calendarDays },
-                    { label: 'Present Days', val: thirtyDayData.summary.presentDays },
-                    { label: 'Paid Leaves', val: thirtyDayData.summary.paidLeaves },
-                    { label: 'Weekly Offs', val: thirtyDayData.summary.weeklyOffs },
-                    { label: 'Holidays', val: thirtyDayData.summary.holidays },
-                    {
-                      label: 'OT Hours',
-                      val:
-                        thirtyDayData.summary.otHours !== null
-                          ? `${thirtyDayData.summary.otHours} hrs`
-                          : null,
-                    },
-                    { label: 'Payable Days', val: thirtyDayData.summary.payableDays },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className="crest-surface p-3 rounded-xl space-y-1"
-                    >
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-muted">
-                        {item.label}
-                      </div>
-                      <div className="text-base font-bold text-ink tabular-nums">
-                        {item.val !== null && item.val !== undefined ? item.val : '—'}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-line bg-surface-subtle/75 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      <th className="py-3 px-4">Date</th>
+                      <th className="py-3 px-3">Location</th>
+                      <th className="py-3 px-3">Entry Time</th>
+                      <th className="py-3 px-3">Exit Time</th>
+                      <th className="py-3 px-3">Duration</th>
+                      <th className="py-3 px-3">Late</th>
+                      <th className="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line text-xs">
+                    {records.map((rec: AttendanceRecordDTO) => {
+                      const { dateText, weekday } = formatDisplayDate(rec.date);
+                      const statusBadge = getInOutStatusBadge(rec.inOutStatus);
+                      const isInside = (rec.inOutStatus || '').trim().toLowerCase() === 'inside';
 
-              {/* Conditional 30-Day Log */}
-              {thirtyDayData && thirtyDayData.records.length > 0 && (
-                filteredRecords.length === 0 ? (
-                  <div className="crest-surface p-6 rounded-xl text-center text-xs sm:text-sm text-muted">
-                    No days match the selected status filter.
-                  </div>
-                ) : (
-                  <>
-                    {/* Desktop Table (md+) */}
-                    <div className="hidden md:block crest-surface rounded-xl overflow-hidden">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="crest-table-header">
-                            <th className="py-3 px-4">Date</th>
-                            <th className="py-3 px-4">Day</th>
-                            <th className="py-3 px-4">Status</th>
-                            {showCheckInCol && <th className="py-3 px-4">Check-In</th>}
-                            {showCheckOutCol && <th className="py-3 px-4">Check-Out</th>}
-                            {showWorkHoursCol && <th className="py-3 px-4">Work Hours</th>}
-                            {showOtCol && <th className="py-3 px-4 text-right">OT</th>}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-line text-sm">
-                          {filteredRecords.map((rec) => {
-                            const badge = getAttendanceStatusBadge(rec.status);
-                            return (
-                              <tr
-                                key={rec.date}
-                                onClick={() => handleOpenDayFromLog(rec)}
-                                className="hover:bg-surface-hover/60 transition-colors cursor-pointer"
-                                title="Click to view day details"
-                              >
-                                <td className="py-3 px-4 font-semibold text-ink tabular-nums">
-                                  {formatShortDate(rec.date)}
-                                </td>
-                                <td className="py-3 px-4 text-muted">{rec.dayLabel}</td>
-                                <td className="py-3 px-4">
-                                  <span
-                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${badge.classes}`}
-                                  >
-                                    {badge.label}
-                                  </span>
-                                </td>
-                                {showCheckInCol && (
-                                  <td className="py-3 px-4 text-ink tabular-nums">
-                                    {rec.checkIn || '—'}
-                                  </td>
-                                )}
-                                {showCheckOutCol && (
-                                  <td className="py-3 px-4 text-ink tabular-nums">
-                                    {rec.checkOut || '—'}
-                                  </td>
-                                )}
-                                {showWorkHoursCol && (
-                                  <td className="py-3 px-4 text-ink tabular-nums">
-                                    {rec.workHours || '—'}
-                                  </td>
-                                )}
-                                {showOtCol && (
-                                  <td className="py-3 px-4 text-right text-ink tabular-nums">
-                                    {rec.otHours !== null && rec.otHours !== undefined
-                                      ? `${rec.otHours} hrs`
-                                      : '—'}
-                                  </td>
-                                )}
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Mobile Stacked Cards (< md) */}
-                    <div className="md:hidden space-y-2.5">
-                      {filteredRecords.map((rec) => {
-                        const badge = getAttendanceStatusBadge(rec.status);
-                        const hasMetrics =
-                          Boolean(rec.checkIn) ||
-                          Boolean(rec.checkOut) ||
-                          Boolean(rec.workHours) ||
-                          (rec.otHours !== null && rec.otHours !== undefined);
-
-                        return (
-                          <button
-                            key={rec.date}
-                            type="button"
-                            onClick={() => handleOpenDayFromLog(rec)}
-                            className="w-full text-left p-3.5 rounded-xl bg-surface border border-line hover:bg-surface-hover/50 transition-colors space-y-2 cursor-pointer"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="text-xs font-bold text-ink tabular-nums">
-                                {formatShortDate(rec.date)}{' '}
-                                <span className="font-medium text-muted">({rec.dayLabel})</span>
-                              </div>
-                              <span
-                                className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-semibold border shrink-0 ${badge.classes}`}
-                              >
-                                {badge.label}
+                      return (
+                        <tr key={rec.id} className="hover:bg-surface-hover/50 transition-colors">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <div className="font-semibold text-ink tabular-nums">{dateText}</div>
+                            {weekday && <div className="text-[11px] text-muted">{weekday}</div>}
+                          </td>
+                          <td className="py-3.5 px-3 text-ink">
+                            {rec.location ? (
+                              <span className="inline-flex items-center gap-1.5">
+                                <MapPin className="w-3.5 h-3.5 text-accent shrink-0" />
+                                <span>{rec.location}</span>
                               </span>
-                            </div>
-
-                            {hasMetrics && (
-                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted pt-1 border-t border-line tabular-nums">
-                                {rec.checkIn && (
-                                  <span>
-                                    In: <strong className="text-ink">{rec.checkIn}</strong>
-                                  </span>
-                                )}
-                                {rec.checkOut && (
-                                  <span>
-                                    Out: <strong className="text-ink">{rec.checkOut}</strong>
-                                  </span>
-                                )}
-                                {rec.workHours && (
-                                  <span>
-                                    Hours: <strong className="text-ink">{rec.workHours}</strong>
-                                  </span>
-                                )}
-                                {rec.otHours !== null && rec.otHours !== undefined && (
-                                  <span>
-                                    OT: <strong className="text-ink">{rec.otHours} hrs</strong>
-                                  </span>
-                                )}
-                              </div>
+                            ) : (
+                              <span className="text-muted">—</span>
                             )}
-                          </button>
-                        );
-                      })}
+                          </td>
+                          <td className="py-3.5 px-3 tabular-nums font-medium text-ink">
+                            {rec.entryTime || <span className="text-muted">—</span>}
+                          </td>
+                          <td className="py-3.5 px-3 tabular-nums">
+                            {rec.exitTime ? (
+                              <span className="font-medium text-ink">{rec.exitTime}</span>
+                            ) : isInside ? (
+                              <span className="text-muted italic">Still Inside</span>
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-3 tabular-nums text-ink">
+                            {rec.duration !== null && rec.duration !== undefined && rec.duration !== ''
+                              ? formatDuration(rec.duration)
+                              : <span className="text-muted">—</span>}
+                          </td>
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            {rec.lateMinutes > 0 ? (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-warning-soft text-warning border border-warning/30 tabular-nums">
+                                {rec.lateMinutes} min late
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-soft text-success border border-success/30">
+                                On Time
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusBadge.classes}`}
+                            >
+                              {statusBadge.showDot && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                              )}
+                              <span>{statusBadge.label}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-line">
+                {records.map((rec: AttendanceRecordDTO) => {
+                  const { dateText, weekday } = formatDisplayDate(rec.date);
+                  const statusBadge = getInOutStatusBadge(rec.inOutStatus);
+                  const isInside = (rec.inOutStatus || '').trim().toLowerCase() === 'inside';
+
+                  return (
+                    <div key={rec.id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-semibold text-ink tabular-nums">
+                            {dateText} <span className="text-xs font-normal text-muted">({weekday})</span>
+                          </div>
+                          {rec.location && (
+                            <div className="text-xs text-muted flex items-center gap-1 mt-0.5">
+                              <MapPin className="w-3 h-3 text-accent" />
+                              <span>{rec.location}</span>
+                            </div>
+                          )}
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusBadge.classes}`}
+                        >
+                          {statusBadge.showDot && <span className="w-1.5 h-1.5 rounded-full bg-success" />}
+                          <span>{statusBadge.label}</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 text-xs pt-1">
+                        <div>
+                          <span className="block text-[10px] text-muted uppercase">Entry</span>
+                          <span className="font-semibold text-ink tabular-nums">{rec.entryTime || '—'}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-muted uppercase">Exit</span>
+                          <span className="font-semibold text-ink tabular-nums">
+                            {rec.exitTime || (isInside ? 'Still Inside' : '—')}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-muted uppercase">Duration</span>
+                          <span className="font-semibold text-ink tabular-nums">
+                            {formatDuration(rec.duration)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="pt-1">
+                        {rec.lateMinutes > 0 ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-warning-soft text-warning border border-warning/30">
+                            {rec.lateMinutes} min late
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-soft text-success border border-success/30">
+                            On Time
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </>
-                )
+                  );
+                })}
+              </div>
+
+              {/* Pagination */}
+              {pagination.lastPage > 1 && (
+                <div className="px-4 py-3 border-t border-line bg-surface-subtle/50 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-muted tabular-nums">
+                    Page <strong className="text-ink">{pagination.currentPage}</strong> of{' '}
+                    <strong className="text-ink">{pagination.lastPage}</strong> ({pagination.total} records)
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={pagination.currentPage <= 1 || loading}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="px-3 py-1.5 rounded-lg bg-surface border border-line text-ink font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-hover"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pagination.currentPage >= pagination.lastPage || loading}
+                      onClick={() => setPage((p) => p + 1)}
+                      className="px-3 py-1.5 rounded-lg bg-surface border border-line text-ink font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-hover"
+                    >
+                      Next
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
               )}
             </>
           )}

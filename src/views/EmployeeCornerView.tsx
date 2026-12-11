@@ -26,12 +26,13 @@ import {
 import { useAuth } from '../context/AuthContext.tsx';
 import { AdminExperienceLettersPanel } from '../components/AdminExperienceLettersPanel.tsx';
 import { AttendanceTabPanel } from '../components/AttendanceTabPanel.tsx';
+import { PayslipDataDTO, PayslipDocument } from '../components/PayslipDocument.tsx';
 import { PdfCanvasViewer } from '../components/PdfCanvasViewer.tsx';
+import { SoftSelect } from '../components/SoftSelect.tsx';
 import {
-  SalarySlipDTO,
-  getSalarySlips,
-  isSafePdfUrl,
-} from '../services/salarySlipService.ts';
+  downloadOrPrintPayslip,
+  fetchSelfPayslip,
+} from '../services/payslipService.ts';
 import {
   EmployeeProfileDTO,
   ExperienceLetterDTO,
@@ -86,28 +87,20 @@ function getEmploymentStatusBadge(status: string): string {
   return 'bg-slate-100 text-slate-700 border-slate-200';
 }
 
-function getSlipStatusBadge(status: SalarySlipDTO['status']): {
-  label: string;
-  classes: string;
-} {
-  switch (status) {
-    case 'AVAILABLE':
-      return {
-        label: 'Available',
-        classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      };
-    case 'PROCESSING':
-      return {
-        label: 'Processing',
-        classes: 'bg-amber-50 text-amber-700 border-amber-200',
-      };
-    default:
-      return {
-        label: 'Not Available',
-        classes: 'bg-slate-100 text-slate-600 border-slate-200',
-      };
-  }
-}
+const MONTH_OPTIONS = [
+  { value: '1', label: 'January' },
+  { value: '2', label: 'February' },
+  { value: '3', label: 'March' },
+  { value: '4', label: 'April' },
+  { value: '5', label: 'May' },
+  { value: '6', label: 'June' },
+  { value: '7', label: 'July' },
+  { value: '8', label: 'August' },
+  { value: '9', label: 'September' },
+  { value: '10', label: 'October' },
+  { value: '11', label: 'November' },
+  { value: '12', label: 'December' },
+];
 
 function getExperienceStatusBadge(status: ExperienceLetterDTO['status']): {
   label: string;
@@ -164,14 +157,13 @@ export const EmployeeCornerView: React.FC = () => {
   const [profileError, setProfileError] = useState<string | null>(null);
 
   // Salary Slips State
-  const [selectedFy, setSelectedFy] = useState<string>('ALL');
-  const [availableFys, setAvailableFys] = useState<string[]>([]);
-  const [slips, setSlips] = useState<SalarySlipDTO[]>([]);
-  const [slipsIsMock, setSlipsIsMock] = useState<boolean>(false);
+  const nowDate = new Date();
+  const [payslipMonth, setPayslipMonth] = useState<number>(nowDate.getMonth() + 1);
+  const [payslipYear, setPayslipYear] = useState<number>(nowDate.getFullYear());
+  const [payslipData, setPayslipData] = useState<PayslipDataDTO | null>(null);
   const [slipsLoading, setSlipsLoading] = useState<boolean>(true);
   const [slipsError, setSlipsError] = useState<string | null>(null);
-  const [slipActionId, setSlipActionId] = useState<string | null>(null);
-  const [slipActionType, setSlipActionType] = useState<'preview' | 'download' | null>(null);
+  const [payslipDownloadLoading, setPayslipDownloadLoading] = useState<boolean>(false);
 
   // Experience Letter State
   const [experienceLetter, setExperienceLetter] = useState<ExperienceLetterDTO | null>(null);
@@ -243,16 +235,15 @@ export const EmployeeCornerView: React.FC = () => {
     }
   }, []);
 
-  const loadSalarySlips = useCallback(async (fy: string) => {
+  const loadSalaryPayslip = useCallback(async (month: number, year: number) => {
     setSlipsLoading(true);
     setSlipsError(null);
     try {
-      const data = await getSalarySlips(fy === 'ALL' ? undefined : fy);
-      setSlips(data.slips);
-      setAvailableFys(data.availableFinancialYears || []);
-      setSlipsIsMock(Boolean(data.isMockData));
+      const data = await fetchSelfPayslip(month, year);
+      setPayslipData(data.found ? data.payslip : null);
     } catch (err: any) {
-      setSlipsError(err?.message || 'Failed to load salary slips.');
+      setSlipsError(err?.message || 'Failed to load salary payslip.');
+      setPayslipData(null);
     } finally {
       setSlipsLoading(false);
     }
@@ -277,8 +268,10 @@ export const EmployeeCornerView: React.FC = () => {
   }, [loadProfile, loadExperienceLetter]);
 
   useEffect(() => {
-    loadSalarySlips(selectedFy);
-  }, [selectedFy, loadSalarySlips]);
+    if (activeTab === 'salary-slips') {
+      loadSalaryPayslip(payslipMonth, payslipYear);
+    }
+  }, [activeTab, payslipMonth, payslipYear, loadSalaryPayslip]);
 
   const openPdfInModal = (blob: Blob, title: string, subtitle: string, fileName: string) => {
     if (activeBlobUrlRef.current) {
@@ -289,72 +282,19 @@ export const EmployeeCornerView: React.FC = () => {
     setPreviewModal({ title, subtitle, fileName, blobUrl });
   };
 
-  const handlePreviewSlip = async (slip: SalarySlipDTO) => {
-    if (slip.status !== 'AVAILABLE' || slipActionId) return;
-    if (!isSafePdfUrl(slip.pdfUrl)) {
-      setActionError('Salary slip PDF link is unavailable or invalid.');
-      return;
-    }
-
+  const handleDownloadOrPrintPayslip = async () => {
+    if (payslipDownloadLoading || !payslipData) return;
     setActionError(null);
-    setSlipActionId(slip.id);
-    setSlipActionType('preview');
-
-    const title = 'Salary Slip';
-    const subtitle = `${slip.monthLabel} ${slip.year} • ${slip.financialYear}`;
-    const fileName = slip.fileName || `Salary_Slip_${slip.monthLabel}_${slip.year}.pdf`;
-
+    setPayslipDownloadLoading(true);
     try {
-      const res = await fetch(slip.pdfUrl);
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+      const result = await downloadOrPrintPayslip(payslipMonth, payslipYear);
+      if (result.mode === 'print_client') {
+        setTimeout(() => window.print(), 50);
       }
-      const blob = await res.blob();
-      openPdfInModal(blob, title, subtitle, fileName);
-    } catch {
-      // Graceful CORS fallback: let PdfCanvasViewer / modal header handle direct URL + Open in New Tab
-      if (activeBlobUrlRef.current) {
-        URL.revokeObjectURL(activeBlobUrlRef.current);
-        activeBlobUrlRef.current = null;
-      }
-      setPreviewModal({
-        title,
-        subtitle,
-        fileName,
-        blobUrl: slip.pdfUrl,
-      });
+    } catch (err: any) {
+      setActionError(err?.message || 'Failed to download salary payslip.');
     } finally {
-      setSlipActionId(null);
-      setSlipActionType(null);
-    }
-  };
-
-  const handleDownloadSlip = async (slip: SalarySlipDTO) => {
-    if (slip.status !== 'AVAILABLE' || slipActionId) return;
-    if (!isSafePdfUrl(slip.pdfUrl)) {
-      setActionError('Salary slip PDF link is unavailable or invalid.');
-      return;
-    }
-
-    setActionError(null);
-    setSlipActionId(slip.id);
-    setSlipActionType('download');
-
-    const fileName = slip.fileName || `Salary_Slip_${slip.monthLabel}_${slip.year}.pdf`;
-
-    try {
-      const res = await fetch(slip.pdfUrl);
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const blob = await res.blob();
-      triggerBlobDownload(blob, fileName);
-    } catch {
-      // Graceful cross-origin/CORS fallback
-      window.open(slip.pdfUrl, '_blank', 'noopener,noreferrer');
-    } finally {
-      setSlipActionId(null);
-      setSlipActionType(null);
+      setPayslipDownloadLoading(false);
     }
   };
 
@@ -667,200 +607,93 @@ export const EmployeeCornerView: React.FC = () => {
       {/* TAB 2: SALARY SLIPS */}
       {activeTab === 'salary-slips' && (
         <div className="space-y-4">
-          {/* Toolbar */}
-          <div className="p-4 rounded-xl bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Month / Year Filter Bar + Actions */}
+          <div className="print:hidden p-4 rounded-2xl bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <label
-                htmlFor="salary-fy-filter"
-                className="text-xs font-semibold text-ink whitespace-nowrap"
+              <div className="w-36">
+                <SoftSelect
+                  value={String(payslipMonth)}
+                  onChange={(val) => setPayslipMonth(Number(val))}
+                  aria-label="Select payslip month"
+                  className="w-full [&>button]:h-9 [&>button]:min-h-[36px] [&>button]:rounded-xl [&>button]:text-xs"
+                  options={MONTH_OPTIONS}
+                />
+              </div>
+              <div className="w-28">
+                <SoftSelect
+                  value={String(payslipYear)}
+                  onChange={(val) => setPayslipYear(Number(val))}
+                  aria-label="Select payslip year"
+                  className="w-full [&>button]:h-9 [&>button]:min-h-[36px] [&>button]:rounded-xl [&>button]:text-xs"
+                  options={[
+                    nowDate.getFullYear() - 2,
+                    nowDate.getFullYear() - 1,
+                    nowDate.getFullYear(),
+                    nowDate.getFullYear() + 1,
+                  ].map((y) => ({ value: String(y), label: String(y) }))}
+                />
+              </div>
+              <button
+                type="button"
+                disabled={slipsLoading}
+                onClick={() => loadSalaryPayslip(payslipMonth, payslipYear)}
+                className="h-9 px-3.5 rounded-xl bg-surface-subtle hover:bg-surface-hover border border-line text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                Financial Year:
-              </label>
-              <select
-                id="salary-fy-filter"
-                value={selectedFy}
-                onChange={(e) => setSelectedFy(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-surface-subtle border border-line text-xs sm:text-sm font-medium text-ink focus:outline-hidden focus:border-accent min-h-[38px]"
-              >
-                <option value="ALL">All Years</option>
-                {availableFys.map((fy) => (
-                  <option key={fy} value={fy}>
-                    {fy}
-                  </option>
-                ))}
-              </select>
-              <span className="text-xs text-muted tabular-nums">
-                {slips.length} {slips.length === 1 ? 'record' : 'records'}
-              </span>
+                <RefreshCw className={`w-3.5 h-3.5 ${slipsLoading ? 'animate-spin' : ''}`} />
+                <span>Fetch</span>
+              </button>
             </div>
 
-            {slipsIsMock && (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 w-fit">
-                Sample Data &bull; Pending Payroll Portal API
-              </span>
-            )}
+            <button
+              type="button"
+              disabled={!payslipData || slipsLoading || payslipDownloadLoading}
+              onClick={handleDownloadOrPrintPayslip}
+              className="crest-btn-primary h-9 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              {payslipDownloadLoading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+              <span>Download / Print PDF</span>
+            </button>
           </div>
 
           {slipsLoading ? (
-            <div className="space-y-2.5 animate-pulse">
-              {[1, 2, 3, 4].map((n) => (
-                <div key={n} className="h-16 rounded-xl bg-surface border border-line" />
-              ))}
-            </div>
+            <div className="h-96 rounded-2xl bg-surface border border-line animate-pulse" />
           ) : slipsError ? (
-            <div className="p-6 rounded-xl bg-surface border border-line text-center space-y-3">
-              <AlertCircle className="w-8 h-8 text-red-600 mx-auto" />
+            <div className="p-6 rounded-2xl bg-surface border border-line text-center space-y-3">
+              <AlertCircle className="w-8 h-8 text-danger mx-auto" />
               <p className="text-sm font-medium text-ink">{slipsError}</p>
               <button
                 type="button"
-                onClick={() => loadSalarySlips(selectedFy)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-white hover:bg-brand-hover cursor-pointer"
+                onClick={() => loadSalaryPayslip(payslipMonth, payslipYear)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-brand text-[var(--theme-on-brand)] hover:bg-brand-hover cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Retry
               </button>
             </div>
-          ) : slips.length === 0 ? (
-            <div className="p-8 rounded-xl bg-surface border border-line text-center space-y-2">
+          ) : !payslipData ? (
+            <div className="p-10 rounded-2xl bg-surface border border-line text-center space-y-2">
               <Receipt className="w-8 h-8 text-muted mx-auto" />
-              <p className="text-sm font-semibold text-ink">No salary slips found</p>
+              <p className="text-sm font-semibold text-ink">No salary payslip found</p>
               <p className="text-xs text-muted">
-                No payroll records are available for the selected financial year.
+                No payroll record is available for {MONTH_OPTIONS.find((m) => Number(m.value) === payslipMonth)?.label} {payslipYear}.
               </p>
             </div>
           ) : (
-            <>
-              {/* Desktop Table (md+) */}
-              <div className="hidden md:block crest-surface rounded-xl overflow-hidden">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="crest-table-header">
-                      <th className="py-3 px-4">Month &amp; Year</th>
-                      <th className="py-3 px-4">Financial Year</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line text-sm">
-                    {slips.map((slip) => {
-                      const badge = getSlipStatusBadge(slip.status);
-                      const isAvailable = slip.status === 'AVAILABLE';
-                      const isRowBusy = slipActionId === slip.id;
-                      return (
-                        <tr
-                          key={slip.id}
-                          className="hover:bg-surface-hover/50 transition-colors"
-                        >
-                          <td className="py-3.5 px-4 font-semibold text-ink">
-                            {slip.monthLabel} {slip.year}
-                          </td>
-                          <td className="py-3.5 px-4 text-muted tabular-nums">
-                            {slip.financialYear}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${badge.classes}`}
-                            >
-                              {badge.label}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center justify-end gap-2">
-                              <button
-                                type="button"
-                                disabled={!isAvailable || Boolean(slipActionId)}
-                                onClick={() => handlePreviewSlip(slip)}
-                                className="crest-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                              >
-                                {isRowBusy && slipActionType === 'preview' ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                ) : (
-                                  <Eye className="w-3.5 h-3.5" />
-                                )}
-                                <span>Preview</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!isAvailable || Boolean(slipActionId)}
-                                onClick={() => handleDownloadSlip(slip)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                              >
-                                {isRowBusy && slipActionType === 'download' ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                ) : (
-                                  <Download className="w-3.5 h-3.5" />
-                                )}
-                                <span>Download</span>
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Mobile Stacked Cards (< md) */}
-              <div className="md:hidden space-y-3">
-                {slips.map((slip) => {
-                  const badge = getSlipStatusBadge(slip.status);
-                  const isAvailable = slip.status === 'AVAILABLE';
-                  const isRowBusy = slipActionId === slip.id;
-                  return (
-                    <div
-                      key={slip.id}
-                      className="p-4 rounded-xl bg-surface border border-line space-y-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-sm font-bold text-ink">
-                            {slip.monthLabel} {slip.year}
-                          </h3>
-                          <p className="text-xs text-muted tabular-nums mt-0.5">
-                            {slip.financialYear}
-                          </p>
-                        </div>
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-semibold border shrink-0 ${badge.classes}`}
-                        >
-                          {badge.label}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <button
-                          type="button"
-                          disabled={!isAvailable || Boolean(slipActionId)}
-                          onClick={() => handlePreviewSlip(slip)}
-                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-surface-subtle hover:bg-surface-hover text-ink border border-line disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-[40px]"
-                        >
-                          {isRowBusy && slipActionType === 'preview' ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Eye className="w-3.5 h-3.5" />
-                          )}
-                          <span>Preview</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!isAvailable || Boolean(slipActionId)}
-                          onClick={() => handleDownloadSlip(slip)}
-                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-brand hover:bg-brand-hover text-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-[40px]"
-                        >
-                          {isRowBusy && slipActionType === 'download' ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Download className="w-3.5 h-3.5" />
-                          )}
-                          <span>Download</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
+            <div className="space-y-3">
+              {(payslipData.source === 'live_fallback' || payslipData.status === 'estimated') && (
+                <div className="print:hidden rounded-xl border border-warning/30 bg-warning-soft px-4 py-2.5 text-xs font-medium text-warning flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>
+                    Showing live estimated figures for this period (final payroll not locked yet).
+                  </span>
+                </div>
+              )}
+              <PayslipDocument payslip={payslipData} />
+            </div>
           )}
         </div>
       )}
