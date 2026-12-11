@@ -58,7 +58,7 @@ function EmployeeCornerBadge({ enabled }: { enabled: boolean }) {
   return (
     <span
       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${enabled
-        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        ? 'bg-success-soft text-success border-success/30'
         : 'bg-surface-subtle text-muted border-line'
         }`}
     >
@@ -72,12 +72,12 @@ function StatusBadge({ status }: { status: CompanyStatus | string }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${isActive
-        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-        : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+        ? 'bg-success-soft text-success border-success/30'
+        : 'bg-danger-soft text-danger border-danger/30'
         }`}
     >
       <span
-        className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-rose-400'}`}
+        className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-success' : 'bg-danger'}`}
       />
       {isActive ? 'Active' : 'Suspended'}
     </span>
@@ -460,7 +460,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
             <span>Active Companies</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-bold text-emerald-300 tabular-nums tracking-tight">
+          <div className="text-2xl font-bold text-success tabular-nums tracking-tight">
             {summary.activeCompanies}
           </div>
         </div>
@@ -470,7 +470,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
             <span>Suspended</span>
             <PauseCircle className="w-4 h-4 text-rose-400" />
           </div>
-          <div className="text-2xl font-bold text-rose-300 tabular-nums tracking-tight">
+          <div className="text-2xl font-bold text-danger tabular-nums tracking-tight">
             {summary.suspendedCompanies}
           </div>
         </div>
@@ -673,8 +673,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
                             disabled={isBusy}
                             onClick={() => handleToggleCompanyStatus(company)}
                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${company.status === 'ACTIVE'
-                              ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border-rose-500/30'
-                              : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                              ? 'bg-danger-soft hover:opacity-90 text-danger border-danger/30'
+                              : 'bg-success-soft hover:opacity-90 text-success border-success/30'
                               }`}
                           >
                             {isBusy ? (
@@ -766,8 +766,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       disabled={isBusy}
                       onClick={() => handleToggleCompanyStatus(company)}
                       className={`w-full py-2 px-3 rounded-lg text-xs font-semibold border cursor-pointer min-h-[40px] flex items-center justify-center gap-1.5 ${company.status === 'ACTIVE'
-                        ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border-rose-500/30'
-                        : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                        ? 'bg-danger-soft hover:opacity-90 text-danger border-danger/30'
+                        : 'bg-success-soft hover:opacity-90 text-success border-success/30'
                         }`}
                     >
                       {isBusy ? (
@@ -1252,7 +1252,7 @@ export const SuperAdminCompaniesView: React.FC = () => {
                 </div>
               ) : detailError ? (
                 <div className="p-6 rounded-xl bg-rose-500/10 border border-rose-500/30 text-center space-y-2">
-                  <p className="text-sm font-medium text-rose-300">{detailError}</p>
+                  <p className="text-sm font-medium text-danger">{detailError}</p>
                   <button
                     type="button"
                     onClick={() => openCompanyDetail(selectedCompanyId)}
@@ -1309,8 +1309,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
                         <div
                           className={`p-3 rounded-xl text-xs font-medium border ${
                             editMessage.type === 'success'
-                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                              : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+                              ? 'bg-success-soft text-success border-success/30'
+                              : 'bg-danger-soft text-danger border-danger/30'
                           }`}
                         >
                           {editMessage.text}
@@ -1461,9 +1461,9 @@ export const SuperAdminCompaniesView: React.FC = () => {
 
                     {/* Danger Zone: Tenant Access Status */}
                     <div className="space-y-3 pt-2 border-t border-line">
-                      <div className="p-4 rounded-xl bg-rose-500/5 border border-rose-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="p-4 rounded-xl bg-danger-soft/50 border border-danger/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-rose-300">
+                          <h3 className="text-xs font-bold uppercase tracking-wider text-danger">
                             Tenant Access Status
                           </h3>
                           <p className="text-xs text-muted mt-0.5">
@@ -1478,8 +1478,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
                           onClick={() => handleToggleCompanyStatus(detailData.company)}
                           className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors shrink-0 ${
                             detailData.company.status === 'ACTIVE'
-                              ? 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/35'
-                              : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/35'
+                              ? 'bg-danger-soft hover:opacity-90 text-danger border-danger/35'
+                              : 'bg-success-soft hover:opacity-90 text-success border-success/35'
                           }`}
                         >
                           {statusUpdatingId === detailData.company.id ? (
@@ -1498,9 +1498,9 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       </div>
 
                       {confirmSuspendId === detailData.company.id && (
-                        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-start gap-2 text-xs text-amber-200">
-                            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                        <div className="p-4 rounded-xl bg-warning-soft border border-warning/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-start gap-2 text-xs text-warning">
+                            <AlertCircle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
                             <span>
                               Suspending immediately blocks all users in this company from logging in or accessing data.
                             </span>
@@ -1557,8 +1557,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
                       <div
                         className={`p-3 rounded-xl text-xs font-medium border ${
                           addAdminMessage.type === 'success'
-                            ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                            : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+                            ? 'bg-success-soft text-success border-success/30'
+                            : 'bg-danger-soft text-danger border-danger/30'
                         }`}
                       >
                         {addAdminMessage.text}
@@ -1673,8 +1673,8 @@ export const SuperAdminCompaniesView: React.FC = () => {
                                   <span
                                     className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                                       admin.isSignupCompleted
-                                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                        : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                                        ? 'bg-success-soft text-success border border-success/30'
+                                        : 'bg-warning-soft text-warning border border-warning/30'
                                     }`}
                                   >
                                     {admin.isSignupCompleted ? 'Active' : 'Pending'}
