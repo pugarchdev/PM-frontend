@@ -10,6 +10,7 @@ import {
   ChevronDown,
   IdCard,
   LogOut,
+  Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -29,6 +30,7 @@ interface TopNavProps {
   unreadCount?: number;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
+  onOpenMobileNav?: () => void;
 }
 
 function getRouteTitle(pathname: string, isSuperAdmin: boolean): string {
@@ -42,6 +44,7 @@ function getRouteTitle(pathname: string, isSuperAdmin: boolean): string {
   if (pathname === '/projects') return 'Projects';
   if (pathname.startsWith('/projects/')) return 'Project Workspace';
   if (pathname === '/employee-corner') return 'Employee Corner';
+  if (pathname === '/general-tasks') return 'General Tasks';
   if (pathname === '/issues') return 'Issues';
   if (pathname === '/workload') return 'Workload & Leave';
   if (pathname === '/calendar') return 'Calendar';
@@ -66,6 +69,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   unreadCount = 0,
   sidebarCollapsed = false,
   onToggleSidebar,
+  onOpenMobileNav,
 }) => {
   const { currentUser, logout, isLoading, isSuperAdmin, isExecutive, roleRank, company, hasPermission } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -103,8 +107,19 @@ export const TopNav: React.FC<TopNavProps> = ({
         id="top-nav-bar"
         className="h-14 shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-3 z-30"
       >
-        {/* Left: Sidebar Toggle (lg+) + Contextual Title / Mobile Company Identity */}
+        {/* Left: Mobile Menu Button (< lg) + Sidebar Toggle (lg+) + Contextual Title / Mobile Company Identity */}
         <div className="flex items-center gap-3 min-w-0">
+          {onOpenMobileNav && (
+            <button
+              type="button"
+              onClick={onOpenMobileNav}
+              className="inline-flex lg:hidden items-center justify-center w-9 h-9 rounded-lg bg-surface-subtle hover:bg-surface-hover border border-line text-muted hover:text-ink transition-colors cursor-pointer shrink-0"
+              title="Open navigation menu"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          )}
           {onToggleSidebar && (
             <button
               type="button"

@@ -278,7 +278,7 @@ export const GeneralTasksView: React.FC = () => {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">General Tasks</h1>
           <p className="text-xs sm:text-sm text-muted mt-0.5">
             Management, Scrum coordination, and non-project operational work
@@ -287,7 +287,7 @@ export const GeneralTasksView: React.FC = () => {
         <button
           type="button"
           onClick={openCreateModal}
-          className="crest-btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer shrink-0"
+          className="crest-btn-primary w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           New Task
@@ -328,9 +328,9 @@ export const GeneralTasksView: React.FC = () => {
 
       {/* Filter Toolbar */}
       <div className="crest-surface p-3.5 sm:p-4 rounded-2xl border border-line bg-surface space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 sm:gap-3">
           {/* Search */}
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -341,37 +341,39 @@ export const GeneralTasksView: React.FC = () => {
             />
           </div>
 
-          {/* Category Dropdown */}
-          <div className="w-full lg:w-52 shrink-0">
-            <SoftSelect
-              value={categoryFilter}
-              onChange={(val) => setCategoryFilter(val)}
-              className="w-full"
-              aria-label="Filter by category"
-              options={[
-                { value: 'ALL', label: 'All Categories' },
-                ...GENERAL_CATEGORIES.map((c) => ({ value: c, label: c })),
-              ]}
-            />
-          </div>
+          <div className="flex flex-col sm:flex-row lg:contents gap-2.5 sm:gap-3">
+            {/* Category Dropdown */}
+            <div className="w-full sm:flex-1 lg:w-52 lg:flex-none shrink-0">
+              <SoftSelect
+                value={categoryFilter}
+                onChange={(val) => setCategoryFilter(val)}
+                className="w-full"
+                aria-label="Filter by category"
+                options={[
+                  { value: 'ALL', label: 'All Categories' },
+                  ...GENERAL_CATEGORIES.map((c) => ({ value: c, label: c })),
+                ]}
+              />
+            </div>
 
-          {/* Assigned to Me Toggle */}
-          <button
-            type="button"
-            onClick={() => setAssignedToMe((prev) => !prev)}
-            className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center gap-1.5 shrink-0 border ${
-              assignedToMe
-                ? 'bg-brand text-[var(--theme-on-brand)] border-brand shadow-2xs'
-                : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
-            }`}
-          >
-            <UserCheck className="w-3.5 h-3.5" />
-            Assigned to Me
-          </button>
+            {/* Assigned to Me Toggle */}
+            <button
+              type="button"
+              onClick={() => setAssignedToMe((prev) => !prev)}
+              className={`w-full sm:w-auto px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-semibold transition-colors min-h-[44px] cursor-pointer flex items-center justify-center gap-1.5 shrink-0 border ${
+                assignedToMe
+                  ? 'bg-brand text-[var(--theme-on-brand)] border-brand shadow-2xs'
+                  : 'bg-surface-subtle hover:bg-surface-hover border-line text-ink'
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              Assigned to Me
+            </button>
+          </div>
         </div>
 
         {/* Status Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex items-center sm:flex-wrap gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {[
             { id: 'ALL', label: 'All' },
             { id: 'Not started', label: 'Not Started' },
@@ -425,8 +427,8 @@ export const GeneralTasksView: React.FC = () => {
         </div>
       ) : (
         <div className="crest-surface rounded-2xl border border-line bg-surface overflow-hidden">
-          {/* Desktop Table */}
-          <div className="hidden md:block overflow-x-auto">
+          {/* Desktop Table (lg+) */}
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-line bg-surface-subtle/70 text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -529,81 +531,89 @@ export const GeneralTasksView: React.FC = () => {
             </table>
           </div>
 
-          {/* Mobile Cards */}
-          <div className="md:hidden divide-y divide-line">
+          {/* Mobile & Tablet Cards (< lg) */}
+          <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-3 md:p-3">
             {tasks.map((task) => {
               const overdue = isTaskOverdue(task);
               return (
-                <div key={task.id} className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-semibold text-ink">{task.title}</h3>
-                        {task.isPrivate && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-subtle border border-line text-muted">
-                            <Lock className="w-2.5 h-2.5" />
-                            Private
-                          </span>
+                <div
+                  key={task.id}
+                  className="p-4 space-y-3 md:rounded-xl md:border md:border-line md:bg-surface-subtle/40 flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm font-semibold text-ink break-words">{task.title}</h3>
+                          {task.isPrivate && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-subtle border border-line text-muted shrink-0">
+                              <Lock className="w-2.5 h-2.5" />
+                              Private
+                            </span>
+                          )}
+                        </div>
+                        {task.description && (
+                          <p className="text-xs text-muted line-clamp-2">{task.description}</p>
                         )}
                       </div>
-                      {task.description && (
-                        <p className="text-xs text-muted line-clamp-2">{task.description}</p>
-                      )}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {canModifyTask(task) && (
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(task)}
+                            aria-label={`Edit ${task.title}`}
+                            className="p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-subtle cursor-pointer"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                        )}
+                        {canDeleteCurrentTask(task) && (
+                          <button
+                            type="button"
+                            disabled={deletingId === task.id}
+                            onClick={() => handleDeleteTask(task)}
+                            aria-label={`Delete ${task.title}`}
+                            className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger-soft cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {canModifyTask(task) && (
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(task)}
-                          className="p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-subtle"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                      )}
-                      {canDeleteCurrentTask(task) && (
-                        <button
-                          type="button"
-                          disabled={deletingId === task.id}
-                          onClick={() => handleDeleteTask(task)}
-                          className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger-soft"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
 
-                  <div className="flex items-center flex-wrap gap-2 text-[11px]">
-                    <span className="px-2.5 py-0.5 rounded-full bg-accent-soft text-accent font-medium border border-accent/20">
-                      {task.category || 'General'}
-                    </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full font-semibold border ${
-                        PRIORITY_BADGE[task.priority] || PRIORITY_BADGE.Normal
-                      }`}
-                    >
-                      {task.priority}
-                    </span>
-                    <span className="text-muted flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {task.plannedHours}h
-                    </span>
-                    <span className={`flex items-center gap-1 ${overdue ? 'text-danger font-semibold' : 'text-muted'}`}>
-                      <Calendar className="w-3 h-3" />
-                      {toDateInputValue(task.plannedEnd)}
-                    </span>
+                    <div className="flex items-center flex-wrap gap-2 text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-accent-soft text-accent font-medium border border-accent/20">
+                        {task.category || 'General'}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-semibold border ${
+                          PRIORITY_BADGE[task.priority] || PRIORITY_BADGE.Normal
+                        }`}
+                      >
+                        {task.priority}
+                      </span>
+                      <span className="text-muted flex items-center gap-1 tabular-nums">
+                        <Clock className="w-3 h-3" />
+                        {task.plannedHours}h
+                      </span>
+                      <span className={`flex items-center gap-1 tabular-nums ${overdue ? 'text-danger font-semibold' : 'text-muted'}`}>
+                        <Calendar className="w-3 h-3" />
+                        {toDateInputValue(task.plannedEnd)}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between gap-3 pt-1">
-                    <span className="text-xs text-muted">
+                    <span className="text-xs text-muted min-w-0 truncate">
                       Assignee: <strong className="text-ink">{task.assignee?.name || 'Unassigned'}</strong>
                     </span>
-                    <div className="w-36">
+                    <div className="w-36 sm:w-40 shrink-0">
                       <SoftSelect
                         value={task.state}
                         disabled={updatingStateId === task.id || !canModifyTask(task)}
                         onChange={(val) => handleQuickStateChange(task, val as TaskState)}
                         options={STATE_OPTIONS}
+                        aria-label={`Status for ${task.title}`}
                       />
                     </div>
                   </div>
@@ -616,9 +626,9 @@ export const GeneralTasksView: React.FC = () => {
 
       {/* Create / Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="crest-surface w-full max-w-lg rounded-2xl border border-line bg-surface shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+          <div className="crest-surface w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border border-line bg-surface shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-line shrink-0">
               <div>
                 <h2 className="text-base font-bold text-ink">
                   {editingTask ? 'Edit General Task' : 'New General Task'}
@@ -636,7 +646,7 @@ export const GeneralTasksView: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveTask} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleSaveTask} className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1.5">Title *</label>
                 <input
@@ -761,18 +771,18 @@ export const GeneralTasksView: React.FC = () => {
                 </label>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-subtle hover:bg-surface-hover border border-line text-ink cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-surface-subtle hover:bg-surface-hover border border-line text-ink cursor-pointer min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="crest-btn-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="crest-btn-primary w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 min-h-[44px]"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {editingTask ? 'Save Changes' : 'Create Task'}

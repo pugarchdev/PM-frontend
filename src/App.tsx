@@ -39,6 +39,7 @@ const pathToTab: Record<string, NavTab> = {
   '/dashboard': 'alerts',
   '/alerts': 'alerts',
   '/projects': 'projects',
+  '/general-tasks': 'general-tasks',
   '/issues': 'issues',
   '/workload': 'workload',
   '/chat': 'chat',
@@ -48,6 +49,7 @@ const pathToTab: Record<string, NavTab> = {
 const tabToPath: Record<NavTab, string> = {
   alerts: '/dashboard',
   projects: '/projects',
+  'general-tasks': '/general-tasks',
   issues: '/issues',
   workload: '/workload',
   chat: '/chat',
@@ -327,6 +329,7 @@ function AuthenticatedLayout() {
   const [alertsBadge, setAlertsBadge] = useState<number>(0);
   const [criticalIssuesBadge, setCriticalIssuesBadge] = useState<number>(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('ui_sidebar_collapsed') !== 'false';
@@ -412,12 +415,17 @@ function AuthenticatedLayout() {
   if (isSuperAdmin) {
     return (
       <div className="min-h-[100dvh] lg:h-screen lg:overflow-hidden bg-canvas text-ink flex flex-col lg:flex-row antialiased selection:bg-accent-soft selection:text-accent">
-        <Sidebar collapsed={sidebarCollapsed} />
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          mobileOpen={mobileNavOpen}
+          onCloseMobile={() => setMobileNavOpen(false)}
+        />
 
         <div className="flex-1 flex flex-col min-w-0 min-h-0 lg:overflow-hidden">
           <TopNav
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebar={handleToggleSidebar}
+            onOpenMobileNav={() => setMobileNavOpen(true)}
           />
           <main
             ref={mainScrollRef}
@@ -444,6 +452,8 @@ function AuthenticatedLayout() {
         collapsed={sidebarCollapsed}
         alertsBadge={alertsBadge}
         criticalIssuesBadge={criticalIssuesBadge}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
       />
 
       {/* Right Workspace Column */}
@@ -454,6 +464,7 @@ function AuthenticatedLayout() {
           unreadCount={unreadNotificationsCount}
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={handleToggleSidebar}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
         />
 
         {/* Independently Scrolling Main Workspace */}

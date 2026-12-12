@@ -641,13 +641,15 @@ export const SettingsView: React.FC = () => {
               </div>
 
               {/* Step 2: Enter OTP & New Password */}
-              <form onSubmit={handleChangePassword} className="space-y-4">
+              <form onSubmit={handleChangePassword} autoComplete="off" className="space-y-4">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">
                     6-Digit Verification Code
                   </label>
                   <input
                     type="text"
+                    name="otp_code"
+                    autoComplete="one-time-code"
                     inputMode="numeric"
                     maxLength={6}
                     value={otpCode}
@@ -665,6 +667,8 @@ export const SettingsView: React.FC = () => {
                     <div className="relative">
                       <input
                         type={showNewPassword ? 'text' : 'password'}
+                        name="new_password"
+                        autoComplete="new-password"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="Create strong password"
@@ -687,6 +691,8 @@ export const SettingsView: React.FC = () => {
                     </label>
                     <input
                       type={showNewPassword ? 'text' : 'password'}
+                      name="confirm_new_password"
+                      autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repeat new password"

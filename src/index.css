@@ -269,6 +269,15 @@
     linear-gradient(145deg, var(--theme-plum-deep) 0%, var(--theme-surface) 48%, var(--theme-canvas) 100%);
 }
 
+[data-theme="light"] .bg-crest-hero {
+  background-color: var(--theme-surface);
+  background-image:
+    radial-gradient(circle at 16% 20%, color-mix(in srgb, var(--theme-berry) 11%, transparent) 0%, transparent 54%),
+    radial-gradient(circle at 84% 18%, color-mix(in srgb, var(--theme-vermilion) 8%, transparent) 0%, transparent 48%),
+    radial-gradient(circle at 72% 84%, color-mix(in srgb, var(--theme-ochre) 12%, transparent) 0%, transparent 52%),
+    linear-gradient(145deg, var(--theme-surface-subtle) 0%, var(--theme-surface) 55%, var(--theme-canvas) 100%);
+}
+
 .bg-crest-ambient {
   background-color: var(--theme-canvas);
   background-image: var(--theme-ambient-wash);
